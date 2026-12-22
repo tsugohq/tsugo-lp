@@ -1,0 +1,89 @@
+@import 'tailwindcss';
+@import '@fontsource/dela-gothic-one/latin-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-400.css';
+@import '@fontsource/zen-kaku-gothic-new/latin-700.css';
+@import '@fontsource/m-plus-1-code/latin-400.css';
+
+/* tokens: the orange and the black of the mark, indigo, and white */
+@theme {
+  --color-kaki: #f08a5d;
+  --color-ink: #1c1917;
+  --color-indigo: #27336b;
+  --color-sky: #a9c4ff;
+  --color-page: light-dark(#fff, #14110f);
+  --color-text: light-dark(#1c1917, #f4f0ec);
+  --color-link: light-dark(#a83c12, #f5a27c);
+
+  --font-display: 'Dela Gothic One', 'Hiragino Kaku Gothic StdN', 'Arial Black', sans-serif;
+  --font-sans: 'Zen Kaku Gothic New', 'Hiragino Sans', system-ui, sans-serif;
+  --font-mono: 'M PLUS 1 Code', ui-monospace, monospace;
+}
+
+/* page */
+@layer base {
+  :root {
+    color-scheme: light dark;
+    scroll-padding-top: 5rem;
+  }
+
+  :focus-visible {
+    outline: 3px solid currentcolor;
+    outline-offset: 3px;
+  }
+
+  /* The color above the page, when an iPhone pulls it down. */
+  html:has(.landing) {
+    background: var(--color-kaki);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+/* the width of all the sections */
+@utility wide {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: max(1rem, env(safe-area-inset-left));
+
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* text of the small pages */
+@utility prose {
+  & > * {
+    max-width: 65ch;
+  }
+
+  & > * + * {
+    margin-top: 1rem;
+  }
+
+  & h2 {
+    margin-top: 2.5rem;
+    font-weight: 700;
+    font-size: 1.5rem;
+  }
+
+  & ul {
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+
+  & a {
+    color: var(--color-link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  & code {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+}

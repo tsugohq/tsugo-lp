@@ -1,0 +1,7 @@
+# If not, a package with Bun as a peer installs the npm copy of Bun, which hides the installed one.
+autoInstallPeers: false
+
+# wrangler uses workerd and esbuild. The two work without their install scripts.
+allowBuilds:
+  esbuild: false
+  workerd: false

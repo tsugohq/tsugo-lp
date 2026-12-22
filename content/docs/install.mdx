@@ -1,0 +1,81 @@
+---
+title: Install
+description: Make a site and see it in the browser.
+order: 1
+icon: download
+---
+
+You need [Bun](https://bun.sh) 1.4.5 or later, and a package manager such as pnpm.
+
+<Steps>
+
+### Add the packages
+
+In a new folder with a `package.json`:
+
+```sh
+pnpm add @tsugo/core react react-dom
+pnpm add -D @tsugo/cli typescript @types/react
+```
+
+`@tsugo/core` is what your code imports. `@tsugo/cli` is the command `tsugo`. Keep the two at the same version.
+
+### Write the config
+
+`tsugo.config.ts`:
+
+```ts
+import { defineConfig } from '@tsugo/core'
+
+export default defineConfig({ name: 'My site', url: 'https://example.com' })
+```
+
+### Write the first page
+
+`app/views/index.tsx`:
+
+```tsx
+export default function HomePage() {
+  return <h1>Hello</h1>
+}
+```
+
+### Start the site
+
+<Tabs>
+  <Tab label="Development">
+
+```sh
+pnpm tsugo dev
+```
+
+  </Tab>
+
+  <Tab label="Production">
+
+```sh
+pnpm tsugo build
+pnpm tsugo start
+```
+
+  </Tab>
+</Tabs>
+
+Open `http://localhost:3000`.
+
+</Steps>
+
+## The short imports
+
+The examples import files of the app with `@/`. Add it to `tsconfig.json`:
+
+```json
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "paths": { "@/*": ["./app/*"] }
+  }
+}
+```

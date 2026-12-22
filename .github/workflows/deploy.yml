@@ -1,0 +1,52 @@
+# Checks the site, and publishes it at tsugo.clowk.dev on each push to main. A pull request only checks.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+
+  # The manual button, for a deploy with no change.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and nothing stops one halfway.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The version is in "packageManager" of package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - run: pnpm install --frozen-lockfile
+
+      # Lint, the build in out/, and the types.
+      - run: pnpm check
+
+      # The token needs Account > Workers Scripts: Edit, and Zone > Workers Routes: Edit on clowk.dev.
+      - name: Deploy to Cloudflare
+        if: github.event_name != 'pull_request'
+        run: pnpm exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
