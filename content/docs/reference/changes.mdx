@@ -9,6 +9,7 @@ All the `@tsugo` packages have the same version, so update them together. The [c
 ## 0.7
 
 - [`http`](/docs/server/http) in place of `call`: `http.get`, `http.post`, `http.put`, `http.patch` and `http.del`. It also sends requests to other servers, and reads streams and SSE.
+- [`c.HTTP`](/docs/server/go#http-requests) for Go actions, and `*http.Response` to [send a stream](/docs/server/go#streams-and-sse).
 - [`fullUrl`](/docs/server/http#the-addresses-of-a-request): the public address of the request.
 - The build stops when a [live page](/docs/guides/pages#live-pages) asks for a prop.
 

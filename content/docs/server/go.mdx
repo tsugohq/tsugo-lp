@@ -76,6 +76,84 @@ Without that hook, the build stops and says that `user` is missing. The struct c
 
 `c` is also a `context.Context`. It ends when the browser goes away, so give it to the database.
 
+## HTTP requests
+
+`c.HTTP` is the same [`http`](/docs/server/http) as in TypeScript, with `Get`, `Post`, `Put`, `Patch`, `Del` and `Head`. The type in the call says how to read the answer:
+
+```go
+// An action of the app, in Go or in TypeScript
+report, err := c.HTTP.Post[ReportOutput]("/report", tsugo.Request{Body: in})
+
+if err != nil {
+	return out, err
+}
+
+// Another server
+prices, err := c.HTTP.Get[[]Price]("https://api.example.com/prices", tsugo.Request{Retry: 2})
+```
+
+| Type | What you receive |
+|---|---|
+| A struct, a list or a map | The JSON, after the check of its fields and `validate` tags |
+| `string` or `[]byte` | The complete content |
+| `*http.Response` | A stream. Close its `Body` |
+| `tsugo.SSE` | The events, while they arrive |
+| `tsugo.None` | Nothing: only the error is important |
+
+`tsugo.Request` has `Params`, `Query`, `Body`, `Headers`, `Timeout`, `Retry`, `Compress`, `Context` and `Client`. All of them are optional.
+
+- An action of the app runs as the same user, with its hooks. The cookie of the user does not go to Go, and never to another server.
+- If the other action answers 422, `return out, err` gives the same errors to the user. Other failures are a 500, with the reason in the log.
+- For the details, use `failure, ok := errors.AsType[*tsugo.Failure](err)`. It has `Status`, `Reason`, `Errors`, `Headers` and `Body`.
+- The Go compiler does not know the addresses. A wrong one is a 404 when it runs.
+- `c.HTTP` asks the app only until the answer is complete. Work that continues later cannot use it for an action.
+
+## Streams and SSE
+
+An action that gives `*http.Response` makes the complete answer: status, headers and body.
+
+```go
+func Progress(c *tsugo.Ctx[tsugo.None], _ tsugo.None) (*http.Response, error) {
+	reader, writer := io.Pipe()
+
+	go func() {
+		defer writer.Close()
+
+		for percent := 20; percent <= 100; percent += 20 {
+			work(c)
+
+			if _, err := fmt.Fprintf(writer, "data: %d\n\n", percent); err != nil {
+				return
+			}
+		}
+	}()
+
+	header := http.Header{"Content-Type": {"text/event-stream"}}
+
+	return &http.Response{Header: header, Body: reader}, nil
+}
+```
+
+When the person closes the page, the write gives an error and `c` ends. A file is the same, with `Body: file`.
+
+To read the events of another server:
+
+```go
+events, err := c.HTTP.Post[tsugo.SSE]("https://api.example.com/chat", tsugo.Request{Body: in})
+
+if err != nil {
+	return out, err
+}
+
+for event, err := range events {
+	if err != nil {
+		return out, err
+	}
+
+	out.Text += event.Data
+}
+```
+
 ## Answers that are not a value
 
 | Return this error | Answer |
@@ -95,6 +173,7 @@ Put it in the line, and the file has a normal name: `get('/orders/:id', 'orders/
 - It receives the environment of the server, but not `SESSION_SECRET`.
 - Deps are only for TypeScript. In Go, open a connection with `sync.OnceValues`, as `examples/app` does. Do not connect in `init`, because the build also runs the program.
 - `before`, `after` and `around` do not exist in a Go file. Use `app/hooks`.
-- A Go action cannot receive a file or send one.
+- A Go action cannot receive a file from a form.
+- A panic in your own goroutine stops the Go program, as in each Go server.
 - An `int64` above 2^53 is not exact in the browser. Use `json:"id,string"` in the output.
 - For calls from other sites, write `{ origin: 'any' }` in the line of `config/routes.ts`.

@@ -15,7 +15,7 @@ await http.post('/orders/:id', { params: { id }, body: { status } })
 await http.get('https://api.example.com/prices')
 ```
 
-On the server, `http` is in the context of `load`, hooks and actions. In an island, import it:
+On the server, `http` is in the context of `load`, hooks and actions. A Go action has the same in [`c.HTTP`](/docs/server/go#http-requests). In an island, import it:
 
 ```tsx
 import { http } from '@tsugo/core/http'
@@ -54,7 +54,7 @@ export default async function send({ input, http }: Action<typeof schema>) {
 
 - On the server it does not use the network, and it runs as the same user. The hooks and the schema of the other action run too.
 - If two actions only share a calculation, a normal function in `app/lib` is simpler.
-- An action in Go does not have `http`. Use `net/http`.
+- An action in Go does the same with `c.HTTP`.
 
 ## Other servers
 
@@ -145,7 +145,7 @@ export default function progress({ request }: Action) {
 }
 ```
 
-`request.signal` tells the action that the person closed the page. An island reads the events:
+In Go, the action gives a [`*http.Response`](/docs/server/go#streams-and-sse). `request.signal` tells the action that the person closed the page. An island reads the events:
 
 ```tsx
 const progress = await http.get('/progress', { as: 'sse', signal })
