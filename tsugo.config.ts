@@ -8,17 +8,16 @@ export default defineConfig({
   output: 'static',
 
   pwa: {
-    description: 'A web framework where a file is a route.',
-    color: '#f08a5d',
-    background: '#f08a5d',
-    statusBar: 'black-translucent',
+    description: 'TypeScript and Go, in one piece.',
+    color: { light: '#ffffff', dark: '#0e1022' },
+    background: '#13152c',
   },
 
   plugins: [
     tailwind(),
 
     docs({
-      brand: { name: 'Tsugo', version: 'v0.3' },
+      brand: { name: 'tsugo', logo: '/logo.svg', logoDark: '/logo-dark.svg', version: 'v0.3' },
       action: { title: 'GitHub', href: 'https://github.com/tsugohq/tsugo' },
     }),
   ],

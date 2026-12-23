@@ -5,7 +5,7 @@ export default function SdkModule() {
   return (
     <GoModule module="go.tsugo.dev/sdk">
       <p>
-        An action of a Tsugo app can be a Go file. It imports <code>go.tsugo.dev/sdk</code>.
+        An action of a tsugo app can be a Go file. It imports <code>go.tsugo.dev/sdk</code>.
       </p>
 
       <p>The npm package has the same module, so an app does not download it from here.</p>

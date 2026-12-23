@@ -3,7 +3,7 @@ import { TextPage } from '@/components/text_page'
 export default function NotFound() {
   return (
     <TextPage title="No file has this address">
-      <title>Page not found | Tsugo</title>
+      <title>Page not found | tsugo</title>
       <meta name="robots" content="noindex" />
 
       <p>The page moved, or the address has a mistake.</p>

@@ -12,10 +12,10 @@ export default function CopyCommand({ command }: { command: string }) {
   }
 
   return (
-    <div className="flex max-w-full items-stretch bg-ink text-white">
-      <code className="overflow-x-auto px-4 py-3 font-mono text-[14px] leading-6 whitespace-nowrap">{command}</code>
+    <div className="flex max-w-full items-stretch overflow-hidden rounded-lg bg-panel text-white">
+      <code className="overflow-x-auto px-4 py-3 font-mono text-[15px] leading-6 whitespace-nowrap">{command}</code>
 
-      <button type="button" className="min-h-11 w-24 shrink-0 cursor-pointer border-l border-white/25 font-bold hover:bg-white hover:text-ink" onClick={copy}>
+      <button type="button" className="min-h-12 w-24 shrink-0 cursor-pointer bg-white/12 font-bold hover:bg-white hover:text-ink" onClick={copy}>
         <span aria-live="polite">{label}</span>
       </button>
     </div>

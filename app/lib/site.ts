@@ -1,13 +1,13 @@
 export const SITE = {
-  name: 'Tsugo',
+  name: 'tsugo',
   url: 'https://tsugo.dev',
-  description: 'Tsugo is a web framework for TypeScript, with Go where you want it. A file is a route: make static sites, or apps with a server.',
+  description: 'tsugo is a web framework with pages in React, and actions in TypeScript or Go. It makes a folder of static files, or one executable.',
   repository: 'https://github.com/tsugohq/tsugo',
 }
 
 export const LINKS = [
   { title: 'Docs', href: '/docs' },
-  { title: 'Go', href: '/#go' },
+  { title: 'Routes', href: '/#routes' },
   { title: 'Output', href: '/#output' },
   { title: 'GitHub', href: SITE.repository },
 ]

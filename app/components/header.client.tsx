@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { Mark } from '@/components/mark'
+import { Logo } from '@/components/logo'
 import { LINKS } from '@/lib/site'
 
-const BAR = 'absolute left-2.5 h-0.5 w-6 bg-ink transition-transform duration-200 motion-reduce:transition-none'
+const BAR = 'absolute left-2.5 h-0.5 w-6 bg-current transition-transform duration-200 motion-reduce:transition-none'
 
 /** Goes away when the person scrolls down, and comes back when they scroll up. */
 export default function Header() {
@@ -48,12 +48,10 @@ export default function Header() {
 
   return (
     <>
-      <header className={`fixed inset-x-0 top-0 z-20 bg-kaki pt-[env(safe-area-inset-top)] text-ink transition-transform duration-200 focus-within:translate-y-0 motion-reduce:transition-none ${place}`}>
-        <div className="wide flex h-16 items-center justify-between">
-          <a href="/" className="flex min-h-11 items-center gap-3 font-display text-xl">
-            <Mark className="size-7" />
-
-            Tsugo
+      <header className={`fixed inset-x-0 top-0 z-20 bg-page pt-[env(safe-area-inset-top)] text-text transition-transform duration-200 focus-within:translate-y-0 motion-reduce:transition-none ${place}`}>
+        <div className="wide flex h-18 items-center justify-between">
+          <a href="/" className="flex min-h-11 items-center">
+            <Logo className="h-9 w-auto translate-y-1" />
           </a>
 
           <nav className="hidden gap-8 md:flex" aria-label="Main">
@@ -77,10 +75,10 @@ export default function Header() {
         </div>
       </header>
 
-      <nav id="menu" hidden={!isOpen} className="fixed inset-0 z-10 overflow-y-auto bg-kaki pt-[calc(5rem+env(safe-area-inset-top))] text-ink md:hidden" aria-label="Menu">
+      <nav id="menu" hidden={!isOpen} className="fixed inset-0 z-10 overflow-y-auto bg-page pt-[calc(5rem+env(safe-area-inset-top))] text-text md:hidden" aria-label="Menu">
         <div className="wide grid">
           {LINKS.map(({ title, href }) => (
-            <a key={href} href={href} className="border-b-2 border-ink py-4 font-display text-3xl" onClick={() => setOpen(false)}>{title}</a>
+            <a key={href} href={href} className="border-b border-line py-4 text-3xl font-extrabold tracking-tight" onClick={() => setOpen(false)}>{title}</a>
           ))}
         </div>
       </nav>

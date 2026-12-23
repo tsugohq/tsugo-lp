@@ -10,11 +10,11 @@ export function TextPage({ title, children }: { title: string; children: ReactNo
       <Header />
 
       <main className="flex min-h-svh flex-col">
-        <div className="bg-kaki pt-[calc(4rem+env(safe-area-inset-top))] text-ink">
-          <h1 className="wide py-12 font-display text-4xl leading-tight sm:text-5xl">{title}</h1>
+        <div className="pt-[calc(4.5rem+env(safe-area-inset-top))]">
+          <h1 className="wide pt-14 text-4xl leading-tight font-extrabold tracking-[-0.03em] sm:text-6xl">{title}</h1>
         </div>
 
-        <div className="wide prose grow py-12">{children}</div>
+        <div className="wide prose grow pt-8 pb-24">{children}</div>
       </main>
 
       <Footer />

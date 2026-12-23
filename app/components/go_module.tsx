@@ -15,7 +15,7 @@ type GoModuleProps = {
 export function GoModule({ module, children }: GoModuleProps) {
   return (
     <TextPage title="The Go module">
-      <Seo title="The Go module | Tsugo" description="Where the Go tool finds the module go.tsugo.dev/sdk." path="/sdk" />
+      <Seo title="The Go module | tsugo" description="Where the Go tool finds the module go.tsugo.dev/sdk." path="/sdk" />
       <meta name="go-import" content={`${module} git ${SITE.repository} ${FOLDER}`} />
 
       {children}

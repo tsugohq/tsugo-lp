@@ -5,12 +5,12 @@ import { SITE } from '@/lib/site'
 export default function TermsPage() {
   return (
     <TextPage title="Terms">
-      <Seo title="Terms | Tsugo" description="The license of Tsugo, and what this site does with your data." path="/terms" />
+      <Seo title="Terms | tsugo" description="The license of tsugo, and what this site does with your data." path="/terms" />
 
       <h2>The software</h2>
 
       <p>
-        Tsugo has the MIT license. You can use it, change it and sell what you make with it. It comes with no
+        tsugo has the MIT license. You can use it, change it and sell what you make with it. It comes with no
         warranty. The <a href={`${SITE.repository}/blob/main/LICENSE`}>complete text</a> is in the repository.
       </p>
 
