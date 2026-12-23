@@ -6,6 +6,24 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.7
+
+- [`http`](/docs/server/actions#send-a-request-to-an-action) in place of `call`: `http.get`, `http.post`, `http.put`, `http.patch` and `http.del`.
+- [`fullUrl`](/docs/server/actions#requests-to-other-servers): the public address of the request.
+- The build stops when a [live page](/docs/guides/pages#live-pages) asks for a prop.
+
+### Update from 0.6
+
+| Before | Now |
+|---|---|
+| `import { call } from '@tsugo/core/call'` | `import { http } from '@tsugo/core/http'` |
+| `call('/orders', { page: 2 })` | `http.get('/orders', { query: { page: 2 } })` |
+| `call('POST /contact', { email })` | `http.post('/contact', { body: { email } })` |
+| `call('DELETE /orders/:id', undefined, { id })` | `http.del('/orders/:id', { params: { id } })` |
+| `load({ call })` | `load({ http })` |
+
+The build shows each place.
+
 ## 0.6
 
 - [`.server.tsx`](/docs/guides/pages#the-end-of-the-file-name): an optional name for a view that is only for the server. Its code cannot go to the browser.

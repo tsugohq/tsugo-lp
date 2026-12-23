@@ -31,7 +31,7 @@ export default function Filters() {
 
 - `setQuery` changes only the names that you give. `null` removes a name, and a list writes a name more than one time.
 - All the islands of the page see the change, and the button "back" goes to the old value. `setQuery({ page: 2 }, { replace: true })` makes no step for "back".
-- `setQuery` does not run `load` again. Get new data with [`call`](/docs/server/actions), or use a link: `<a href="?month=2026-02">`.
+- `setQuery` does not run `load` again. Get new data with [`http`](/docs/server/actions#send-a-request-to-an-action), or use a link: `<a href="?month=2026-02">`.
 - In a static site, the HTML has no query. The island gets it when it starts in the browser.
 
 ## A filter that stays in the address

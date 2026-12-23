@@ -52,7 +52,7 @@ The Go module comes with the npm package, so the two sides always have the same 
 - The hooks of the area run first, in TypeScript. If they stop the request, Go receives nothing.
 - The answer for data that is not valid is the same, with all the errors.
 - The build stops if the hooks do not give what the context asks for.
-- `call('/report', { month })` knows the types, because the build reads them from Go.
+- `http.get('/report', { query: { month } })` knows the types, because the build reads them from Go.
 
 ## The context
 
@@ -72,7 +72,7 @@ func Report(c *tsugo.Ctx[ReportContext], in ReportInput) (ReportOutput, error) {
 }
 ```
 
-Without that hook, the build stops and says that `user` is missing. The struct can also ask for `params`, `settings` and `url`, and `c.Values` has only the fields that it declares.
+Without that hook, the build stops and says that `user` is missing. The struct can also ask for `params`, `settings`, `url` and `fullUrl`, and `c.Values` has only the fields that it declares.
 
 `c` is also a `context.Context`. It ends when the browser goes away, so give it to the database.
 

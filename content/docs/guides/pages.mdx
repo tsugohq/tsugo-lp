@@ -56,6 +56,7 @@ export default function Counter() {
 `'use client'` at the top of `counter.tsx` does the same.
 
 - The server makes the first HTML, and the layout stays on the server.
+- Nobody gives props to the page. If another page imports the file, its name is `counter.client.tsx`.
 - The page has no `load` and no `paths`, because its code goes to the browser. For data of the server, use a normal page that gives it to an [island](/docs/guides/islands).
 
 ## Pages with a parameter

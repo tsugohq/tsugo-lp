@@ -52,7 +52,7 @@ The function receives one object, and takes from it the names that it needs:
 | `session` | [The session](/docs/server/sessions) of the person |
 | `request` | The complete request |
 
-It has also `settings`, `url`, `call`, the [deps](/docs/server/deps), and what the [hooks](/docs/server/hooks) give.
+It has also `settings`, [`http`](#send-a-request-to-an-action), [`url` and `fullUrl`](#requests-to-other-servers), the [deps](/docs/server/deps), and what the [hooks](/docs/server/hooks) give.
 
 tsugo reads `input` from the correct place: the query for `GET`, and the JSON or the form for the other methods.
 
@@ -88,29 +88,54 @@ export default function ContactPage({ errors }: Page<typeof load>) {
 
 When the data is not valid, the browser goes back to the page of the form, and `errors` has the messages. The values that the user wrote do not come back.
 
-## A call from an island
+## Send a request to an action
+
+`http` has one function for each method: `get`, `post`, `put`, `patch` and `del`. In an island, import it:
 
 ```tsx
-import { call } from '@tsugo/core/call'
+import { http } from '@tsugo/core/http'
 
-const result = await call('POST /contact', { email })
+const result = await http.post('/contact', { body: { email } })
 
 if (!result.ok) setErrors(result.errors)
 ```
 
-TypeScript knows the addresses, the values and the answers. `call('/report')` is `GET`. For another method, write it first, and put the parameters last: `call('PATCH /orders/:id', { status }, { id })`.
+| Option | Use |
+|---|---|
+| `params` | The parameters of the address: `http.patch('/orders/:id', { params: { id }, body: { status } })` |
+| `query` | The part after `?`. For `get`, it is the input of the action |
+| `body` | The input of the action for the other methods: an object, or a `FormData` |
+| `headers` | Other headers |
 
-## A call from the server
+The result is `{ ok: true, data }` or `{ ok: false, status, errors }`. TypeScript knows the addresses, the values and the answers, so a wrong name stops the build.
 
-`load`, a hook or another action has `call` in its context. It is the same function, and the action runs as the same user, with its hooks:
+## From one action to another
+
+`load`, a hook or another action has the same `http` in its context. The other action can be in Go:
 
 ```ts
-export async function load({ call }: Load) {
-  const orders = await call('/orders/list', { page: 1 })
+export default async function send({ input, http }: Action<typeof schema>) {
+  const report = await http.post('/report', { body: { month: input.month } })
 
-  return { orders: orders.ok ? orders.data : [] }
+  if (!report.ok) return invalid(report.errors)
+
+  return { total: report.data.total }
 }
 ```
+
+- It does not use the network, and it runs as the same user. The hooks and the schema of the other action run too.
+- If two actions only share a calculation, a normal function in `app/lib` is simpler.
+- An action in Go does not have `http`.
+
+## Requests to other servers
+
+`http` is only for the actions of the app. For a payment service, or another app, use `fetch` with the complete address. `fetch('/report')` does not work on the server, because there is no current page.
+
+| Value | Example |
+|---|---|
+| `url` | `https://example.com`, from `tsugo.config.ts` |
+| `fullUrl` | `https://example.com/orders?page=2`, for a link in an email or a return after sign-in |
+| `request.url` | The address that the server received. Behind a proxy, it can have another host |
 
 ## Calls from other sites
 
