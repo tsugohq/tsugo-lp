@@ -5,8 +5,10 @@ const ICONS = {
   done: 'M5 12.5l4.5 4.5L19 7.5',
 }
 
-/** A command, with a button that copies it. */
-export default function CopyCommand({ command }: { command: string }) {
+type Props = { command: string; wraps?: boolean }
+
+/** A command, with a button that copies it. A long one scrolls, or wraps. */
+export default function CopyCommand({ command, wraps = false }: Props) {
   const [isCopied, setCopied] = useState(false)
 
   const copy = async () => {
@@ -18,7 +20,7 @@ export default function CopyCommand({ command }: { command: string }) {
 
   return (
     <div className="flex min-w-0 max-w-full items-stretch overflow-hidden rounded-lg border border-line bg-panel text-left text-text">
-      <code className="overflow-x-auto px-4 py-3 font-mono text-[15px] leading-6 whitespace-nowrap">{command}</code>
+      <code className={`px-4 py-3 font-mono text-[15px] leading-6 ${wraps ? 'min-w-0' : 'overflow-x-auto whitespace-nowrap'}`}>{command}</code>
 
       <button
         type="button"

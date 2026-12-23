@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 
-import { Code } from '@/components/code'
 import CopyCommand from '@/components/copy.client'
 import Crowd from '@/components/crowd.client'
 import { DocsDrawing, IslandDrawing, PhoneDrawing } from '@/components/drawings'
@@ -9,9 +8,11 @@ import { Footer } from '@/components/footer'
 import Header from '@/components/header.client'
 import { Seo } from '@/components/seo'
 import ShowIslands from '@/components/show_islands.client'
+import StartDemo from '@/components/start.client'
 import { TemplateList } from '@/components/template_list'
 import TypesDemo from '@/components/types.client'
-import { INSTALL, SITE } from '@/lib/site'
+import { SITE } from '@/lib/site'
+import { commandFor } from '@/lib/start'
 
 const PROMISES = [
   { title: 'One set of rules', text: 'The hooks that protect your pages also protect the Go files.' },
@@ -65,12 +66,6 @@ const OUTPUTS = [
   },
 ]
 
-const STEPS = [
-  { title: 'Add the packages', code: 'pnpm add @tsugo/core react react-dom\npnpm add -D @tsugo/cli typescript\npnpm add -D @types/react' },
-  { title: 'Write a page', code: '// app/views/index.tsx\nexport default function HomePage() {\n  return <h1>Hello</h1>\n}' },
-  { title: 'Open it', code: 'pnpm tsugo dev\n\n// http://localhost:3000' },
-]
-
 function Title({ children }: { children: ReactNode }) {
   return <h2 className="max-w-[20ch] text-4xl leading-[1.04] font-semibold tracking-[-0.03em] text-balance sm:text-5xl md:text-6xl">{children}</h2>
 }
@@ -104,7 +99,7 @@ export default function Home() {
           </p>
 
           <div className="mt-8 flex max-w-full min-w-0">
-            <CopyCommand command={INSTALL} />
+            <CopyCommand command={commandFor('pnpm dlx')} />
           </div>
 
           <p className="mt-4 flex flex-wrap justify-center gap-x-7">
@@ -211,17 +206,15 @@ export default function Home() {
 
         <section className="mt-10 bg-ts text-ink">
           <div className="wide py-20 md:py-28">
-            <Title>Your first page, in three steps</Title>
+            <Title>One command makes the app</Title>
 
-            <ol className="mt-10 grid gap-5 md:mt-14 lg:grid-cols-3">
-              {STEPS.map(({ title, code }, i) => (
-                <li key={title} className="flex min-w-0 flex-col rounded-xl bg-page text-text">
-                  <h3 className="p-5 pb-0 text-xl font-semibold md:p-7 md:pb-0">{`${i + 1}. ${title}`}</h3>
+            <p className="mt-5 max-w-[58ch] text-lg leading-relaxed font-medium md:text-xl md:leading-relaxed">
+              It writes the files, installs the packages and starts a Git repository. Choose the parts that you need.
+            </p>
 
-                  <Code text={code} className="p-5 md:p-7" />
-                </li>
-              ))}
-            </ol>
+            <div className="mt-10 md:mt-14">
+              <StartDemo />
+            </div>
 
             <div className="mt-8 flex flex-col items-start gap-x-8 gap-y-3 md:flex-row md:items-center">
               <a href="/docs/install" className="button bg-page text-text hover:bg-white hover:text-ink">Read the install guide</a>

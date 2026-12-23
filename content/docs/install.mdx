@@ -1,36 +1,62 @@
 ---
 title: Install
-description: Make a site and see it in the browser.
+description: Make an app with one command, and see it in the browser.
 order: 1
 icon: download
 ---
 
-You need [Bun](https://bun.sh) 1.4.5 or later, and a package manager such as pnpm.
+You need [Bun](https://bun.sh) 1.4.5 or later. `tsugo` runs on it. For the packages, use the program that you like.
 
 <Steps>
 
-### Add the packages
+### Make the app
 
-In a new folder with a `package.json`:
+<Tabs>
+  <Tab label="pnpm">
 
 ```sh
-pnpm add @tsugo/core react react-dom
-pnpm add -D @tsugo/cli typescript @types/react
+pnpm dlx @tsugo/cli new my-app
 ```
 
-`@tsugo/core` is what your code imports. `@tsugo/cli` is the command `tsugo`. Keep the two at the same version.
+  </Tab>
 
-### Write the config
+  <Tab label="npm">
 
-`tsugo.config.ts`:
-
-```ts
-import { defineConfig } from '@tsugo/core'
-
-export default defineConfig({ name: 'My site', url: 'https://example.com' })
+```sh
+npx @tsugo/cli new my-app
 ```
 
-### Write the first page
+  </Tab>
+
+  <Tab label="Yarn">
+
+```sh
+yarn dlx @tsugo/cli new my-app
+```
+
+  </Tab>
+
+  <Tab label="Bun">
+
+```sh
+bunx @tsugo/cli new my-app
+```
+
+  </Tab>
+</Tabs>
+
+It writes the files in `my-app`, installs the packages and starts a Git repository. It asks no questions, and never writes over a file that exists.
+
+### Start it
+
+```sh
+cd my-app
+pnpm dev
+```
+
+Open `http://localhost:3000`.
+
+### Change the first page
 
 `app/views/index.tsx`:
 
@@ -40,34 +66,62 @@ export default function HomePage() {
 }
 ```
 
-### Start the site
-
-<Tabs>
-  <Tab label="Development">
-
-```sh
-pnpm tsugo dev
-```
-
-  </Tab>
-
-  <Tab label="Production">
-
-```sh
-pnpm tsugo build
-pnpm tsugo start
-```
-
-  </Tab>
-</Tabs>
-
-Open `http://localhost:3000`.
+Save the file, and the browser shows it at once.
 
 </Steps>
 
-## The short imports
+## Choose the parts
 
-The examples import files of the app with `@/`. Add it to `tsconfig.json`:
+Without an option, the app is a static site. Put the options after the name: `new my-app --server --tailwind`.
+
+| Option | What it adds |
+|---|---|
+| `--server` | A [server](/docs/server), with one action, a session and a `Dockerfile` |
+| `--go` | A server with one action in [Go](/docs/server/go) |
+| `--tailwind` | [Tailwind CSS](/docs/guides/styles) |
+| `--docs` | [Documentation pages](/docs/guides/documentation), in `content/docs` |
+| `--skip-install` | Nothing. It only writes the files |
+
+`new .` uses the folder where you are, for example a new repository from GitHub. The folder must be empty.
+
+## What is in the folder
+
+```text
+my-app/
+  app/
+    views/
+      _layout.tsx     the HTML around each page
+      index.tsx       the page /
+    site.css
+  public/
+    icon.svg          files that keep their name
+  tsugo.config.ts     the name, the address and the plugins
+  package.json
+  tsconfig.json
+```
+
+The imports of the app start with `@/`, which is the folder `app/`.
+
+<Callout title="Yarn 2 and later">
+  The app has a `.yarnrc.yml` with `nodeLinker: node-modules`. Keep it, because Bun finds the packages in `node_modules`.
+</Callout>
+
+## Add tsugo to a project that exists
+
+```sh
+pnpm add @tsugo/core react react-dom
+pnpm add -D @tsugo/cli typescript @types/react @types/react-dom
+```
+
+`@tsugo/core` is what your code imports, and `@tsugo/cli` is the command `tsugo`. Keep the two at the same version. Then write `tsugo.config.ts`:
+
+```ts
+import { defineConfig } from '@tsugo/core'
+
+export default defineConfig({ name: 'My site', url: 'https://example.com' })
+```
+
+Your `tsconfig.json` needs these options:
 
 ```json
 {

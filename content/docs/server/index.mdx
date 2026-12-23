@@ -5,7 +5,7 @@ order: 3
 icon: server
 ---
 
-Set `output: 'server'` in the config. The build then makes one executable, and each page renders when somebody asks for it.
+For a new app, use `pnpm dlx @tsugo/cli new my-app --server`. In an app that exists, set `output: 'server'` in the config. The build then makes one executable, and each page renders when somebody asks for it.
 
 ```ts
 export default defineConfig({

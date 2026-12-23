@@ -10,5 +10,3 @@ export const LINKS = [
   { title: 'Templates', href: '/templates' },
   { title: 'GitHub', href: SITE.repository },
 ]
-
-export const INSTALL = 'pnpm add @tsugo/core @tsugo/cli react react-dom'
