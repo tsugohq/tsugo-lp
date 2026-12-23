@@ -9,11 +9,12 @@ All the `@tsugo` packages have the same version, so update them together. The [c
 ## 0.6
 
 - [`.server.tsx`](/docs/guides/pages#the-end-of-the-file-name): an optional name for a view that is only for the server. Its code cannot go to the browser.
-- `.web.tsx`: a second name for `.client.tsx`.
+- [Live pages](/docs/guides/pages#live-pages): `counter.web.tsx`, or `'use client'` at the top of a page.
+- [Children from the server](/docs/guides/islands#children-from-the-server): an island can have JSX of the page inside it.
 
 ### Update from 0.5
 
-Only a page with one of these names changes. `app/views/report.server.tsx` was `/report.server`, and is now `/report`. `report.web.tsx` was a page, and is now an island.
+Only a page with one of these names changes. `app/views/report.server.tsx` was `/report.server`, and `report.web.tsx` was `/report.web`. Now they are `/report`.
 
 ## 0.5
 

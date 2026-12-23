@@ -26,11 +26,37 @@ It shows where a view runs:
 |---|---|
 | `report.tsx` | On the server. The browser receives only HTML |
 | `report.server.tsx` | The same page, with a name that says it |
-| `report.client.tsx` or `report.web.tsx` | In the browser too. It is an [island](/docs/guides/islands), and not a page: a page imports it |
+| `report.web.tsx` | In the browser too: [all the page is live](#live-pages) |
+| `report.client.tsx` | In the browser too. It is an [island](/docs/guides/islands), and not a page: a page imports it |
 
-`.server` is optional, and is not in the address: `report.server.tsx` is `/report`. If `report.tsx` is also there, the build stops. `_layout.server.tsx` and `_404.server.tsx` work too.
+The end is not in the address: the first three are `/report`, so only one of them can exist. `.server` is optional. `_layout.server.tsx` and `_404.server.tsx` work too.
 
 If an island imports a `.server.tsx` file, directly or through another file, `tsugo dev` and `tsugo build` stop. So its code never goes to the browser.
+
+## Live pages
+
+With `.web.tsx`, the page itself can use `useState` and events. `app/views/counter.web.tsx`:
+
+```tsx
+import { useState } from 'react'
+
+export default function Counter() {
+  const [count, setCount] = useState(0)
+
+  return (
+    <main>
+      <title>Counter</title>
+
+      <button onClick={() => setCount(count + 1)}>{count}</button>
+    </main>
+  )
+}
+```
+
+`'use client'` at the top of `counter.tsx` does the same.
+
+- The server makes the first HTML, and the layout stays on the server.
+- The page has no `load` and no `paths`, because its code goes to the browser. For data of the server, use a normal page that gives it to an [island](/docs/guides/islands).
 
 ## Pages with a parameter
 

@@ -7,18 +7,51 @@ icon: zap
 
 import Counter from '@/components/counter.client'
 
-A component in a file with the name `*.client.tsx` works in the browser. The rest of the page is only HTML. `*.web.tsx` is a second name for the same thing.
+A component in a file with the name `*.client.tsx` works in the browser. The rest of the page is only HTML. If all the page is live, use a [live page](/docs/guides/pages#live-pages).
 
 <Counter start={1} />
 
 ## Rules
 
 1. The file has one default component, and no other export.
-2. The props are plain data: text, numbers, booleans, lists and objects.
+2. The props are plain data: text, numbers, booleans, lists and objects. Only `children` can be JSX.
 3. Islands do not share a React context.
 4. An island cannot read environment variables.
 
 The build stops if a file breaks one of the first two rules, or the last one.
+
+## Children from the server
+
+An island can have JSX of the page inside it. `Orders` stays on the server, and only its HTML goes to the browser:
+
+```tsx
+<Tabs title="Orders">
+  <Orders rows={orders} />
+</Tabs>
+```
+
+`app/components/tabs.client.tsx`:
+
+```tsx
+import { type ReactNode, useState } from 'react'
+
+export default function Tabs({ title, children }: { title: string; children: ReactNode }) {
+  const [isOpen, setOpen] = useState(true)
+
+  return (
+    <section>
+      <button onClick={() => setOpen(!isOpen)}>{title}</button>
+
+      {isOpen && children}
+    </section>
+  )
+}
+```
+
+- `Tabs` can show, hide or move the children. It cannot read or change what is inside them.
+- They can contain other islands. An island that hides and shows again starts from its first state.
+- Hidden children are also in the HTML of the page. Do not use this to protect data.
+- They do not see a React context of the page or of `Tabs`.
 
 ## State and events are only for islands
 
