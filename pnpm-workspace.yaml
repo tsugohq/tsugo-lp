@@ -5,3 +5,9 @@ autoInstallPeers: false
 allowBuilds:
   esbuild: false
   workerd: false
+
+minimumReleaseAgeExclude:
+  - '@tsugo/cli@0.3.2'
+  - '@tsugo/core@0.3.2'
+  - '@tsugo/docs@0.3.2'
+  - '@tsugo/tailwind@0.3.2'
