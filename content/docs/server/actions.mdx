@@ -53,6 +53,36 @@ An action without a line is `GET`, at the address of its folder: `app/actions/re
   Without one it is `GET`. tsugo then refuses a link from another site, also one in an email. If you want that link, write the line: `get('/report', 'report')`.
 </Callout>
 
+## Many routes in one line
+
+```ts
+export default routes(({ post, resources, resource, namespace, scope }) => {
+  resources('orders')
+  resource('profile', { only: ['update'] })
+
+  namespace('admin', () => {
+    post('/users/:id/block', 'users/block')
+  })
+
+  scope('/v1', () => {
+    resources('items', { except: ['destroy'] })
+  })
+})
+```
+
+`resources('orders')` makes these routes, and each one needs its file:
+
+| Route | File in `app/actions` |
+|---|---|
+| `POST /orders` | `orders/create` |
+| `PATCH /orders/:id` | `orders/update` |
+| `DELETE /orders/:id` | `orders/destroy` |
+
+- `index` (`GET /orders`) and `show` (`GET /orders/:id`) are usually pages. For JSON, ask for them: `{ only: ['index', 'show'] }`.
+- `resource` is for one thing, so its address has no `:id`.
+- `namespace` changes the address and the folder: `POST /admin/users/:id/block` is `app/actions/admin/users/block.ts`.
+- `scope` changes only the address: `POST /v1/items` is `app/actions/items/create.ts`.
+
 ## How the data arrives
 
 The function receives one object, and takes from it the names that it needs:
