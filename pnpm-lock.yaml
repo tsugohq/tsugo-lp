@@ -166,12 +166,12 @@ importers:
 
   .:
     dependencies:
-      '@fontsource-variable/m-plus-1':
-        specifier: ^5.3.2
-        version: 5.3.2
-      '@fontsource/m-plus-1-code':
-        specifier: ^5.3.2
-        version: 5.3.2
+      '@fontsource-variable/inter-tight':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/jetbrains-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@tsugo/core':
         specifier: 0.3.2
         version: 0.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
@@ -224,6 +224,96 @@ importers:
       wrangler:
         specifier: ^4.173.1
         version: 4.176.2(@types/node@26.6.12)
+
+  templates/night-market:
+    dependencies:
+      '@fontsource/dela-gothic-one':
+        specifier: ^5.3.0
+        version: 5.3.1
+      '@tsugo/core':
+        specifier: 0.3.2
+        version: 0.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@tsugo/cli':
+        specifier: 0.3.2
+        version: 0.3.2(@tsugo/core@0.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+
+  templates/pingo:
+    dependencies:
+      '@fontsource-variable/instrument-sans':
+        specifier: ^5.3.0
+        version: 5.3.1
+      '@tsugo/core':
+        specifier: 0.3.2
+        version: 0.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@tsugo/cli':
+        specifier: 0.3.2
+        version: 0.3.2(@tsugo/core@0.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
+      '@tsugo/tailwind':
+        specifier: 0.3.2
+        version: 0.3.2(@tsugo/core@0.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(tailwindcss@4.3.5)
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      tailwindcss:
+        specifier: ^4.3.5
+        version: 4.3.5
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
+
+  templates/swell:
+    dependencies:
+      '@fontsource-variable/bricolage-grotesque':
+        specifier: ^5.3.0
+        version: 5.3.2
+      '@tsugo/core':
+        specifier: 0.3.2
+        version: 0.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@tsugo/cli':
+        specifier: 0.3.2
+        version: 0.3.2(@tsugo/core@0.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.4)
+      typescript:
+        specifier: ^7.1.2
+        version: 7.1.2
 
 packages:
 
@@ -481,11 +571,20 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@fontsource-variable/m-plus-1@5.3.2':
-    resolution: {integrity: sha512-FCnfIhmZxA97a9UK14FALQ1csTPSvxrU9AZiKKDGP72BGjvFDE8gfdEF15fcrwXug77onTVWxerTJ/CAwaAqdA==}
+  '@fontsource-variable/bricolage-grotesque@5.3.2':
+    resolution: {integrity: sha512-Q4zdPkiFwxUc4xSvYU5fUrmBErcyiB/Il1ovE91Esz5GG/IzVHRK5GJsYmc/TINqlWnoM8UVqJkpjP7x2awYIQ==}
 
-  '@fontsource/m-plus-1-code@5.3.2':
-    resolution: {integrity: sha512-q6N2KnhBuRvCUeSb5eNM2yLLgrJDXK1ctZVXG0po6gcMcXyii1kCeRAlU9bn3CiDelpGxn4vIKSbB4U0M9OSbw==}
+  '@fontsource-variable/instrument-sans@5.3.1':
+    resolution: {integrity: sha512-wzGCv+XcXpLmEGHols6perKNHgP9yzf4Qvrr2Q7z10wb2SxAHmYJDsVzXSGhBrabKMalfFHBC0zOIL6MiGkK9A==}
+
+  '@fontsource-variable/inter-tight@5.3.1':
+    resolution: {integrity: sha512-+MF6IfFFDb20tp/oy9Cux6tGv363Li5ctAYrEuSiJHvyTDF18fWzBKRDBfCpo1XYe9qYo3KA3zjJT0q6xP5X9g==}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
+
+  '@fontsource/dela-gothic-one@5.3.1':
+    resolution: {integrity: sha512-jJ64Gbz6Ta946h746y+zgSHZob1IShyQXSMaggWLtWVtFO2A7sffWSgDrPOID/+fhjO/erLjcxNM+4OW1sfeMQ==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -2785,9 +2884,15 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@fontsource-variable/m-plus-1@5.3.2': {}
+  '@fontsource-variable/bricolage-grotesque@5.3.2': {}
 
-  '@fontsource/m-plus-1-code@5.3.2': {}
+  '@fontsource-variable/instrument-sans@5.3.1': {}
+
+  '@fontsource-variable/inter-tight@5.3.1': {}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1': {}
+
+  '@fontsource/dela-gothic-one@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

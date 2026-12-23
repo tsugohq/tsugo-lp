@@ -33,9 +33,9 @@ const TYPES = [
   { go: 'string', ts: 'string' },
 ]
 
-const CODE = 'overflow-x-auto font-mono text-[14px] leading-[1.75] sm:text-[15px]'
+const CODE = 'overflow-x-auto font-mono text-[14px] leading-[1.75]'
 
-/** Two files, as two pieces of wood. With the wrong type in Go, the pieces do not fit. */
+/** Two files, as two pieces that lock. With the wrong type in Go, the pieces do not fit. */
 export default function Joint() {
   const [type, setType] = useState('int')
   const fits = type === 'int'

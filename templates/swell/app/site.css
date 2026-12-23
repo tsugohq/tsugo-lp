@@ -1,0 +1,292 @@
+@import '@fontsource-variable/bricolage-grotesque';
+
+/* tokens */
+:root {
+  --deep: #04343a;
+  --water: #0a6670;
+  --foam: #d9f3ec;
+  --sun: #ffd23f;
+
+  --side: max(1.25rem, 5vw);
+
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+}
+
+/* page */
+*,
+*::before {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--deep);
+  color: var(--foam);
+  font: 400 1.125rem/1.6 'Bricolage Grotesque Variable', system-ui, sans-serif;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 4px;
+}
+
+h1,
+h2 {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.button {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  border-radius: 1.5rem;
+  padding-inline: 1.25rem;
+  background: var(--sun);
+  color: var(--deep);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: #fff;
+}
+
+/* top */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: calc(1rem + env(safe-area-inset-top)) var(--side) 1rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 800;
+  font-size: 1.5rem;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+.brand svg {
+  width: 2.5rem;
+  fill: none;
+  stroke: var(--sun);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.top nav {
+  display: none;
+  gap: 2rem;
+}
+
+.top nav a {
+  text-underline-offset: 5px;
+}
+
+/* hero */
+.hero {
+  padding: 4rem var(--side) 0;
+}
+
+.hero h1 {
+  font-size: clamp(3.75rem, 14.5vw, 14rem);
+  letter-spacing: -0.06em;
+  line-height: 0.86;
+}
+
+.hero p {
+  max-width: 34ch;
+  margin-top: 2rem;
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  line-height: 1.4;
+}
+
+/* day: the curve goes from one side of the screen to the other */
+.day {
+  margin-top: 3rem;
+}
+
+.day-now {
+  display: grid;
+  gap: 0.125rem;
+  min-height: 9rem;
+  padding-inline: var(--side);
+}
+
+.day-now b {
+  font-size: 3.5rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.day-now strong {
+  color: var(--sun);
+  font-size: 1.25rem;
+}
+
+.day-sea {
+  position: relative;
+  height: clamp(13rem, 28vw, 24rem);
+}
+
+.day-sea svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.day-water {
+  fill: var(--water);
+}
+
+.day-line {
+  fill: none;
+  stroke: var(--foam);
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.day-sun {
+  position: absolute;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 6px solid var(--deep);
+  border-radius: 50%;
+  background: var(--sun);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.day-sea input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.day-sea:has(input:focus-visible) .day-sun {
+  outline: 3px solid #fff;
+}
+
+/* notes */
+.notes {
+  display: grid;
+  gap: 3rem;
+  margin-top: -1px;
+  padding: 5rem var(--side);
+  background: var(--water);
+}
+
+.notes h2 {
+  font-size: 2rem;
+}
+
+.notes p {
+  max-width: 36ch;
+  margin-top: 0.75rem;
+}
+
+/* beaches */
+.beaches {
+  padding: 6rem var(--side);
+}
+
+.beaches h2,
+.get h2 {
+  font-size: clamp(2.5rem, 7vw, 5.5rem);
+}
+
+.beaches ul {
+  margin-top: 2.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.beaches li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 1rem;
+  border-top: 2px solid var(--water);
+  padding-block: 1.25rem;
+  font-size: 1.25rem;
+}
+
+.beaches b {
+  grid-column: 1 / -1;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+
+/* get */
+.get {
+  padding: 6rem var(--side);
+  background: var(--sun);
+  color: var(--deep);
+}
+
+.get p {
+  margin-top: 1.25rem;
+  font-size: 1.25rem;
+}
+
+.get div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.get .button {
+  background: var(--deep);
+  color: #fff;
+}
+
+.get .button:hover {
+  background: #000;
+}
+
+/* end */
+.end {
+  padding: 2rem var(--side) calc(2rem + env(safe-area-inset-bottom));
+}
+
+@media (width >= 48rem) {
+  .top nav {
+    display: flex;
+  }
+
+  .notes {
+    grid-template-columns: repeat(3, 1fr);
+    padding-block: 6rem;
+  }
+
+  .beaches li {
+    grid-template-columns: 2fr 1fr auto;
+    align-items: baseline;
+  }
+
+  .beaches b {
+    grid-column: auto;
+  }
+}

@@ -9,7 +9,7 @@ export default function ShowIslands() {
   }, [isOn])
 
   return (
-    <button type="button" className="button bg-ts text-ink" aria-pressed={isOn} onClick={() => setOn(!isOn)}>
+    <button type="button" className="link cursor-pointer" aria-pressed={isOn} onClick={() => setOn(!isOn)}>
       {isOn ? 'Hide the islands' : 'Show the islands of this page'}
     </button>
   )

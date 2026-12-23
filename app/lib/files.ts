@@ -1,4 +1,4 @@
-/** The files of the demo on the first screen. Each code is a real, short file. */
+/** The files that a person can explore on the first page. Each code is a real, short file. */
 export type DemoFile = {
   file: string
   kind: 'ts' | 'go' | 'md'
@@ -8,6 +8,9 @@ export type DemoFile = {
   address: string
   says: string
   code: string
+
+  /** The page of the docs. */
+  more: string
 }
 
 export const FILES: DemoFile[] = [
@@ -20,6 +23,7 @@ export const FILES: DemoFile[] = [
     code: `export default function Home() {
   return <h1>Hello</h1>
 }`,
+    more: '/docs/guides/pages',
   },
   {
     file: 'app/views/blog/[slug].tsx',
@@ -34,6 +38,23 @@ export const FILES: DemoFile[] = [
 export default function Post({ post }: Page<typeof load>) {
   return <h1>{post.title}</h1>
 }`,
+    more: '/docs/guides/data',
+  },
+  {
+    file: 'app/components/counter.client.tsx',
+    kind: 'ts',
+    address: 'The pages that import it',
+    says: 'An island. React runs here, and the rest of the page is only HTML.',
+    code: `export default function Counter({ start }: { start: number }) {
+  const [count, setCount] = useState(start)
+
+  return (
+    <button onClick={() => setCount(count + 1)}>
+      {\`Clicks: \${count}\`}
+    </button>
+  )
+}`,
+    more: '/docs/guides/islands',
   },
   {
     file: 'app/actions/contact.ts',
@@ -48,6 +69,7 @@ export default function Post({ post }: Page<typeof load>) {
 export default function contact({ input }: Action<typeof schema>) {
   return saveContact(input.email)
 }`,
+    more: '/docs/server/actions',
   },
   {
     file: 'app/actions/account/report.go',
@@ -58,6 +80,7 @@ export default function contact({ input }: Action<typeof schema>) {
     code: `func Report(c *tsugo.Ctx[User], in Month) (Total, error) {
 	return sum(c, c.Values.User.ID, in.Month)
 }`,
+    more: '/docs/server/go',
   },
   {
     file: 'app/hooks/account.ts',
@@ -67,6 +90,18 @@ export default function contact({ input }: Action<typeof schema>) {
     code: `import { signedIn } from '@/lib/hooks'
 
 export const before = [signedIn]`,
+    more: '/docs/server/hooks',
+  },
+  {
+    file: 'app/deps/db.ts',
+    kind: 'ts',
+    address: 'The value db, in each action',
+    says: 'A connection. It starts before the first request, and stops after the last one.',
+    code: `export default dep({
+  start: ({ settings }) => drizzle({ connection: settings.databaseUrl }),
+  stop: db => db.$client.close(),
+})`,
+    more: '/docs/server/deps',
   },
   {
     file: 'content/docs/install.mdx',
@@ -80,5 +115,6 @@ order: 1
 ---
 
 You need Bun 1.4.5 or later.`,
+    more: '/docs/guides/documentation',
   },
 ]

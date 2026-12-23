@@ -1,0 +1,4 @@
+node_modules/
+.tsugo/
+out/
+.DS_Store

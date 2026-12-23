@@ -48,15 +48,15 @@ export default function Header() {
 
   return (
     <>
-      <header className={`fixed inset-x-0 top-0 z-20 bg-page pt-[env(safe-area-inset-top)] text-text transition-transform duration-200 focus-within:translate-y-0 motion-reduce:transition-none ${place}`}>
-        <div className="wide flex h-18 items-center justify-between">
+      <header className={`fixed inset-x-0 top-0 z-20 bg-page/85 pt-[env(safe-area-inset-top)] text-text backdrop-blur-lg transition-transform duration-200 focus-within:translate-y-0 motion-reduce:transition-none ${place}`}>
+        <div className="wide flex h-17 items-center justify-between">
           <a href="/" className="flex min-h-11 items-center">
-            <Logo className="h-9 w-auto translate-y-1" />
+            <Logo className="h-8.5 w-auto" />
           </a>
 
           <nav className="hidden gap-8 md:flex" aria-label="Main">
             {LINKS.map(({ title, href }) => (
-              <a key={href} href={href} className="flex min-h-11 items-center font-bold underline-offset-4 hover:underline">{title}</a>
+              <a key={href} href={href} className="flex min-h-11 items-center font-medium text-quiet hover:text-text">{title}</a>
             ))}
           </nav>
 
@@ -78,7 +78,7 @@ export default function Header() {
       <nav id="menu" hidden={!isOpen} className="fixed inset-0 z-10 overflow-y-auto bg-page pt-[calc(5rem+env(safe-area-inset-top))] text-text md:hidden" aria-label="Menu">
         <div className="wide grid">
           {LINKS.map(({ title, href }) => (
-            <a key={href} href={href} className="border-b border-line py-4 text-3xl font-extrabold tracking-tight" onClick={() => setOpen(false)}>{title}</a>
+            <a key={href} href={href} className="border-b border-line py-4 text-3xl font-semibold tracking-tight" onClick={() => setOpen(false)}>{title}</a>
           ))}
         </div>
       </nav>

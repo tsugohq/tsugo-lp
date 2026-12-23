@@ -8,9 +8,9 @@ export default defineConfig({
   output: 'static',
 
   pwa: {
-    description: 'TypeScript and Go, in one piece.',
-    color: { light: '#ffffff', dark: '#0e1022' },
-    background: '#13152c',
+    description: 'The web framework for TypeScript and Go.',
+    color: '#000000',
+    background: '#000000',
   },
 
   plugins: [

@@ -6,7 +6,7 @@ const blocks = ['if', 'for', 'while', 'do', 'switch', 'try', 'function', 'class'
 const variables = ['const', 'let', 'var']
 
 export default tseslint.config(
-  { ignores: ['.tsugo/', 'out/', '.wrangler/'] },
+  { ignores: ['**/.tsugo/', '**/out/', '.wrangler/'] },
 
   ...tseslint.configs.recommended,
 

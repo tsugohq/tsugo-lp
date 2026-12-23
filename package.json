@@ -6,15 +6,16 @@
   "packageManager": "pnpm@12.8.1",
   "scripts": {
     "dev": "tsugo dev",
-    "build": "tsugo build",
+    "build": "tsugo build && bun scripts/templates.ts",
     "start": "tsugo start",
-    "check": "eslint . && tsugo build && tsc -p .",
+    "check": "eslint . && pnpm build && tsc -p .",
     "brand": "bun scripts/brand.ts",
+    "pictures": "bun scripts/templates.ts --pictures",
     "deploy:landing": "pnpm build && wrangler deploy"
   },
   "dependencies": {
-    "@fontsource-variable/m-plus-1": "^5.3.2",
-    "@fontsource/m-plus-1-code": "^5.3.2",
+    "@fontsource-variable/inter-tight": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@tsugo/core": "0.3.2",
     "@tsugo/docs": "0.3.2",
     "react": "^19.3.1",

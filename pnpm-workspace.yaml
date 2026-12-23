@@ -1,3 +1,7 @@
+# Each template is a complete app. Here they use the packages of one lockfile.
+packages:
+  - templates/*
+
 # If not, a package with Bun as a peer installs the npm copy of Bun, which hides the installed one.
 autoInstallPeers: false
 

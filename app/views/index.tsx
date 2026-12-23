@@ -2,13 +2,15 @@ import type { ReactNode } from 'react'
 
 import { Code } from '@/components/code'
 import CopyCommand from '@/components/copy.client'
-import Counter from '@/components/counter.client'
+import Crowd from '@/components/crowd.client'
+import { DocsDrawing, IslandDrawing, PhoneDrawing } from '@/components/drawings'
 import FilesDemo from '@/components/files.client'
 import { Footer } from '@/components/footer'
 import Header from '@/components/header.client'
 import Joint from '@/components/joint.client'
 import { Seo } from '@/components/seo'
 import ShowIslands from '@/components/show_islands.client'
+import { TemplateList } from '@/components/template_list'
 import { INSTALL, SITE } from '@/lib/site'
 
 const PROMISES = [
@@ -17,16 +19,36 @@ const PROMISES = [
   { title: 'Go is optional', text: 'An app with no .go files does not need Go on the computer.' },
 ]
 
-const ISLAND = `// app/components/counter.client.tsx
-export default function Counter({ start }) {
-  const [count, setCount] = useState(start)
+const DRAWN = [
+  {
+    drawing: <IslandDrawing />,
+    title: 'JavaScript only where you ask for it',
+    text: 'A page is HTML. A component in a .client.tsx file is an island, and React runs only there. The button above is one.',
+    href: '/docs/guides/islands',
+    action: <ShowIslands />,
+  },
+  {
+    drawing: <DocsDrawing />,
+    title: 'Documentation from Markdown',
+    text: 'A folder of files becomes a site with a menu, four themes, a light and a dark mode, and a search.',
+    href: '/docs/guides/documentation',
+  },
+  {
+    drawing: <PhoneDrawing />,
+    title: 'An app on the phone',
+    text: 'Add one icon, and people can install the site. The build makes all the sizes, the manifest and the worker.',
+    href: '/docs/guides/pwa',
+  },
+]
 
-  return (
-    <button onClick={() => setCount(count + 1)}>
-      {\`Clicks: \${count}\`}
-    </button>
-  )
-}`
+const INCLUDED = [
+  { title: 'Hot reload', text: 'Each change shows at once. The state and the scroll stay.', href: '/docs/reference/commands#hot-reload' },
+  { title: 'Styles', text: 'CSS Modules work with no setup. Tailwind is one line in the config.', href: '/docs/guides/styles' },
+  { title: 'Hooks', text: 'Code before, after or around an area of the app.', href: '/docs/server/hooks' },
+  { title: 'Sessions', text: 'An encrypted cookie, with no table to keep.', href: '/docs/server/sessions' },
+  { title: 'Dependencies', text: 'Start a database one time, and use it in all the actions.', href: '/docs/server/deps' },
+  { title: 'Console', text: 'A prompt with the parts of your app ready to use.', href: '/docs/reference/commands' },
+]
 
 const OUTPUTS = [
   {
@@ -43,157 +65,158 @@ const OUTPUTS = [
   },
 ]
 
-const INCLUDED = [
-  { title: 'Documentation', text: 'Markdown files become a site with a menu, four themes and a search.', href: '/docs/guides/documentation' },
-  { title: 'Hot reload', text: 'Each change shows at once. The state and the scroll stay.', href: '/docs/reference/commands#hot-reload' },
-  { title: 'Installed app', text: 'Add one icon, and people can put the site on their phone.', href: '/docs/guides/pwa' },
-  { title: 'Styles', text: 'CSS Modules work with no setup. Tailwind is one line in the config.', href: '/docs/guides/styles' },
-  { title: 'Sessions', text: 'An encrypted cookie, with no table to keep.', href: '/docs/server/sessions' },
-  { title: 'Hooks', text: 'Code before, after or around an area of the app.', href: '/docs/server/hooks' },
-  { title: 'Dependencies', text: 'Start a database one time, and use it in all the actions.', href: '/docs/server/deps' },
-  { title: 'Console', text: 'A prompt with the parts of your app ready to use.', href: '/docs/reference/commands' },
-]
-
 const STEPS = [
   { title: 'Add the packages', code: 'pnpm add @tsugo/core react react-dom\npnpm add -D @tsugo/cli typescript\npnpm add -D @types/react' },
   { title: 'Write a page', code: '// app/views/index.tsx\nexport default function HomePage() {\n  return <h1>Hello</h1>\n}' },
   { title: 'Open it', code: 'pnpm tsugo dev\n\n// http://localhost:3000' },
 ]
 
-const LINK = 'inline-flex min-h-11 items-center font-bold underline decoration-2 underline-offset-4 hover:decoration-4'
-
 function Title({ children }: { children: ReactNode }) {
-  return <h2 className="max-w-[18ch] text-4xl leading-[1.08] font-extrabold tracking-[-0.03em] text-balance sm:text-5xl md:text-6xl">{children}</h2>
+  return <h2 className="max-w-[20ch] text-4xl leading-[1.04] font-semibold tracking-[-0.03em] text-balance sm:text-5xl md:text-6xl">{children}</h2>
 }
 
 function Lead({ children }: { children: ReactNode }) {
   return <p className="mt-5 max-w-[58ch] text-lg leading-relaxed text-quiet md:text-xl md:leading-relaxed">{children}</p>
 }
 
+function Section({ children }: { children: ReactNode }) {
+  return <section className="wide py-14 md:py-20">{children}</section>
+}
+
 export default function Home() {
   return (
     <>
-      <Seo title="tsugo: TypeScript and Go, in one piece" description={SITE.description} path="/" />
+      <Seo title="tsugo: the web framework for TypeScript and Go" description={SITE.description} path="/" />
 
       <Header />
 
       <main>
-        <section className="wide pt-[calc(7rem+env(safe-area-inset-top))] pb-20 md:pt-[calc(9rem+env(safe-area-inset-top))] md:pb-28">
-          <h1 className="text-[13.2vw] leading-[0.98] font-extrabold tracking-[-0.045em] sm:text-7xl md:text-[min(8.4vw,7rem)]">
-            TypeScript and Go, <span className="block">in one piece.</span>
+        <section className="wide flex flex-col items-center pt-[calc(7.5rem+env(safe-area-inset-top))] pb-16 text-center md:pt-[calc(8rem+env(safe-area-inset-top))] md:pb-24">
+          <Crowd className="w-full max-w-5xl" />
+
+          <h1 className="mt-10 max-w-[18ch] text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.035em] text-balance sm:text-6xl md:mt-12 md:text-7xl">
+            The web framework for TypeScript and Go
           </h1>
 
-          <div className="mt-7 grid gap-7 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-16">
-            <p className="max-w-[52ch] text-lg leading-relaxed text-quiet md:text-xl md:leading-relaxed">
-              tsugo is a web framework. Write the pages in React, and each action in TypeScript or in Go. The build
-              makes a folder of files, or one executable.
-            </p>
+          <p className="mt-6 max-w-[54ch] text-lg leading-relaxed text-balance text-quiet md:text-xl md:leading-relaxed">
+            Write the pages in React, and each action in the language you want. The build makes a folder of files, or one
+            executable.
+          </p>
 
-            <div className="flex min-w-0 flex-col items-start gap-2">
-              <CopyCommand command={INSTALL} />
-
-              <a href="/docs/install" className={LINK}>Read the install guide</a>
-            </div>
+          <div className="mt-8 flex max-w-full min-w-0">
+            <CopyCommand command={INSTALL} />
           </div>
+
+          <p className="mt-4 flex flex-wrap justify-center gap-x-7">
+            <a href="/docs/install" className="link">Read the install guide</a>
+            <a href="/templates" className="link">See the templates</a>
+          </p>
+        </section>
+
+        <Section>
+          <Title>Two languages that know the same types</Title>
+
+          <Lead>Change a type in the Go file. The page that uses it does not fit now, and the build tells you the line.</Lead>
 
           <div className="mt-10 md:mt-14">
             <Joint />
           </div>
 
-          <dl className="mt-10 grid gap-8 md:grid-cols-3 md:gap-12">
+          <dl className="mt-8 grid gap-8 md:grid-cols-3 md:gap-12">
             {PROMISES.map(({ title, text }) => (
               <div key={title}>
-                <dt className="text-xl font-extrabold">{title}</dt>
+                <dt className="text-xl font-semibold">{title}</dt>
 
                 <dd className="mt-1.5 max-w-[42ch] text-lg leading-relaxed text-quiet">{text}</dd>
               </div>
             ))}
           </dl>
-        </section>
+        </Section>
 
-        <section id="routes" className="bg-soft">
-          <div className="wide py-20 md:py-28">
-            <Title>A file is a route</Title>
+        <Section>
+          <Title>A file is a route</Title>
 
-            <Lead>There is no list of routes to keep. The place of a file in the folder is its address. Choose a file.</Lead>
+          <Lead>There is no list of routes to keep. The place of a file in the folder is its address. Choose a file.</Lead>
 
-            <div className="mt-10 md:mt-12">
-              <FilesDemo />
-            </div>
+          <div className="mt-10 md:mt-14">
+            <FilesDemo />
           </div>
-        </section>
+        </Section>
 
-        <section className="wide grid gap-12 py-20 md:py-28 lg:grid-cols-2 lg:gap-20">
-          <div>
-            <Title>JavaScript only where you ask for it</Title>
-
-            <Lead>
-              A page is HTML. A component in a <code className="font-mono">.client.tsx</code> file is an island: React
-              runs there, and the rest of the page stays as it is.
-            </Lead>
-
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
-              <ShowIslands />
-
-              <a href="/docs/guides/islands" className={LINK}>How islands work</a>
-            </div>
-          </div>
-
-          <div className="min-w-0 self-center overflow-hidden rounded-xl bg-panel text-white">
-            <Code text={ISLAND} className="p-5 md:p-8" />
-
-            <div className="flex flex-wrap items-center gap-4 bg-white/8 p-5 md:px-8">
-              <Counter start={3} />
-
-              <p>This is that island. Click it.</p>
-            </div>
-          </div>
-        </section>
-
-        <section id="output" className="bg-soft">
-          <div className="wide py-20 md:py-28">
-            <Title>One line decides what you ship</Title>
-
-            <div className="mt-10 grid gap-6 md:mt-12 lg:grid-cols-2">
-              {OUTPUTS.map(({ code, title, text, files }) => (
-                <div key={code} className="flex flex-col rounded-xl bg-page p-6 md:p-10">
-                  <p className="font-mono text-xl font-bold sm:text-2xl">{code}</p>
-
-                  <h3 className="mt-6 text-2xl font-extrabold tracking-tight md:text-3xl">{title}</h3>
-
-                  <p className="mt-2 max-w-[46ch] text-lg leading-relaxed text-quiet">{text}</p>
-
-                  <ul className="mt-6 space-y-1.5 font-mono text-[15px]">
-                    {files.map(file => <li key={file}>{file}</li>)}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="wide py-20 md:py-28">
+        <Section>
           <Title>The parts that each app needs</Title>
 
-          <ul className="mt-10 grid gap-x-12 gap-y-9 sm:grid-cols-2 md:mt-14 lg:grid-cols-4 lg:gap-y-12">
-            {INCLUDED.map(({ title, text, href }) => (
+          <ul className="mt-10 grid gap-x-6 gap-y-14 md:mt-14 lg:grid-cols-3">
+            {DRAWN.map(({ drawing, title, text, href, action }) => (
               <li key={title}>
-                <a href={href} className="inline-flex min-h-11 items-center text-xl font-extrabold underline decoration-line decoration-2 underline-offset-4 hover:decoration-current">{title}</a>
+                <div className="relative h-88 overflow-hidden rounded-lg border border-line bg-panel">{drawing}</div>
 
-                <p className="max-w-[36ch] text-[17px] leading-relaxed text-quiet">{text}</p>
+                <h3 className="mt-6 text-xl font-semibold">{title}</h3>
+
+                <p className="mt-1.5 max-w-[46ch] text-lg leading-relaxed text-quiet">{text}</p>
+
+                <p className="mt-1 flex flex-wrap gap-x-6">
+                  <a href={href} className="link">Read more</a>
+
+                  {action}
+                </p>
               </li>
             ))}
           </ul>
-        </section>
 
-        <section className="bg-ts text-ink">
+          <ul className="mt-14 grid gap-x-6 gap-y-8 border-t border-line pt-10 sm:grid-cols-2 lg:grid-cols-3">
+            {INCLUDED.map(({ title, text, href }) => (
+              <li key={title}>
+                <a href={href} className="link text-xl">{title}</a>
+
+                <p className="max-w-[40ch] text-lg leading-relaxed text-quiet">{text}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section>
+          <Title>One line decides what you ship</Title>
+
+          <div className="mt-10 grid overflow-hidden rounded-xl border border-line bg-panel md:mt-14 lg:grid-cols-2">
+            {OUTPUTS.map(({ code, title, text, files }) => (
+              <div key={code} className="flex flex-col p-6 not-first:border-t not-first:border-line md:p-10 lg:not-first:border-t-0 lg:not-first:border-l">
+                <p className="font-mono text-lg sm:text-xl">{code}</p>
+
+                <h3 className="mt-6 text-2xl font-semibold tracking-tight md:text-3xl">{title}</h3>
+
+                <p className="mt-2 max-w-[46ch] text-lg leading-relaxed text-quiet">{text}</p>
+
+                <ul className="mt-6 space-y-1.5 font-mono text-[15px] text-quiet">
+                  {files.map(file => <li key={file}>{file}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section>
+          <Title>Start from a page that works</Title>
+
+          <Lead>Each template is a complete tsugo app. Open one, copy it with one command, and put your words in it.</Lead>
+
+          <div className="mt-10 md:mt-14">
+            <TemplateList />
+          </div>
+
+          <p className="mt-8">
+            <a href="/templates" className="link">Copy a template</a>
+          </p>
+        </Section>
+
+        <section className="mt-10 bg-ts text-ink">
           <div className="wide py-20 md:py-28">
             <Title>Your first page, in three steps</Title>
 
-            <ol className="mt-10 grid gap-5 md:mt-12 lg:grid-cols-3">
+            <ol className="mt-10 grid gap-5 md:mt-14 lg:grid-cols-3">
               {STEPS.map(({ title, code }, i) => (
-                <li key={title} className="flex min-w-0 flex-col rounded-xl bg-ink text-white">
-                  <h3 className="p-5 pb-0 text-xl font-extrabold md:p-7 md:pb-0">{`${i + 1}. ${title}`}</h3>
+                <li key={title} className="flex min-w-0 flex-col rounded-xl bg-page text-text">
+                  <h3 className="p-5 pb-0 text-xl font-semibold md:p-7 md:pb-0">{`${i + 1}. ${title}`}</h3>
 
                   <Code text={code} className="p-5 md:p-7" />
                 </li>
@@ -201,9 +224,9 @@ export default function Home() {
             </ol>
 
             <div className="mt-8 flex flex-col items-start gap-x-8 gap-y-3 md:flex-row md:items-center">
-              <a href="/docs/install" className="button bg-ink text-white hover:bg-white hover:text-ink">Read the install guide</a>
+              <a href="/docs/install" className="button bg-page text-text hover:bg-white hover:text-ink">Read the install guide</a>
 
-              <p className="text-lg">You need Bun 1.4.5 or later. Names can still change before version 1.0.</p>
+              <p className="text-lg font-medium">You need Bun 1.4.5 or later. Names can still change before version 1.0.</p>
             </div>
           </div>
         </section>

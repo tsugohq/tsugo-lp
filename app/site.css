@@ -1,49 +1,52 @@
 @import 'tailwindcss';
-@import '@fontsource/m-plus-1-code/latin-400.css';
-@import '@fontsource/m-plus-1-code/latin-700.css';
 
-/* fonts: only the Latin letters. The complete package has more than 100 files */
+/* fonts: only the Latin letters */
 @font-face {
-  font-family: 'M PLUS 1';
+  font-family: 'Inter Tight';
   font-weight: 100 900;
   font-display: swap;
-  src: url('../node_modules/@fontsource-variable/m-plus-1/files/m-plus-1-latin-wght-normal.woff2') format('woff2');
+  src: url('../node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2') format('woff2');
 }
 
-/* tokens: persimmon is always TypeScript, and indigo is always Go */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+}
+
+/* tokens: vermilion is always TypeScript, and blue is always Go */
 @theme {
-  --color-ts: #ff6a2b;
-  --color-go: #2c3be0;
-  --color-ink: #13152c;
-  --color-beam: light-dark(#2c3be0, #8d99ff);
+  --color-ts: #ff5a36;
+  --color-go: #2f6bff;
+  --color-ink: #17171c;
 
-  --color-panel: light-dark(#13152c, #1d2145);
-  --color-page: light-dark(#fff, #0e1022);
-  --color-soft: light-dark(#eef0f8, #181b35);
-  --color-text: light-dark(#13152c, #f1f2fa);
-  --color-quiet: light-dark(#4b4f6d, #b4b8d4);
-  --color-line: light-dark(#d5d8e8, #30345a);
-  --color-link: light-dark(#2c3be0, #a5afff);
+  --color-page: #000;
+  --color-panel: #101013;
+  --color-raise: #1d1d22;
+  --color-line: #2c2c33;
+  --color-text: #f6f6f8;
+  --color-quiet: #a8a8b3;
+  --color-link: #8fb0ff;
 
-  --font-sans: 'M PLUS 1', 'Hiragino Sans', system-ui, sans-serif;
-  --font-mono: 'M PLUS 1 Code', ui-monospace, monospace;
+  --font-sans: 'Inter Tight', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
 /* page */
 @layer base {
   :root {
-    color-scheme: light dark;
     scroll-padding-top: 6rem;
+  }
+
+  /* The docs have a light and a dark mode. The other pages are dark. */
+  :root:not(:has(.tsugo-docs)) {
+    color-scheme: dark;
   }
 
   :focus-visible {
     outline: 3px solid currentcolor;
     outline-offset: 3px;
-  }
-
-  /* A dark surface has the light beam in both modes. */
-  .on-ink {
-    color-scheme: dark;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -53,17 +56,59 @@
   }
 }
 
-/* code: the default is for a dark surface */
+/* code */
 .code-note {
-  opacity: 0.65;
+  color: #8a8a96;
 }
 
 .code-word {
-  color: #a5afff;
+  color: #8fb0ff;
 }
 
 .code-text {
-  color: #ffa47d;
+  color: #ff9d86;
+}
+
+/* crowd: the name of the first screen, made of faces */
+.crowd {
+  overflow: visible;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.crowd-tile {
+  stroke: #fff;
+}
+
+/* crowd: the line around a square keeps it apart from the next one when it grows */
+.crowd-tile use:first-child {
+  stroke: var(--color-page);
+  stroke-width: 0.05;
+}
+
+.crowd-ts {
+  fill: var(--color-ts);
+}
+
+.crowd-you {
+  fill: #fff;
+  stroke: var(--color-ink);
+}
+
+.crowd-go {
+  fill: var(--color-go);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .crowd-tile {
+    animation: crowd-in 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+
+  @keyframes crowd-in {
+    from {
+      scale: 0;
+    }
+  }
 }
 
 /* the width of all the sections */
@@ -84,8 +129,23 @@
   align-items: center;
   border-radius: 0.5rem;
   padding-inline: 1.25rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
+}
+
+@utility link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-quiet);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+
+  &:hover {
+    text-decoration-color: currentcolor;
+  }
 }
 
 /* text of the small pages */
@@ -100,8 +160,9 @@
 
   & h2 {
     margin-top: 2.5rem;
-    font-weight: 800;
+    font-weight: 600;
     font-size: 1.5rem;
+    letter-spacing: -0.015em;
   }
 
   & ul {
@@ -135,6 +196,7 @@
 .joint-pieces {
   display: grid;
   overflow: hidden;
+  border-radius: 0.75rem;
 }
 
 .joint-ts,
@@ -195,12 +257,12 @@
 
 .joint-name {
   margin-bottom: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 1.25rem;
 }
 
 /* joint: the code has the color of its piece, so a word is bold and not a different color */
-.joint :is(.code-word, .code-text) {
+.joint :is(.code-word, .code-text, .code-note) {
   color: inherit;
 }
 
@@ -249,16 +311,16 @@
 
 @media (width >= 64rem) {
   .joint {
-    --key: 8.75rem;
+    --key: 8.25rem;
   }
 
   .joint-pieces {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr);
   }
 
   .joint-ts {
     margin: 0 calc(var(--key) * -1) 0 0;
-    padding: 2.25rem calc(var(--key) + 1rem) 2.25rem 2.25rem;
+    padding: 2.25rem calc(var(--key) + 1rem) 2.25rem 1.75rem;
     clip-path: polygon(
       0 0,
       calc(100% - var(--key)) 0,
@@ -273,7 +335,7 @@
 
   .joint-go {
     translate: var(--away) 0;
-    padding: 2.25rem 1.5rem 2.25rem calc(var(--key) + 1.75rem);
+    padding: 2.25rem 1rem 2.25rem calc(var(--key) + 1.25rem);
     clip-path: polygon(
       var(--gap) 0,
       100% 0,
@@ -336,4 +398,22 @@
 
 [data-islands] tsugo-island > header {
   outline-offset: -4px;
+}
+
+/* docs: the colors and the fonts of the site */
+.tsugo-docs {
+  --docs-page: light-dark(#fff, #000);
+  --docs-fill: light-dark(#f6f6f8, #101013);
+  --docs-raise: light-dark(#ececf0, #1d1d22);
+  --docs-line: light-dark(#e2e2e8, #2c2c33);
+  --docs-text: light-dark(#17171c, #f6f6f8);
+  --docs-soft: light-dark(#5c5c68, #a8a8b3);
+  --docs-accent: light-dark(#c9330f, #ff7d5f);
+  --docs-on-accent: light-dark(#fff, #17171c);
+  --docs-font: var(--font-sans);
+  --docs-mono: var(--font-mono);
+}
+
+body:has(.tsugo-docs) {
+  background: light-dark(#fff, #000);
 }
