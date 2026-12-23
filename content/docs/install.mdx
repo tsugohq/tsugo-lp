@@ -100,6 +100,8 @@ my-app/
   tsconfig.json
 ```
 
+With `--server` or `--go`, there are also `app/actions/`, with the first action, and `config/routes.ts`, with its [method and address](/docs/server/routes).
+
 The imports of the app start with `@/`, which is the folder `app/`.
 
 <Callout title="Yarn 2 and later">
@@ -130,6 +132,7 @@ Your `tsconfig.json` needs these options:
     "module": "esnext",
     "moduleResolution": "bundler",
     "paths": { "@/*": ["./app/*"] }
-  }
+  },
+  "include": ["app", "config", ".tsugo/types.d.ts", "tsugo.config.ts"]
 }
 ```

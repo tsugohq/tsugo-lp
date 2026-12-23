@@ -1,7 +1,7 @@
 ---
 title: Sessions
 description: Small values for one browser, in an encrypted cookie.
-order: 4
+order: 5
 icon: key-round
 ---
 
@@ -33,6 +33,7 @@ A server needs `SESSION_SECRET`, with 32 characters or more. Make one with `open
 ## What to know
 
 - The browser keeps the cookie, but cannot read or change it. It ends after 14 days without a visit.
+- Each host has its own session. A person who signs in at `example.com` is not signed in at [`admin.example.com`](/docs/server/routes#subdomains).
 - Keep only an ID, and the rest in the database. A cookie has space for 4 KB.
 - The server has no list of sessions. If somebody copied a cookie before the sign-out, that copy continues to work. If this is a risk for the app, keep a session ID in the database, and check it in a hook.
 - tsugo does not limit the number of sign-in attempts. Do that in a hook, or in the proxy.

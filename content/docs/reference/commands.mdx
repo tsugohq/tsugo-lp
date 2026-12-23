@@ -10,7 +10,7 @@ icon: terminal
 | `tsugo dev` | Work on the site, with [hot reload](#hot-reload) |
 | `tsugo build` | Make `out/`: a static site, or an executable |
 | `tsugo start` | Run what the build made |
-| `tsugo routes` | Show the pages and actions, with their files and hooks |
+| `tsugo routes` | Show the pages, [actions and redirects](/docs/server/routes), with their files and hooks |
 | `tsugo console` | Use the deps of the app in a prompt |
 
 `dev` and `start` use the port 3000. Change it with `--port 4000`.
@@ -28,5 +28,11 @@ icon: terminal
 | `public/`, `config/`, `tsugo.config.ts`, `tsconfig.json` or `go.mod` | Loads the page again |
 
 The scroll, the text in the fields, an open modal and the state of the islands stay. An island starts from zero when you add, remove or change one of its hooks.
+
+## Hints
+
+`tsugo dev` also writes in the terminal when an action has a usual mistake: it reads data that is in `input`, it does not read the data that it received, or it needs a line in `config/routes.ts`.
+
+## Errors
 
 An error shows above the page, and goes away after the correction. After a change of `.env`, start `dev` again.

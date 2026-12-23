@@ -1,0 +1,128 @@
+---
+title: Routes
+description: The methods and the addresses of the actions, in config/routes.ts.
+order: 3
+icon: route
+---
+
+`config/routes.ts` is one list for the actions in TypeScript and in Go, as in Rails. Pages are not in it: they are always `GET`, and [their folders](/docs/guides/pages) give the address.
+
+```ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ post, patch }) => {
+  post('/contact', 'contact')
+
+  post('/orders', 'orders/create')
+  patch('/orders/:id', 'orders/update')
+})
+```
+
+The second text is the file in `app/actions`, without `.ts` or `.go`: `orders/create` is `app/actions/orders/create.ts`. The verbs are `get`, `post`, `put`, `patch` and `del`, because JavaScript does not accept `delete` as a name.
+
+## An action without a line
+
+It is `GET`, at the address of its folder: `app/actions/report.ts` is `GET /report`, and `app/actions/orders/[id].ts` is `GET /orders/:id`. A line replaces that address.
+
+- One action can have two lines, for example `put` and `patch`.
+- `tsugo routes` shows all the pages, actions and redirects. An address of a subdomain starts with its name: `admin./users`.
+- If a `POST` arrives at an action without a line, `tsugo dev` shows the line to write.
+
+<Callout title="An action that changes data needs a line">
+  Without one it is `GET`. tsugo then refuses a link from another site, also one in an email. If you want that link, write the line: `get('/report', 'report')`.
+</Callout>
+
+## Many routes in one line
+
+```ts
+export default routes(({ post, resources, resource, namespace, scope }) => {
+  resources('orders')
+  resource('profile', { only: ['update'] })
+
+  namespace('admin', () => {
+    post('/users/:id/block', 'users/block')
+  })
+
+  scope('/v1', () => {
+    resources('items', { except: ['destroy'] })
+  })
+})
+```
+
+`resources('orders')` makes these routes, and each one needs its file:
+
+| Route | File in `app/actions` |
+|---|---|
+| `POST /orders` | `orders/create` |
+| `PATCH /orders/:id` | `orders/update` |
+| `DELETE /orders/:id` | `orders/destroy` |
+
+- `index` (`GET /orders`) and `show` (`GET /orders/:id`) are usually pages. For JSON, ask for them: `{ only: ['index', 'show'] }`.
+- `resource` is for one thing, so its address has no `:id`.
+- `namespace` changes the address and the folder: `POST /admin/users/:id/block` is `app/actions/admin/users/block.ts`.
+- `scope` changes only the address: `POST /v1/items` is `app/actions/items/create.ts`.
+
+## The format of a parameter
+
+```ts
+patch('/orders/:id', 'orders/update', {
+  constraints: { id: 'uuid' },
+})
+```
+
+With a different value the answer is 404, and the hooks and the action do not run. The format is `'uuid'`, `'number'` or a regular expression for the complete value: `/\d{4}-\d{2}/`.
+
+`resources` accepts `constraints` too, and `scope` gives them to all its lines: `scope('/v1', { constraints: { id: 'uuid' } }, () => { ... })`. A page is not in this file, so its `load` checks `params`.
+
+| Rails | tsugo |
+|---|---|
+| `constraints: { id: /\d+/ }` | `{ constraints: { id: /\d+/ } }` |
+| `constraints: { subdomain: 'admin' }` | [`subdomain('admin')`](#subdomains) |
+| `constraints: ->(req) { … }` | A [hook](/docs/server/hooks), or `query` in the action |
+
+A dot is a normal character: `/domains/:name` accepts `/domains/tsugo.dev`.
+
+## Redirects
+
+```ts
+redirect('/posts/:id', '/blog/:id')
+redirect('/code', 'https://github.com/tsugohq/tsugo', { status: 302 })
+```
+
+The status is 301, and the query stays. A browser keeps a 301 for a long time, so use 302 if the address can change again.
+
+## The rest of an address
+
+`get('/files/*path', 'files/show')` answers `/files/a/b.txt`, and `params.path` is `a/b.txt`. It must be the last part. All the other routes come first.
+
+Hooks follow the address of the line: for `/*path`, only `app/hooks/index.ts` runs.
+
+## Subdomains
+
+```ts
+subdomain('admin', () => {
+  post('/users/:id/block', 'users/block')
+})
+```
+
+`admin.example.com` now shows the folder `admin`, and `example.com/admin` is a 404:
+
+| Address | File |
+|---|---|
+| `admin.example.com/` | `app/views/admin/index.tsx` |
+| `admin.example.com/users` | `app/views/admin/users.tsx` |
+| `POST admin.example.com/users/:id/block` | `app/actions/admin/users/block.ts` |
+
+- `app/hooks/admin.ts` protects all of it.
+- Links are short: `href="/users"`. `call` has the complete name: `call('POST /admin/users/:id/block', undefined, { id })`.
+- Each host has its own [session](/docs/server/sessions), so a person signs in on each one. The sign-in action must be in the folder too.
+- In `tsugo dev` it is at `http://admin.localhost:3000`. In production, the DNS and the certificate must have the subdomain.
+- Without other lines, write only `subdomain('admin')`.
+
+## What stops the build
+
+- A line for a file that does not exist.
+- Two routes with the same method and address, also when the names of their parameters are different.
+- A page and an action that both answer the same `GET`.
+- A constraint for a parameter that is not in the address.
+- A subdomain without a page or an action in its folder.

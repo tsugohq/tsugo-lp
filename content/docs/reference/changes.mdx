@@ -1,0 +1,70 @@
+---
+title: Changes
+description: What is new in each version, and how to update an app.
+icon: book-open
+---
+
+All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
+
+## 0.5
+
+The methods and the addresses of the actions are now in one file, as in Rails.
+
+- [`config/routes.ts`](/docs/server/routes), with `resources`, `namespace`, `scope`, `constraints`, `redirect`, `*path` and `subdomain`.
+- [`useLocation`, `useParams` and `useSearchParams`](/docs/guides/islands#the-address-of-the-page) for islands, and `query` in `load`, hooks and actions.
+- `tsugo dev` makes `go.mod` for the first [Go](/docs/server/go) file.
+- Clear messages: `useState` in a server file, data that is in `input`, and an action that needs a line.
+
+### Update from 0.4
+
+A static site has only step 5.
+
+<Steps>
+
+### Write the routes
+
+An action was `POST`, and is now `GET`. Write a line for each action that changes data, in `config/routes.ts`:
+
+```ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ post }) => {
+  post('/contact', 'contact')
+})
+```
+
+Add `"config"` to `include` in `tsconfig.json`.
+
+### Give each action its file
+
+| Before | Now |
+|---|---|
+| `export function GET` | `export default function`, without a line |
+| `export function DELETE` | `export default function`, and a line with `del` |
+| `func GetReport` in Go | `func Report`, without a line |
+| `func PatchReport` in Go | Its own file, and a line with `patch` |
+| `schema = { GET: … }` | One `schema` in each file |
+
+### Change the calls
+
+`call('/contact', data)` is now `call('POST /contact', data)`, and `call('GET /orders')` is `call('/orders')`. The build shows each call that is wrong. For `fetch` and forms, nothing changes.
+
+### Move the origin
+
+`export const origin = 'any'` and `//tsugo:origin any` go to the line: `post('/subscribe', 'subscribe', { origin: 'any' })`.
+
+### Correct the browser code
+
+If a file with `useState`, `useEffect` or `onClick` is not an island, the build stops and tells you which file to change. See [Islands](/docs/guides/islands#state-and-events-are-only-for-islands).
+
+</Steps>
+
+## 0.4
+
+- [`tsugo new`](/docs/install) makes an app with one command.
+- `/docs/` goes to `/docs`, and `tsugo build` can run while `tsugo dev` works.
+- The Go module is `go.tsugo.dev/sdk`.
+
+### Update from 0.3
+
+Only an app with Go changes. In each `.go` file and in `go.mod`, write `go.tsugo.dev/sdk` in place of `tsugo.clowk.dev/go`, and run `go mod tidy`.

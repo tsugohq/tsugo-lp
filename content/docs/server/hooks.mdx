@@ -1,7 +1,7 @@
 ---
 title: Hooks
 description: Code that runs before, after or around pages and actions.
-order: 3
+order: 4
 icon: shield
 ---
 
@@ -28,6 +28,8 @@ import { signedIn } from '@/lib/hooks'
 export const before = [signedIn]
 ```
 
+A hook follows the address, and not the folder of the action. With `post('/buy', 'orders/create')` in [the routes](/docs/server/routes), `app/hooks/orders.ts` does not run. For a subdomain, `app/hooks/admin.ts` protects all of `admin.example.com`.
+
 `app/hooks/index.ts` is for the complete app. A page or an action can also export `before`, `after` or `around`.
 
 A page of the area asks for its values with the name of the area:
@@ -46,7 +48,7 @@ An action does the same: `Action<typeof schema, '/account'>`.
 around → before (area) → before (file) → input → action or load → after (file) → after (area)
 ```
 
-`tsugo routes` shows the hook files of each address.
+A hook works the same for an action in Go. `tsugo routes` shows the hook files of each address.
 
 ## What stops the build
 
