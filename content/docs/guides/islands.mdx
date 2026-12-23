@@ -28,31 +28,4 @@ A file without `.client.tsx` makes HTML on the server, and its code never goes t
 
 ## The address of the page
 
-```tsx
-import { useLocation, useParams, useSearchParams } from '@tsugo/core/location'
-
-export default function Filters() {
-  const { pathname } = useLocation()
-  const { id } = useParams()
-  const [query, setQuery] = useSearchParams()
-
-  return (
-    <button onClick={() => setQuery({ month: '2026-02' })}>
-      {query.get('month') ?? 'All'}
-    </button>
-  )
-}
-```
-
-| Function | Value |
-|---|---|
-| `useLocation()` | `pathname`, `search` and `hash` |
-| `useParams()` | The parameters of the page: `[id].tsx` gives `id` |
-| `useSearchParams()` | The query, and a function that changes it |
-
-- `setQuery` changes only the names that you give. `null` removes a name, and a list writes a name more than one time.
-- All the islands of the page see the change, and the button "back" goes to the old value. `setQuery({ page: 2 }, { replace: true })` makes no step for "back".
-- `setQuery` does not run `load` again. Get new data with [`call`](/docs/server/actions), or use a link: `<a href="?month=2026-02">`.
-- In a static site, the HTML has no query. The island gets it when it starts in the browser.
-
-On the server, `load` has the same values in `params` and `query`.
+`useLocation`, `useParams` and `useSearchParams` read the address in an island, and change its query. See [Address hooks](/docs/guides/address).

@@ -1,0 +1,83 @@
+---
+title: Address hooks
+description: useLocation, useParams and useSearchParams, for islands.
+order: 5
+icon: compass
+---
+
+These React hooks read the address of the page. They come from `@tsugo/core/location`, and work in [`.client.tsx` files](/docs/guides/islands).
+
+```tsx
+import { useLocation, useParams, useSearchParams } from '@tsugo/core/location'
+
+export default function Filters() {
+  const { pathname } = useLocation()
+  const { id } = useParams()
+  const [query, setQuery] = useSearchParams()
+
+  return (
+    <button onClick={() => setQuery({ month: '2026-02' })}>
+      {query.get('month') ?? 'All'}
+    </button>
+  )
+}
+```
+
+| Hook | Value |
+|---|---|
+| `useLocation()` | `pathname`, `search` and `hash` |
+| `useParams()` | The parameters of the page: `[id].tsx` gives `id` |
+| `useSearchParams()` | The query, and a function that changes it |
+
+- `setQuery` changes only the names that you give. `null` removes a name, and a list writes a name more than one time.
+- All the islands of the page see the change, and the button "back" goes to the old value. `setQuery({ page: 2 }, { replace: true })` makes no step for "back".
+- `setQuery` does not run `load` again. Get new data with [`call`](/docs/server/actions), or use a link: `<a href="?month=2026-02">`.
+- In a static site, the HTML has no query. The island gets it when it starts in the browser.
+
+## A filter that stays in the address
+
+The person can send the link, or load the page again, and the filter is still there. `app/components/status.client.tsx`:
+
+```tsx
+import { useSearchParams } from '@tsugo/core/location'
+
+export default function Status() {
+  const [query, setQuery] = useSearchParams()
+
+  return (
+    <select
+      aria-label="Status"
+      value={query.get('status') ?? ''}
+      onChange={event => setQuery({ status: event.target.value || null })}
+    >
+      <option value="">All</option>
+      <option value="open">Open</option>
+      <option value="closed">Closed</option>
+    </select>
+  )
+}
+```
+
+## The menu item of this page
+
+```tsx
+import { useLocation } from '@tsugo/core/location'
+
+export default function MenuLink({ href, title }: { href: string; title: string }) {
+  const { pathname } = useLocation()
+
+  return <a href={href} aria-current={pathname === href ? 'page' : undefined}>{title}</a>
+}
+```
+
+## On the server
+
+A page, a layout and an action do not use these hooks. They receive the values:
+
+| In an island | In `load`, an action or a [server hook](/docs/server/hooks) |
+|---|---|
+| `useParams()` | `params` |
+| `useSearchParams()` | `query` |
+| `useLocation()` | `new URL(request.url)` |
+
+In a static site, the build stops if a file without `.client.tsx` uses `useSearchParams`, because the HTML is made before anybody opens it.
