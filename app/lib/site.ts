@@ -1,6 +1,6 @@
 export const SITE = {
   name: 'Tsugo',
-  url: 'https://tsugo.clowk.dev',
+  url: 'https://tsugo.dev',
   description: 'Tsugo is a web framework for TypeScript, with Go where you want it. A file is a route: make static sites, or apps with a server.',
   repository: 'https://github.com/tsugohq/tsugo',
 }

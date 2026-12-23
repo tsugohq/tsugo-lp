@@ -1,4 +1,4 @@
-# Checks the site, and publishes it at tsugo.clowk.dev on each push to main. A pull request only checks.
+# Checks the site, and publishes it at tsugo.dev on each push to main. A pull request only checks.
 name: Deploy
 
 on:
@@ -43,7 +43,7 @@ jobs:
       # Lint, the build in out/, and the types.
       - run: pnpm check
 
-      # The token needs Account > Workers Scripts: Edit, and Zone > Workers Routes: Edit on clowk.dev.
+      # The token needs Account > Workers Scripts: Edit, and Zone > Workers Routes: Edit on tsugo.dev and clowk.dev.
       - name: Deploy to Cloudflare
         if: github.event_name != 'pull_request'
         run: pnpm exec wrangler deploy

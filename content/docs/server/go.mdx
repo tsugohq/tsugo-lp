@@ -12,7 +12,7 @@ Use Go for one heavy report, or because a library exists only in Go. The page do
 ```go
 package account
 
-import "tsugo.clowk.dev/go"
+import "go.tsugo.dev/sdk"
 
 type ReportContext struct {
 	User struct {
@@ -35,7 +35,7 @@ func Report(c *tsugo.Ctx[ReportContext], in ReportInput) (ReportOutput, error) {
 }
 ```
 
-The function has the name of the file. For another method, put it first: `GetReport`, `PutReport`, `PatchReport` or `DeleteReport`. Use `tsugo.None` when there is no context, input or output.
+The import ends in `sdk`, and the name of the package is `tsugo`. The function has the name of the file. For another method, put it first: `GetReport`, `PutReport`, `PatchReport` or `DeleteReport`. Use `tsugo.None` when there is no context, input or output.
 
 ## Before the first file
 
@@ -46,9 +46,9 @@ module example.com/my-app
 
 go 1.27
 
-require tsugo.clowk.dev/go v0.0.0
+require go.tsugo.dev/sdk v0.0.0
 
-replace tsugo.clowk.dev/go => ./node_modules/@tsugo/core/go
+replace go.tsugo.dev/sdk => ./node_modules/@tsugo/core/go
 ```
 
 Then run `go mod tidy`. The Go module comes with the npm package, so the two sides always have the same version. An app without `.go` files does not need Go.

@@ -1,12 +1,18 @@
 # The site on Cloudflare: a Worker with static files, and no code. For "pnpm deploy:landing".
 #
-# The DNS record of tsugo.clowk.dev must exist and be proxied (the orange cloud). The route answers
-# before the address of the record, so the address does not matter.
+# Cloudflare makes the DNS record and the certificate of a custom domain. All the hosts are the same
+# site, and the canonical address of each page is at tsugo.dev.
 
 name = "tsugo-lp"
 compatibility_date = "2026-12-01"
 
 routes = [
+  { pattern = "tsugo.dev", custom_domain = true },
+
+  # The Go module go.tsugo.dev/sdk: app/views/sdk.tsx.
+  { pattern = "go.tsugo.dev", custom_domain = true },
+
+  # The first address. Its page /go must continue to answer.
   { pattern = "tsugo.clowk.dev/*", zone_name = "clowk.dev" },
 ]
 

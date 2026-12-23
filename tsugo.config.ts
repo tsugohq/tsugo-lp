@@ -1,10 +1,10 @@
+import { defineConfig } from '@tsugo/core'
 import { docs } from '@tsugo/docs'
 import { tailwind } from '@tsugo/tailwind'
-import { defineConfig } from '@tsugo/core'
 
 export default defineConfig({
-  name: 'Tsugo',
-  url: 'https://tsugo.clowk.dev',
+  name: 'tsugo',
+  url: 'https://tsugo.dev',
   output: 'static',
 
   pwa: {

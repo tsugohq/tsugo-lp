@@ -1,6 +1,6 @@
 # tsugo-lp
 
-The landing page and the docs of [Tsugo](https://github.com/tsugohq/tsugo), at https://tsugo.clowk.dev. It is
+The landing page and the docs of [Tsugo](https://github.com/tsugohq/tsugo), at https://tsugo.dev. It is
 made with Tsugo, from the packages on npm.
 
 You need Bun 1.4.5, Node 24 and pnpm.
@@ -13,7 +13,8 @@ You need Bun 1.4.5, Node 24 and pnpm.
 | `pnpm deploy:landing` | Publishes on Cloudflare. The first time, run `pnpm wrangler login` |
 
 - The docs are in `content/docs`. A change in the framework needs a change here too.
-- `app/views/go.tsx` tells the Go tool where the module `tsugo.clowk.dev/go` is. Do not remove it.
+- `app/views/sdk.tsx` tells the Go tool where the module `go.tsugo.dev/sdk` is, and `app/views/go.tsx` does the same for
+  its first name, `tsugo.clowk.dev/go`. Do not remove them.
 - A push to `main` publishes the site. GitHub needs the secrets `CLOUDFLARE_API_TOKEN` and
   `CLOUDFLARE_ACCOUNT_ID`.
-- The DNS record of `tsugo.clowk.dev` must be proxied (the orange cloud).
+- Cloudflare makes the DNS records of `tsugo.dev` and `go.tsugo.dev` in the deploy.
