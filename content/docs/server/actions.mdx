@@ -24,7 +24,29 @@ export default async function contact({ input, db }: Action<typeof schema>) {
 
 - `input` has the values after the check. If they are not valid, the action does not run.
 - An object becomes JSON. You can also return a `Response`, `redirect('/thanks', 303)` or `notFound()`.
-- Without a `schema`, read `request` yourself. A webhook that checks a signature needs this.
+- `schema` can come from Zod, Valibot or ArkType. Install the one that you like: `pnpm add zod`.
+
+## How the data arrives
+
+The function receives one object, and takes from it the names that it needs:
+
+| Name | Value |
+|---|---|
+| `input` | What the browser sent, after the check of `schema` |
+| `params` | The parameters of the address: `[id].ts` gives `params.id` |
+| `query` | The part after `?`, as `URLSearchParams` |
+| `session` | [The session](/docs/server/sessions) of the person |
+| `request` | The complete request |
+
+It has also `settings`, `url`, `call`, the [deps](/docs/server/deps), and what the [hooks](/docs/server/hooks) give.
+
+tsugo reads `input` from the correct place: the query for `GET`, and the JSON or the form for the other methods.
+
+<Callout title="The data is in input">
+  `send({ month })` is the usual mistake: write `send({ input })`, and then `input.month`. `Action<typeof schema>` is the type of what the function receives. The answer needs no type.
+</Callout>
+
+Without a `schema` there is no `input`, and you read `request` yourself. A webhook that checks a signature needs this.
 
 <Callout type="warning" title="Each action is public">
   Anybody can call it. Only its hooks and its schema protect it.

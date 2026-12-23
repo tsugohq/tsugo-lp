@@ -27,7 +27,22 @@ func Report(c *tsugo.Ctx[tsugo.None], in ReportInput) (ReportOutput, error) {
 }
 ```
 
-The import ends in `sdk`, and the name of the package is `tsugo`. The function has the name of the file. For another method, put it first: `GetReport`, `PutReport`, `PatchReport` or `DeleteReport`. Use `tsugo.None` when there is no context, input or output.
+The import ends in `sdk`, and the name of the package is `tsugo`. The function has the name of the file. Use `tsugo.None` when there is no context, input or output.
+
+## Other methods
+
+Without more, the method is `POST`. For another one, write it in a comment directly above the function:
+
+```go
+//tsugo:method GET
+func Report(c *tsugo.Ctx[tsugo.None], in ReportInput) (ReportOutput, error) {
+```
+
+The values are `GET`, `POST`, `PUT`, `PATCH` and `DELETE`. There is no space after `//`, as in `//go:embed`. One function can also answer two methods: `//tsugo:method PUT, PATCH`.
+
+When two methods need different code in the same file, put the method first in the name of the other function: `GetReport`, `PutReport`, `PatchReport` or `DeleteReport`.
+
+`in` has the data in each case: the query for `GET`, and the JSON or the form for the others.
 
 ## Before the first file
 
