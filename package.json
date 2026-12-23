@@ -5,8 +5,8 @@
   "type": "module",
   "packageManager": "pnpm@12.8.1",
   "scripts": {
-    "dev": "tsugo dev",
-    "build": "tsugo build && bun scripts/templates.ts",
+    "dev": "bun scripts/templates.ts && tsugo dev",
+    "build": "bun scripts/templates.ts && tsugo build",
     "start": "tsugo start",
     "check": "eslint . && pnpm build && tsc -p .",
     "brand": "bun scripts/brand.ts",

@@ -1,35 +1,42 @@
 /**
- * Builds the apps of templates/, and puts each one in the site at /templates/<name>.
- * With --pictures, it also makes their pictures in public/previews. It uses the Brave browser on a Mac.
+ * Builds the apps of templates/, and puts each one in public/previews/<name>, for the page /templates/<name>.
+ * With --pictures, it also makes their pictures. It uses the Brave browser on a Mac.
  */
-import { cp, mkdir } from 'node:fs/promises'
+import { rm } from 'node:fs/promises'
 
-import { $, WebView } from 'bun'
+import { $, Glob, WebView } from 'bun'
 
 import { TEMPLATES } from '@/lib/templates'
 
 const BROWSER = '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser'
+const TEXT = /\.(html|css|js)$/
 
-/** A copy of the page for the site. A search engine must not list it, because it is only an example. */
+/** An app is made for the start of a domain. Here it is in a folder, so its addresses change. */
 async function preview(id: string) {
   const from = `templates/${id}`
+  const to = `public/previews/${id}`
 
   await $`pnpm --dir ${from} build`.quiet()
+  await rm(to, { recursive: true, force: true })
 
-  const html = await Bun.file(`${from}/out/index.html`).text()
+  for (const name of ['index.html', ...new Glob('_tsugo/**').scanSync(`${from}/out`)]) {
+    const file = Bun.file(`${from}/out/${name}`)
 
-  await Bun.write(`out/templates/${id}.html`, html.replace('<head>', '<head><meta name="robots" content="noindex">'))
+    await Bun.write(`${to}/${name}`, TEXT.test(name) ? inFolder(id, await file.text()) : file)
+  }
+}
 
-  // The name of each file here has its hash, so the files of two apps cannot collide.
-  await cp(`${from}/out/_tsugo`, 'out/_tsugo', { recursive: true, force: false })
+/** A search engine must not list the page, because it is only an example. */
+function inFolder(id: string, text: string) {
+  return text.replaceAll('/_tsugo/', `/previews/${id}/_tsugo/`).replace('<head>', '<head><meta name="robots" content="noindex">')
 }
 
 async function picture(id: string) {
-  using server = Bun.serve({ port: 0, fetch: request => fileOf(id, new URL(request.url).pathname) })
+  using server = Bun.serve({ port: 0, fetch: request => new Response(Bun.file(`public${new URL(request.url).pathname}`)) })
 
   const view = new WebView({ width: 1200, height: 900, backend: { type: 'chrome', path: BROWSER } })
 
-  await view.navigate(server.url.href)
+  await view.navigate(`${server.url.href}previews/${id}/index.html`)
   await view.cdp('Emulation.setDeviceMetricsOverride', { width: 1200, height: 900, deviceScaleFactor: 1, mobile: false })
   await view.evaluate('document.fonts.ready.then(() => 1)')
 
@@ -38,16 +45,8 @@ async function picture(id: string) {
   await Bun.write(`public/previews/${id}.webp`, Buffer.from(data, 'base64'))
 }
 
-function fileOf(id: string, path: string) {
-  return new Response(Bun.file(`templates/${id}/out${path === '/' ? '/index.html' : path}`))
-}
-
-await mkdir('out/templates', { recursive: true })
 await Promise.all(TEMPLATES.map(({ id }) => preview(id)))
 
-if (process.argv.includes('--pictures')) {
-  await mkdir('public/previews', { recursive: true })
-  await Promise.all(TEMPLATES.map(({ id }) => picture(id)))
-}
+if (process.argv.includes('--pictures')) await Promise.all(TEMPLATES.map(({ id }) => picture(id)))
 
 process.exit(0)
