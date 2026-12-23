@@ -83,6 +83,55 @@ export default routes(({ post, resources, resource, namespace, scope }) => {
 - `namespace` changes the address and the folder: `POST /admin/users/:id/block` is `app/actions/admin/users/block.ts`.
 - `scope` changes only the address: `POST /v1/items` is `app/actions/items/create.ts`.
 
+## The format of a parameter
+
+```ts
+patch('/orders/:id', 'orders/update', {
+  constraints: { id: 'uuid' },
+})
+```
+
+With a different value the answer is 404, and the hooks and the action do not run. The format is `'uuid'`, `'number'` or a regular expression for the complete value: `/\d{4}-\d{2}/`.
+
+`resources` accepts `constraints` too, and `scope` gives them to all its lines: `scope('/v1', { constraints: { id: 'uuid' } }, () => { ... })`. A page is not in this file, so its `load` checks `params`.
+
+## Redirects
+
+```ts
+redirect('/posts/:id', '/blog/:id')
+redirect('/code', 'https://github.com/tsugohq/tsugo', { status: 302 })
+```
+
+The status is 301, and the query stays. A browser keeps a 301 for a long time, so use 302 if the address can change again.
+
+## The rest of an address
+
+`get('/files/*path', 'files/show')` answers `/files/a/b.txt`, and `params.path` is `a/b.txt`. It must be the last part. All the other routes come first.
+
+Hooks follow the address of the line: for `/*path`, only `app/hooks/index.ts` runs.
+
+## Subdomains
+
+```ts
+subdomain('admin', () => {
+  post('/users/:id/block', 'users/block')
+})
+```
+
+`admin.example.com` now shows the folder `admin`, and `example.com/admin` is a 404:
+
+| Address | File |
+|---|---|
+| `admin.example.com/` | `app/views/admin/index.tsx` |
+| `admin.example.com/users` | `app/views/admin/users.tsx` |
+| `POST admin.example.com/users/:id/block` | `app/actions/admin/users/block.ts` |
+
+- `app/hooks/admin.ts` protects all of it.
+- Links are short: `href="/users"`. `call` has the complete name: `call('POST /admin/users/:id/block', undefined, { id })`.
+- Each host has its own [session](/docs/server/sessions), so a person signs in on each one. The sign-in action must be in the folder too.
+- In `tsugo dev` it is at `http://admin.localhost:3000`. In production, the DNS and the certificate must have the subdomain.
+- Without other lines, write only `subdomain('admin')`.
+
 ## How the data arrives
 
 The function receives one object, and takes from it the names that it needs:
