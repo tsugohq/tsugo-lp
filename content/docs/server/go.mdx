@@ -7,18 +7,12 @@ icon: code-xml
 
 Use Go for one heavy report, or because a library exists only in Go. The page does not change: it calls the action by its address, and does not know the language.
 
-`app/actions/account/report.go` answers `POST /account/report`:
+`app/actions/report.go` answers `POST /report`:
 
 ```go
-package account
+package actions
 
 import "go.tsugo.dev/sdk"
-
-type ReportContext struct {
-	User struct {
-		ID string `json:"id"`
-	} `json:"user"`
-}
 
 type ReportInput struct {
 	Month string `json:"month" validate:"len=7"`
@@ -28,10 +22,8 @@ type ReportOutput struct {
 	Total int `json:"total"`
 }
 
-func Report(c *tsugo.Ctx[ReportContext], in ReportInput) (ReportOutput, error) {
-	total, err := sum(c, c.Values.User.ID, in.Month)
-
-	return ReportOutput{Total: total}, err
+func Report(c *tsugo.Ctx[tsugo.None], in ReportInput) (ReportOutput, error) {
+	return ReportOutput{Total: 42}, nil
 }
 ```
 
@@ -39,30 +31,38 @@ The import ends in `sdk`, and the name of the package is `tsugo`. The function h
 
 ## Before the first file
 
-A new app with `--go` has all of this: `pnpm dlx @tsugo/cli new my-app --go`. For an app that exists, install Go, and make a `go.mod`:
+Install Go, and set `output: 'server'` in the config. That is all: when `tsugo dev` finds the first `.go` file, it makes `go.mod` and `go.sum`, or adds tsugo to the `go.mod` that you have. Put the two files in Git, because `tsugo build` does not make them.
 
-```text
-module example.com/my-app
+A new app can start with an action in Go: `pnpm dlx @tsugo/cli new my-app --go`.
 
-go 1.27
-
-require go.tsugo.dev/sdk v0.0.0
-
-replace go.tsugo.dev/sdk => ./node_modules/@tsugo/core/go
-```
-
-Then run `go mod tidy`. The Go module comes with the npm package, so the two sides always have the same version. An app without `.go` files does not need Go.
+The Go module comes with the npm package, so the two sides always have the same version. An app without `.go` files does not need Go.
 
 ## What is the same as in TypeScript
 
 - The hooks of the area run first, in TypeScript. If they stop the request, Go receives nothing.
 - The answer for data that is not valid is the same, with all the errors.
 - The build stops if the hooks do not give what the context asks for.
-- `call('/account/report', { month })` knows the types, because the build reads them from Go.
+- `call('/report', { month })` knows the types, because the build reads them from Go.
 
 ## The context
 
-`c.Values` has only the fields that the struct declares. It can ask for the values of the hooks, and for `params`, `settings` and `url`.
+An action asks for a value with a struct, and reads it in `c.Values`. This one needs the `user` that [a hook](/docs/server/hooks) of `/account` gives, so its file is `app/actions/account/report.go`:
+
+```go
+type ReportContext struct {
+	User struct {
+		ID string `json:"id"`
+	} `json:"user"`
+}
+
+func Report(c *tsugo.Ctx[ReportContext], in ReportInput) (ReportOutput, error) {
+	total, err := sum(c, c.Values.User.ID, in.Month)
+
+	return ReportOutput{Total: total}, err
+}
+```
+
+Without that hook, the build stops and says that `user` is missing. The struct can also ask for `params`, `settings` and `url`, and `c.Values` has only the fields that it declares.
 
 `c` is also a `context.Context`. It ends when the browser goes away, so give it to the database.
 
