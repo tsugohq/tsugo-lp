@@ -114,7 +114,7 @@ subdomain('admin', () => {
 | `POST admin.example.com/users/:id/block` | `app/actions/admin/users/block.ts` |
 
 - `app/hooks/admin.ts` protects all of it.
-- Links are short: `href="/users"`. [`http`](/docs/server/actions#send-a-request-to-an-action) uses the complete address: `http.post('/admin/users/:id/block', { params: { id } })`.
+- Links are short: `href="/users"`. [`http`](/docs/server/http) uses the complete address: `http.post('/admin/users/:id/block', { params: { id } })`.
 - Each host has its own [session](/docs/server/sessions), so a person signs in on each one. The sign-in action must be in the folder too.
 - In `tsugo dev` it is at `http://admin.localhost:3000`. In production, the DNS and the certificate must have the subdomain.
 - Without other lines, write only `subdomain('admin')`.

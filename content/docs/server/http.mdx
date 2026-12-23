@@ -1,0 +1,178 @@
+---
+title: HTTP requests
+description: Send a request to an action of the app, or to another server. JSON, files, streams and SSE.
+order: 2.5
+icon: globe
+---
+
+`http` has one function for each method: `get`, `post`, `put`, `patch` and `del`. The address decides where the request goes:
+
+```ts
+// An action of the app
+await http.post('/orders/:id', { params: { id }, body: { status } })
+
+// Another server
+await http.get('https://api.example.com/prices')
+```
+
+On the server, `http` is in the context of `load`, hooks and actions. In an island, import it:
+
+```tsx
+import { http } from '@tsugo/core/http'
+
+const result = await http.post('/contact', { body: { email } })
+
+if (!result.ok) setErrors(result.errors)
+```
+
+## The result
+
+A server that answers with an error does not throw. Ask for `ok` first, and then TypeScript knows `data`:
+
+| Name | When it is ok | When it is not ok |
+|---|---|---|
+| `status` and `headers` | From the answer | From the answer. `status` is 0 if no answer came |
+| `data` | The value | What the server answered |
+| `reason` | | `status`, `schema`, `network`, `timeout` or `aborted` |
+| `errors` | | The messages for each field, from an action or from `schema` |
+
+## Actions of the app
+
+TypeScript knows the addresses, the values and the answers, so a wrong name stops the build. For `get`, the input of the action is in `query`. For the others, it is in `body`.
+
+One action can also ask another one, in TypeScript or in Go:
+
+```ts
+export default async function send({ input, http }: Action<typeof schema>) {
+  const report = await http.post('/report', { body: { month: input.month } })
+
+  if (!report.ok) return invalid(report.errors)
+
+  return { total: report.data.total }
+}
+```
+
+- On the server it does not use the network, and it runs as the same user. The hooks and the schema of the other action run too.
+- If two actions only share a calculation, a normal function in `app/lib` is simpler.
+- An action in Go does not have `http`. Use `net/http`.
+
+## Other servers
+
+`schema` checks the answer, and gives it a type. Without it, `data` is `unknown`:
+
+```ts
+const payment = await http.post('https://api.example.com/payments', {
+  headers: { authorization: `Bearer ${settings.paymentKey}` },
+  body: { amount: 100 },
+  schema: z.object({ id: z.string() }),
+})
+
+if (payment.ok) await save(payment.data.id)
+```
+
+On the server, the cookie and the token of the user never go to another server. You write each header.
+
+<Callout type="warning" title="A secret key is only for the server">
+  In an island, the person can read each header, and the other site must permit the request (CORS). Send it from an action.
+</Callout>
+
+## Options
+
+| Option | Use |
+|---|---|
+| `params` | The parameters of the address of an action |
+| `query` | An object, a `URLSearchParams` or a `FormData`. A list gives the name more than one time |
+| `body` | An object goes as JSON. Text, `FormData`, `URLSearchParams`, a file, bytes and a stream go as they are |
+| `headers` | Your headers. They replace the ones of tsugo |
+| `as` | [How to read the answer](#read-the-answer) |
+| `timeout` | Milliseconds. For another server it is 30 000, and 0 has no limit |
+| `signal` | The signal of an `AbortController`, to stop the request |
+| `retry` | How many more times to try |
+| `compress` | `'gzip'` or `'deflate'` for the body. Only for another server, which must accept it |
+| `schema` | The check of the answer. Only for another server |
+| `init` | The other options of `fetch`, for example `{ redirect: 'manual' }` |
+
+`retry` tries again after a lost connection, a timeout, or the status 408, 429, 500, 502, 503 or 504. It waits a little more each time, or the time that the server asks for in `retry-after`.
+
+<Callout type="warning" title="retry with post">
+  The first request can arrive although its answer is lost. Use `retry` with `post` only if the other server ignores a repeated request, for example with an `idempotency-key`.
+</Callout>
+
+A compressed answer (gzip, br or zstd) needs no option. `http.head('https://…')` gives only the status and the headers.
+
+## Read the answer
+
+| `as` | `data` |
+|---|---|
+| `'json'` | The value. It is the default, and text that is not JSON stays text |
+| `'text'` | Text |
+| `'blob'` | A file |
+| `'streaming'` | The bytes, while they arrive |
+| `'sse'` | The events, while they arrive: `{ event, data, id }` |
+| `'response'` | The `Response` itself |
+
+```ts
+const file = await http.get('https://example.com/big.csv', { as: 'streaming' })
+
+if (file.ok) {
+  for await (const bytes of file.data) size += bytes.length
+}
+```
+
+For `streaming`, `sse` and `response`, `timeout` is only the time until the answer starts.
+
+## SSE
+
+An action sends events with a standard `Response`:
+
+```ts
+export default function progress({ request }: Action) {
+  const text = new TextEncoder()
+
+  const events = new ReadableStream({
+    async start(stream) {
+      for (let percent = 20; percent <= 100 && !request.signal.aborted; percent += 20) {
+        await work()
+
+        stream.enqueue(text.encode(`data: ${percent}\n\n`))
+      }
+
+      if (!request.signal.aborted) stream.close()
+    },
+  })
+
+  return new Response(events, { headers: { 'content-type': 'text/event-stream' } })
+}
+```
+
+`request.signal` tells the action that the person closed the page. An island reads the events:
+
+```tsx
+const progress = await http.get('/progress', { as: 'sse', signal })
+
+if (progress.ok) {
+  for await (const { data } of progress.data) setPercent(Number(data))
+}
+```
+
+- The end of the loop, with `break` for example, closes the connection.
+- If the connection stops in the middle, the loop throws. `http` does not connect again: do it in a `catch`, or use the `EventSource` of the browser.
+- The server keeps an SSE open for hours. Another answer stops after 60 seconds without data.
+
+An action can also give the stream of another server to the browser, so that the key stays on the server:
+
+```ts
+const answer = await http.post('https://api.example.com/chat', { headers, body, as: 'response' })
+
+return answer.ok ? new Response(answer.data.body, { headers: { 'content-type': 'text/event-stream' } }) : notFound()
+```
+
+## The addresses of a request
+
+| Value | Example |
+|---|---|
+| `url` | `https://example.com`, from `tsugo.config.ts` |
+| `fullUrl` | `https://example.com/orders?page=2`, for a link in an email or a return after sign-in |
+| `request.url` | The address that the server received. Behind a proxy, it can have another host |
+
+`fetch` is still there. On the server it needs a complete address, so `fetch('/report')` does not work.
