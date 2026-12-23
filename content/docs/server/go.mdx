@@ -7,7 +7,7 @@ icon: code-xml
 
 Use Go for one heavy report, or because a library exists only in Go. The page does not change: it calls the action by its address, and does not know the language.
 
-`app/actions/report.go` answers `POST /report`:
+`app/actions/report.go` answers `GET /report`:
 
 ```go
 package actions
@@ -31,16 +31,11 @@ The import ends in `sdk`, and the name of the package is `tsugo`. The function h
 
 ## Other methods
 
-Without more, the method is `POST`. For another one, write it in a comment directly above the function:
+The method is in [`config/routes.ts`](/docs/server/actions), as for a TypeScript action. The name of the function does not change:
 
-```go
-//tsugo:method GET
-func Report(c *tsugo.Ctx[tsugo.None], in ReportInput) (ReportOutput, error) {
+```ts
+post('/report', 'report')
 ```
-
-The values are `GET`, `POST`, `PUT`, `PATCH` and `DELETE`. There is no space after `//`, as in `//go:embed`. One function can also answer two methods: `//tsugo:method PUT, PATCH`.
-
-When two methods need different code in the same file, put the method first in the name of the other function: `GetReport`, `PutReport`, `PatchReport` or `DeleteReport`.
 
 `in` has the data in each case: the query for `GET`, and the JSON or the form for the others.
 
@@ -92,7 +87,7 @@ Without that hook, the build stops and says that `user` is missing. The struct c
 
 ## A parameter
 
-Go does not accept `[id].go`. Write `id_.go`, or a folder `id_/`: `app/actions/orders/id_/index.go` has the function `Index`, and is `/orders/:id`.
+Put it in the line, and the file has a normal name: `get('/orders/:id', 'orders/show')`. Without a line, Go does not accept `[id].go`. Write `id_.go`, or a folder `id_/`: `app/actions/orders/id_/index.go` has the function `Index`, and is `/orders/:id`.
 
 ## What to know
 
@@ -102,4 +97,4 @@ Go does not accept `[id].go`. Write `id_.go`, or a folder `id_/`: `app/actions/o
 - `before`, `after` and `around` do not exist in a Go file. Use `app/hooks`.
 - A Go action cannot receive a file or send one.
 - An `int64` above 2^53 is not exact in the browser. Use `json:"id,string"` in the output.
-- For calls from other sites, write `//tsugo:origin any` on a line of the file.
+- For calls from other sites, write `{ origin: 'any' }` in the line of `config/routes.ts`.

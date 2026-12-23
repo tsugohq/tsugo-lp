@@ -5,7 +5,7 @@ order: 2
 icon: send
 ---
 
-`app/actions/contact.ts` answers `POST /contact`:
+One file is one action, for example `app/actions/contact.ts`:
 
 ```ts
 import { type Action, invalid } from '@tsugo/core'
@@ -26,6 +26,33 @@ export default async function contact({ input, db }: Action<typeof schema>) {
 - An object becomes JSON. You can also return a `Response`, `redirect('/thanks', 303)` or `notFound()`.
 - `schema` can come from Zod, Valibot or ArkType. Install the one that you like: `pnpm add zod`.
 
+## The method and the address
+
+`config/routes.ts` has them, as in Rails:
+
+```ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ post, patch }) => {
+  post('/contact', 'contact')
+
+  post('/orders', 'orders/create')
+  patch('/orders/:id', 'orders/update')
+})
+```
+
+The second text is the file in `app/actions`, without `.ts` or `.go`: `orders/create` is `app/actions/orders/create.ts`. The verbs are `get`, `post`, `put`, `patch` and `del`.
+
+An action without a line is `GET`, at the address of its folder: `app/actions/report.ts` is `GET /report`, and `app/actions/orders/[id].ts` is `GET /orders/:id`. A line replaces that address.
+
+- One action can have two lines, for example `put` and `patch`.
+- `tsugo routes` shows all the pages and actions, with their methods.
+- If a `POST` arrives at an action without a line, `tsugo dev` shows the line to write.
+
+<Callout title="An action that changes data needs a line">
+  Without one it is `GET`. tsugo then refuses a link from another site, also one in an email. If you want that link, write the line: `get('/report', 'report')`.
+</Callout>
+
 ## How the data arrives
 
 The function receives one object, and takes from it the names that it needs:
@@ -33,7 +60,7 @@ The function receives one object, and takes from it the names that it needs:
 | Name | Value |
 |---|---|
 | `input` | What the browser sent, after the check of `schema` |
-| `params` | The parameters of the address: `[id].ts` gives `params.id` |
+| `params` | The parameters of the address: `/orders/:id` gives `params.id` |
 | `query` | The part after `?`, as `URLSearchParams` |
 | `session` | [The session](/docs/server/sessions) of the person |
 | `request` | The complete request |
@@ -51,18 +78,6 @@ Without a `schema` there is no `input`, and you read `request` yourself. A webho
 <Callout type="warning" title="Each action is public">
   Anybody can call it. Only its hooks and its schema protect it.
 </Callout>
-
-## Other methods
-
-Export a function with the name of the method: `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. Each one can have its schema:
-
-```ts
-export const schema = { GET: z.object({ page: z.coerce.number().default(1) }) }
-
-export const GET = ({ input }) => listOrders(input.page)
-```
-
-`app/actions/api/orders/[id].ts` is `/api/orders/:id`, and `params.id` has the value.
 
 ## A form without JavaScript
 
@@ -91,12 +106,12 @@ When the data is not valid, the browser goes back to the page of the form, and `
 ```tsx
 import { call } from '@tsugo/core/call'
 
-const result = await call('/contact', { email })
+const result = await call('POST /contact', { email })
 
 if (!result.ok) setErrors(result.errors)
 ```
 
-TypeScript knows the addresses, the values and the answers. For another method, write it first, and put the parameters last: `call('DELETE /api/orders/:id', undefined, { id })`.
+TypeScript knows the addresses, the values and the answers. `call('/report')` is `GET`. For another method, write it first, and put the parameters last: `call('PATCH /orders/:id', { status }, { id })`.
 
 ## A call from the server
 
@@ -104,7 +119,7 @@ TypeScript knows the addresses, the values and the answers. For another method, 
 
 ```ts
 export async function load({ call }: Load) {
-  const orders = await call('GET /api/orders', { page: 1 })
+  const orders = await call('/orders/list', { page: 1 })
 
   return { orders: orders.ok ? orders.data : [] }
 }
@@ -112,4 +127,10 @@ export async function load({ call }: Load) {
 
 ## Calls from other sites
 
-A browser cannot use an action from another site: the answer is 403. For an action that other sites must call, add `export const origin = 'any'`. A server does not need it.
+A browser on another site cannot use an action: the answer is 403. To permit it, write `origin` in the line:
+
+```ts
+post('/subscribe', 'subscribe', { origin: 'any' })
+```
+
+A server does not need it.

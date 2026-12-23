@@ -74,7 +74,7 @@ export default function contact({ input }: Action<typeof schema>) {
   {
     file: 'app/actions/account/report.go',
     kind: 'go',
-    method: 'POST',
+    method: 'GET',
     address: '/account/report',
     says: 'The same thing in Go. The build compiles it next to the TypeScript.',
     code: `func Report(c *tsugo.Ctx[User], in Month) (Total, error) {
