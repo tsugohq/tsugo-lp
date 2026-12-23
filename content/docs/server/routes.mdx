@@ -78,7 +78,7 @@ With a different value the answer is 404, and the hooks and the action do not ru
 |---|---|
 | `constraints: { id: /\d+/ }` | `{ constraints: { id: /\d+/ } }` |
 | `constraints: { subdomain: 'admin' }` | [`subdomain('admin')`](#subdomains) |
-| `constraints: ->(req) { … }` | A [hook](/docs/server/hooks), or `query` in the action |
+| `constraints: ->(req) { … }` | A hook, or `query` in the action. See [the examples](/docs/server/examples) |
 
 A dot is a normal character: `/domains/:name` accepts `/domains/tsugo.dev`.
 

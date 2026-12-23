@@ -1,0 +1,208 @@
+---
+title: Request examples
+description: Read the request, stop it, or change the answer. Copy an example and change it.
+order: 9
+icon: puzzle
+---
+
+A server in Ruby has Rack, with `env` and middleware. In tsugo, the request and the answer are the standard `Request` and `Response` of the web, and a [hook](/docs/server/hooks) does the job of a middleware.
+
+| Rack and Rails | tsugo |
+|---|---|
+| `env`, `Rack::Request` | `request`, which is a `Request` |
+| `req.user_agent` | `request.headers.get('user-agent')` |
+| `req.query_parameters['sale']` | `query.get('sale')` |
+| `[status, headers, body]` | A `Response` |
+| A middleware | `around`, or `before` and `after` |
+| `constraints: ->(req) { … }` | `before`, with a `Response` or a redirect |
+
+The name of a file in `app/hooks` is the area that it works on. `app/hooks/index.ts` is for the complete app.
+
+## A different page for phones
+
+`app/hooks/index.ts`:
+
+```ts
+import { type Context, redirect } from '@tsugo/core'
+
+function toMobile({ request }: Context) {
+  const isPhone = /Mobile|iPhone/.test(request.headers.get('user-agent') ?? '')
+  const { pathname } = new URL(request.url)
+
+  if (isPhone && pathname === '/') return redirect('/mobile')
+
+  return {}
+}
+
+export const before = [toMobile]
+```
+
+<Callout title="CSS is usually better">
+  A browser can send a false `user-agent`: an iPad says that it is a Mac. Use this for a page that is really different, and CSS for a different layout.
+</Callout>
+
+## A different answer for a query
+
+`/items?sale=true` shows only the items on sale. `app/actions/items.ts`:
+
+```ts
+import type { Context } from '@tsugo/core'
+
+const ITEMS = [
+  { name: 'Lamp', isOnSale: true },
+  { name: 'Chair', isOnSale: false },
+]
+
+export default function items({ query }: Context) {
+  if (query.get('sale') === 'true') return ITEMS.filter(({ isOnSale }) => isOnSale)
+
+  return ITEMS
+}
+```
+
+## The language of the person
+
+A person with a browser in Portuguese goes from `/` to `/pt`. `app/hooks/index.ts`:
+
+```ts
+import { type Context, redirect } from '@tsugo/core'
+
+function toLanguage({ request }: Context) {
+  const { pathname } = new URL(request.url)
+  const language = request.headers.get('accept-language') ?? ''
+
+  if (pathname === '/' && language.startsWith('pt')) return redirect('/pt')
+
+  return {}
+}
+
+export const before = [toLanguage]
+```
+
+## A key for an API
+
+Only a program with the key can use `/api` and all below it. `app/hooks/api.ts`:
+
+```ts
+import { createHash, timingSafeEqual } from 'node:crypto'
+
+import type { Context } from '@tsugo/core'
+
+const hash = (text: string) => createHash('sha256').update(text).digest()
+
+function withKey({ request, settings }: Context) {
+  const key = request.headers.get('authorization')?.replace('Bearer ', '') ?? ''
+
+  if (!timingSafeEqual(hash(key), hash(settings.apiKey))) {
+    return Response.json({ error: 'The key is not correct' }, { status: 401 })
+  }
+
+  return {}
+}
+
+export const before = [withKey]
+```
+
+The key comes from [the config](/docs/reference/config): `settings: { apiKey: env('API_KEY') }`. `timingSafeEqual` always takes the same time, so nobody can guess the key one letter at a time.
+
+## A limit for sign-in attempts
+
+Five attempts in one minute for each address, and then a 429. `app/hooks/sign-in.ts`:
+
+```ts
+import type { Context } from '@tsugo/core'
+
+const LIMIT = 5
+const MINUTE = 60_000
+
+let attempts = new Map<string, number>()
+let end = 0
+
+function limited({ request }: Context) {
+  if (request.method !== 'POST') return {}
+
+  if (Date.now() > end) {
+    attempts = new Map()
+    end = Date.now() + MINUTE
+  }
+
+  const address = request.headers.get('cf-connecting-ip') ?? 'unknown'
+  const count = (attempts.get(address) ?? 0) + 1
+
+  attempts.set(address, count)
+
+  if (count > LIMIT) {
+    return Response.json({ ok: false, errors: { password: ['Try again in one minute'] } }, { status: 429 })
+  }
+
+  return {}
+}
+
+export const before = [limited]
+```
+
+<Callout type="warning" title="Use the header of your proxy">
+  Cloudflare writes `cf-connecting-ip`. Another proxy has another header. If people can arrive at the server without the proxy, they can write a false one. The count is in one process, so with two servers use a database.
+</Callout>
+
+## Maintenance
+
+With `MAINTENANCE=1`, all the pages and actions give a 503. `app/hooks/index.ts`:
+
+```ts
+function closed() {
+  if (process.env.MAINTENANCE !== '1') return {}
+
+  return new Response('We come back in a few minutes.', {
+    status: 503,
+    headers: { 'retry-after': '600' },
+  })
+}
+
+export const before = [closed]
+```
+
+## A header in each answer
+
+No search engine shows the admin. `app/hooks/admin.ts`:
+
+```ts
+import type { Context } from '@tsugo/core'
+
+function hidden(_: Context, response: Response) {
+  response.headers.set('x-robots-tag', 'noindex')
+}
+
+export const after = [hidden]
+```
+
+`after` does not run when a `before` hook stops the request. For a header in those answers too, use `around`.
+
+## The time of each request
+
+`around` runs before and after all the other hooks, as a middleware does. The browser shows this time in its network tab. `app/hooks/index.ts`:
+
+```ts
+import type { Context } from '@tsugo/core'
+
+async function timed(_: Context, next: () => Promise<Response>) {
+  const start = performance.now()
+  const response = await next()
+
+  response.headers.set('server-timing', `app;dur=${Math.round(performance.now() - start)}`)
+
+  return response
+}
+
+export const around = [timed]
+```
+
+## Two hooks in one file
+
+Each example has its own `before`. To use two of them, put the functions in `app/lib/hooks.ts` and write one list. They run in this order, and the first `Response` stops the request:
+
+```ts
+import { closed, toLanguage } from '@/lib/hooks'
+
+export const before = [closed, toLanguage]
+```
