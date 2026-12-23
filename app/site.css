@@ -182,210 +182,283 @@
   }
 }
 
-/* joint: two pieces, with a dovetail between them. On a phone, one is above the other */
-.joint {
-  --key: 3.25rem;
-  --gap: 5px;
-  --away: 0px;
-}
+/* types: two editors, and a wire between the two lines that share a type */
+.types {
+  --row: 1.75rem;
+  --good: #4ade80;
+  --bad: #ff5c7a;
 
-.joint[data-fits='false'] {
-  --away: 1.5rem;
-}
-
-.joint-pieces {
   display: grid;
-  overflow: hidden;
-  border-radius: 0.75rem;
 }
 
-.joint-ts,
-.joint-go {
-  position: relative;
-  display: flex;
+.types-go {
+  --tone: var(--color-go);
+}
+
+.types-ts {
+  --tone: var(--color-ts);
+}
+
+.types[data-fits='false'] .types-ts {
+  --tone: var(--bad);
+}
+
+/* types: an editor */
+.types-editor {
   min-width: 0;
-  flex-direction: column;
-  transition: translate 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-panel);
+  font-family: var(--font-mono);
 }
 
-.joint-ts {
-  z-index: 1;
-  margin-bottom: calc(var(--key) * -1);
-  padding: 1.25rem 1.25rem calc(var(--key) + 1.5rem);
-  background: var(--color-ts);
-  color: var(--color-ink);
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - var(--key)),
-    calc(50% + 4.75rem) calc(100% - var(--key)),
-    calc(50% + 5.75rem) 100%,
-    calc(50% - 5.75rem) 100%,
-    calc(50% - 4.75rem) calc(100% - var(--key)),
-    0 calc(100% - var(--key))
-  );
-}
-
-.joint-go {
-  translate: 0 var(--away);
-  padding: calc(var(--key) + 1.75rem) 1.25rem 3rem;
-  background: var(--color-go);
-  color: #fff;
-  clip-path: polygon(
-    0 var(--gap),
-    calc(50% - 4.75rem - var(--gap)) var(--gap),
-    calc(50% - 5.75rem - var(--gap)) calc(var(--key) + var(--gap)),
-    calc(50% + 5.75rem + var(--gap)) calc(var(--key) + var(--gap)),
-    calc(50% + 4.75rem + var(--gap)) var(--gap),
-    100% var(--gap),
-    100% 100%,
-    0 100%
-  );
-}
-
-.joint-key {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  display: grid;
-  height: var(--key);
-  place-items: center;
-  translate: -50% 0;
-  font: 700 0.9375rem var(--font-mono);
+.types-bar {
+  display: flex;
+  height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  border-bottom: 1px solid var(--color-line);
+  padding-inline: 1rem;
+  color: var(--color-quiet);
+  font-size: 0.8125rem;
   white-space: nowrap;
 }
 
-.joint-name {
-  margin-bottom: 0.75rem;
-  font-weight: 700;
-  font-size: 1.25rem;
+.types-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  flex: none;
+  border-radius: 3px;
+  background: var(--tone);
 }
 
-/* joint: the code has the color of its piece, so a word is bold and not a different color */
-.joint :is(.code-word, .code-text, .code-note) {
-  color: inherit;
+.types-editor pre {
+  overflow-x: auto;
+  padding-block: 0.8125rem;
+  font-size: 0.8125rem;
+  tab-size: 4;
 }
 
-.joint .code-word {
-  font-weight: 700;
+.types-editor code {
+  display: block;
+  min-width: max-content;
 }
 
-.joint .code-note {
-  opacity: 0.8;
+.types-row {
+  display: block;
+  height: var(--row);
+  padding-inline: 1rem;
+  line-height: var(--row);
 }
 
-/* joint: the two types in the Go file */
-.joint-types {
+.types-row::before {
+  display: none;
+  width: 2ch;
+  margin-right: 2ch;
+  color: #6e6e7a;
+  text-align: right;
+  content: attr(data-line);
+}
+
+.types-hot {
+  background: var(--color-raise);
+  box-shadow: inset 3px 0 var(--tone);
+}
+
+.types[data-fits='false'] .types-ts .types-hot {
+  background: color-mix(in srgb, var(--bad) 20%, transparent);
+}
+
+/* types: the name that the person changes */
+.types-names {
   display: inline-flex;
-  overflow: hidden;
-  border: 2px solid #fff;
+  height: 1.375rem;
+  align-items: stretch;
+  margin: 0.1875rem 0.125rem 0;
   border-radius: 0.375rem;
-  vertical-align: middle;
+  background: var(--color-page);
+  line-height: 1.375rem;
+  vertical-align: top;
 }
 
-.joint-types button {
-  min-width: 3.25rem;
-  min-height: 2.25rem;
-  padding-inline: 0.625rem;
-  font-weight: 700;
+.types-names button {
+  position: relative;
+  border-radius: 0.375rem;
+  padding-inline: 0.5rem;
+  color: var(--color-quiet);
+  font-weight: 600;
   cursor: pointer;
 }
 
-.joint-types button[aria-pressed='true'] {
-  background: #fff;
-  color: var(--color-go);
+/* types: the button is small, so a finger can also press the space around it */
+.types-names button::after {
+  position: absolute;
+  inset: -0.75rem 0;
+  content: '';
 }
 
-/* joint: the result */
-.joint-says {
-  min-height: 7.5rem;
-  padding-top: 1.25rem;
-  font-size: 1.0625rem;
-  line-height: 1.6;
+.types-names button:hover {
+  color: var(--color-text);
 }
 
-.joint-says code {
-  font-family: var(--font-mono);
+.types-names button[aria-pressed='true'] {
+  background: var(--color-go);
+  color: #fff;
+}
+
+/* types: the word of the page that needs the Go field */
+.types-use {
+  position: relative;
+  display: inline-block;
+  font-weight: 700;
+}
+
+.types[data-fits='false'] .types-use {
+  text-decoration: underline wavy var(--bad) 1.5px;
+  text-underline-offset: 4px;
+}
+
+.types-hint {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 0.25rem);
+  left: -0.75rem;
+  border: 1px solid #4a4a54;
+  border-radius: 0.375rem;
+  padding-inline: 0.75rem;
+  background: var(--color-page);
+  font-weight: 500;
+  line-height: 1.875rem;
+}
+
+.types[data-fits='false'] .types-hint {
+  border-color: var(--bad);
+}
+
+/* types: the wire. The two paths start at the two lines with color */
+.types-wire {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.types-wire > svg {
+  width: 6rem;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+.types-wire-go {
+  stroke: var(--color-go);
+}
+
+.types-wire-ts {
+  stroke: var(--color-ts);
+  transition: d 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.types-wire .types-judge {
+  position: absolute;
+  width: 3.25rem;
+}
+
+/* types: what the build says */
+.types-says {
+  min-height: 9.5rem;
+  margin-top: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  font: 400 0.8125rem/1.75 var(--font-mono);
   overflow-wrap: anywhere;
 }
 
-@media (width >= 64rem) {
-  .joint {
-    --key: 8.25rem;
+.types-good {
+  color: var(--good);
+}
+
+.types-bad {
+  color: var(--bad);
+}
+
+@media (width >= 40rem) {
+  .types-row::before {
+    display: inline-block;
   }
 
-  .joint-pieces {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr);
-  }
-
-  .joint-ts {
-    margin: 0 calc(var(--key) * -1) 0 0;
-    padding: 2.25rem calc(var(--key) + 1rem) 2.25rem 1.75rem;
-    clip-path: polygon(
-      0 0,
-      calc(100% - var(--key)) 0,
-      calc(100% - var(--key)) calc(50% - 2.25rem),
-      100% calc(50% - 3.25rem),
-      100% calc(50% + 3.25rem),
-      calc(100% - var(--key)) calc(50% + 2.25rem),
-      calc(100% - var(--key)) 100%,
-      0 100%
-    );
-  }
-
-  .joint-go {
-    translate: var(--away) 0;
-    padding: 2.25rem 1rem 2.25rem calc(var(--key) + 1.25rem);
-    clip-path: polygon(
-      var(--gap) 0,
-      100% 0,
-      100% 100%,
-      var(--gap) 100%,
-      var(--gap) calc(50% + 2.25rem + var(--gap)),
-      calc(var(--key) + var(--gap)) calc(50% + 3.25rem + var(--gap)),
-      calc(var(--key) + var(--gap)) calc(50% - 3.25rem - var(--gap)),
-      var(--gap) calc(50% - 2.25rem - var(--gap))
-    );
-  }
-
-  .joint-key {
-    top: 50%;
-    right: 0;
-    bottom: auto;
-    left: auto;
-    width: var(--key);
-    height: auto;
-    translate: 0 -50%;
-  }
-
-  .joint-says {
-    min-height: 4.5rem;
+  .types-says {
+    min-height: 7.25rem;
+    padding-inline: 1.25rem;
   }
 }
 
-/* joint: the two pieces come together one time, when the page opens */
-@media (prefers-reduced-motion: no-preference) {
-  .joint-go {
-    animation: joint-close 0.7s 0.25s cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
+@media (width >= 64rem) {
+  .types {
+    grid-template-columns: minmax(0, 1.14fr) 6rem minmax(0, 1fr);
   }
 
-  @keyframes joint-close {
+  .types-wire {
+    display: block;
+  }
+
+  .types-wire > svg {
+    position: absolute;
+    top: 0;
+  }
+
+  .types-wire .types-judge {
+    top: 15.0625rem;
+    left: 50%;
+    translate: -50% -50%;
+  }
+
+  .types-says {
+    grid-column: 1 / -1;
+    margin-top: 1.5rem;
+  }
+}
+
+@media (width >= 80rem) {
+  .types-editor pre,
+  .types-says {
+    font-size: 0.875rem;
+  }
+}
+
+/* types: the face jumps when the types fit, and shakes when they do not */
+@media (prefers-reduced-motion: no-preference) {
+  .types-judge {
+    animation: types-jump 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+
+  .types[data-fits='false'] .types-judge {
+    animation: types-shake 0.45s;
+  }
+
+  @keyframes types-jump {
     from {
-      translate: 0 5rem;
+      scale: 0.7;
     }
   }
 
-  @media (width >= 64rem) {
-    @keyframes joint-close {
-      from {
-        translate: 12rem 0;
-      }
+  @keyframes types-shake {
+    20%,
+    60% {
+      rotate: -12deg;
+    }
+
+    40%,
+    80% {
+      rotate: 12deg;
     }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .joint-go {
+  .types-wire-ts {
     transition: none;
   }
 }

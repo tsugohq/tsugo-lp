@@ -7,10 +7,10 @@ import { DocsDrawing, IslandDrawing, PhoneDrawing } from '@/components/drawings'
 import FilesDemo from '@/components/files.client'
 import { Footer } from '@/components/footer'
 import Header from '@/components/header.client'
-import Joint from '@/components/joint.client'
 import { Seo } from '@/components/seo'
 import ShowIslands from '@/components/show_islands.client'
 import { TemplateList } from '@/components/template_list'
+import TypesDemo from '@/components/types.client'
 import { INSTALL, SITE } from '@/lib/site'
 
 const PROMISES = [
@@ -116,10 +116,10 @@ export default function Home() {
         <Section>
           <Title>Two languages that know the same types</Title>
 
-          <Lead>Change a type in the Go file. The page that uses it does not fit now, and the build tells you the line.</Lead>
+          <Lead>Rename the field in the Go file. Go still compiles, but tsugo knows the page that uses it, and shows you the line.</Lead>
 
           <div className="mt-10 md:mt-14">
-            <Joint />
+            <TypesDemo />
           </div>
 
           <dl className="mt-8 grid gap-8 md:grid-cols-3 md:gap-12">
