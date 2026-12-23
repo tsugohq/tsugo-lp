@@ -6,6 +6,15 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.6
+
+- [`.server.tsx`](/docs/guides/pages#the-end-of-the-file-name): an optional name for a view that is only for the server. Its code cannot go to the browser.
+- `.web.tsx`: a second name for `.client.tsx`.
+
+### Update from 0.5
+
+Only a page with one of these names changes. `app/views/report.server.tsx` was `/report.server`, and is now `/report`. `report.web.tsx` was a page, and is now an island.
+
 ## 0.5
 
 The methods and the addresses of the actions are now in one file, as in Rails.

@@ -18,6 +18,20 @@ A fixed name comes before a parameter. Two files for the same address stop the b
 
 An address has no slash at the end: `/about/` goes to `/about`.
 
+## The end of the file name
+
+It shows where a view runs:
+
+| File | Where it runs |
+|---|---|
+| `report.tsx` | On the server. The browser receives only HTML |
+| `report.server.tsx` | The same page, with a name that says it |
+| `report.client.tsx` or `report.web.tsx` | In the browser too. It is an [island](/docs/guides/islands), and not a page: a page imports it |
+
+`.server` is optional, and is not in the address: `report.server.tsx` is `/report`. If `report.tsx` is also there, the build stops. `_layout.server.tsx` and `_404.server.tsx` work too.
+
+If an island imports a `.server.tsx` file, directly or through another file, `tsugo dev` and `tsugo build` stop. So its code never goes to the browser.
+
 ## Pages with a parameter
 
 A static build must know all the pages. Export `paths` with the list:

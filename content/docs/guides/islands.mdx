@@ -7,7 +7,7 @@ icon: zap
 
 import Counter from '@/components/counter.client'
 
-A component in a file with the name `*.client.tsx` works in the browser. The rest of the page is only HTML.
+A component in a file with the name `*.client.tsx` works in the browser. The rest of the page is only HTML. `*.web.tsx` is a second name for the same thing.
 
 <Counter start={1} />
 
@@ -22,7 +22,7 @@ The build stops if a file breaks one of the first two rules, or the last one.
 
 ## State and events are only for islands
 
-A file without `.client.tsx` makes HTML on the server, and its code never goes to the browser. There, `useState` never changes and `onClick` never runs. So `tsugo dev` and `tsugo build` stop, and tell you which file to change.
+A file without `.client.tsx` or `.web.tsx` makes HTML on the server. Its code goes to the browser only if an island imports it, and never if its name ends with [`.server.tsx`](/docs/guides/pages#the-end-of-the-file-name). In a page, `useState` never changes and `onClick` never runs. So `tsugo dev` and `tsugo build` stop, and tell you which file to change.
 
 `useId`, `useMemo` and `useContext` work in all the files. A component without state, such as a `Button` that only passes `onClick` on, does not need `.client.tsx`: an island can import it.
 
