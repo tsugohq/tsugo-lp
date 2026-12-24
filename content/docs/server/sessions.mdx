@@ -26,6 +26,68 @@ Then use them in an action, a hook or `load`:
 
 `load` can also write in the session, because the HTML goes after it.
 
+## A message for the next page
+
+An action can keep a message before a redirect. The next page shows it one time:
+
+```ts
+// app/actions/orders/create.ts
+import { type Action, redirect } from '@tsugo/core'
+import { z } from 'zod'
+
+export const schema = z.object({ size: z.coerce.number() })
+
+export default async function create({ input, flash }: Action<typeof schema>) {
+  await saveOrder(input)
+
+  flash.notice('Order saved')
+
+  return redirect('/orders', 303)
+}
+```
+
+There are three names: `flash.notice`, `flash.warning` and `flash.error`. In Go, they are `c.Flash.Notice`, `c.Flash.Warning` and `c.Flash.Error`.
+
+In `load`, `flash` has the texts. Read it in a layout, and all its pages show the messages:
+
+```tsx
+// app/views/_layout.tsx
+import type { Layout, Load } from '@tsugo/core'
+
+export const load = ({ flash }: Load) => ({ flash })
+
+export default function RootLayout({ children, flash }: Layout<typeof load>) {
+  return (
+    <html lang="en">
+      <body>
+        {flash.notice && <p role="status">{flash.notice}</p>}
+
+        {flash.error && <p role="alert">{flash.error}</p>}
+
+        {children}
+      </body>
+    </html>
+  )
+}
+```
+
+- A page that does not read `flash`, or that redirects, leaves the message for the next page.
+- Each name has one message. A second `flash.error` replaces the first.
+- The text goes in the cookie of the session, so keep it short.
+- For a wrong field in a form, use [`errors`](/docs/server/actions).
+
+A hook can also write a message. Add `flash` to its type:
+
+```ts
+export function signedIn({ session, flash }: Context & Pick<Action, 'flash'>) {
+  if (session.get('userId')) return
+
+  flash.warning('Sign in first')
+
+  return redirect('/sign-in')
+}
+```
+
 ## The secret
 
 A server needs `SESSION_SECRET`, with 32 characters or more. Make one with `openssl rand -hex 32`. A new secret signs all users out. `tsugo dev` makes its own.

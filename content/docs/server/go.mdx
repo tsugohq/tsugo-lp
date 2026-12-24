@@ -76,6 +76,16 @@ Without that hook, the build stops and says that `user` is missing. The struct c
 
 `c` is also a `context.Context`. It ends when the browser goes away, so give it to the database.
 
+## A message for the next page
+
+```go
+c.Flash.Notice("Order saved")
+
+return tsugo.None{}, tsugo.Redirect("/orders")
+```
+
+`c.Flash` has `Notice`, `Warning` and `Error`. The page reads them in [`load`](/docs/server/sessions#a-message-for-the-next-page).
+
 ## HTTP requests
 
 `c.HTTP` is the same [`http`](/docs/server/http) as in TypeScript, with `Get`, `Post`, `Put`, `Patch`, `Delete` (or `Destroy`) and `Head`. The type in the call says how to read the answer:
