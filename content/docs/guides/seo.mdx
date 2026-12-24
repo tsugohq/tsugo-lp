@@ -1,0 +1,81 @@
+---
+title: Search and sharing
+description: The tags for search engines, and for a link that a person shares.
+order: 9
+icon: search
+---
+
+Write a title and a description. tsugo makes the other tags:
+
+```tsx
+// app/views/about.tsx
+export default function About() {
+  return (
+    <main>
+      <title>About us</title>
+      <meta name="description" content="Who we are." />
+
+      <h1>About us</h1>
+    </main>
+  )
+}
+```
+
+The page then has the canonical address, the OpenGraph tags and the Twitter card. The address comes from `url` in the config, and the name of the site from `name`. If you write one of these tags in the page, yours stays.
+
+## The image
+
+Put `share.png` in `public/`, or `share.jpg`. All the pages use it when a person shares a link. The best size is 1200 × 630.
+
+A content file can have its own image:
+
+```md
+---
+title: Our first year
+image: /blog/first-year.png
+---
+```
+
+## The values of one page
+
+Export `seo` from the page. If the values depend on the data, export a function, which receives what `load` returns:
+
+```tsx
+import type { Load, Page, Seo } from '@tsugo/core'
+
+export async function load({ params }: Load) {
+  return { post: await findPost(params.slug!) }
+}
+
+export const seo = ({ post }: Page<typeof load>): Seo => ({
+  title: post.title,
+  description: post.summary,
+  image: post.cover,
+  type: 'article',
+})
+```
+
+| Name | Use |
+|---|---|
+| `title` | The title. It replaces the `<title>` of the page |
+| `description` | The description. It replaces the one of the page |
+| `image` | The image of a shared link: `/cover.png`, or a complete address |
+| `type` | `website`, which is the default, or `article` |
+| `canonical` | The main address, if the page has more than one |
+| `index` | With `false`, search engines do not show the page, and it is not in the sitemap |
+
+A live page (`.web.tsx`) cannot export `seo`. Write its `<title>` and its description in the component.
+
+## Turn it off
+
+`export const seo = false` removes the tags of one page. For all the pages, write this in the config:
+
+```ts
+export default defineConfig({
+  name: 'My site',
+  url: 'https://example.com',
+  seo: false,
+})
+```
+
+A page that exports `seo` with values has its tags also then.
