@@ -36,9 +36,11 @@ export default function Filters() {
 
 ## A filter that stays in the address
 
-The person can send the link, or load the page again, and the filter is still there. `app/components/status.client.tsx`:
+The person can send the link, or load the page again, and the filter is still there. `app/components/status.tsx`:
 
 ```tsx
+'use client'
+
 import { useSearchParams } from '@tsugo/core/location'
 
 export default function Status() {
@@ -80,4 +82,4 @@ A page, a layout and an action do not use these hooks. They receive the values:
 | `useSearchParams()` | `query` |
 | `useLocation()` | `new URL(request.url)` |
 
-In a static site, the build stops if a file without `.client.tsx` uses `useSearchParams`, because the HTML is made before anybody opens it.
+In a static site, the build stops if a file that is not an island uses `useSearchParams`, because the HTML is made before anybody opens it.

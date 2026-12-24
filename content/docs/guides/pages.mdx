@@ -33,6 +33,8 @@ The end is not in the address: the first three are `/report`, so only one of the
 
 If an island imports a `.server.tsx` file, directly or through another file, `tsugo dev` and `tsugo build` stop. So its code never goes to the browser.
 
+These names are for `app/views`. In other folders, such as `app/components`, a file needs no special name: write [`'use client'`](/docs/guides/islands) at the top of a live component.
+
 ## Live pages
 
 With `.web.tsx`, the page itself can use `useState` and events. `app/views/counter.web.tsx`:
@@ -56,7 +58,7 @@ export default function Counter() {
 `'use client'` at the top of `counter.tsx` does the same.
 
 - The server makes the first HTML, and the layout stays on the server.
-- Nobody gives props to the page. If another page imports the file, its name is `counter.client.tsx`.
+- Nobody gives props to the page. Put a component that a page imports in `app/components`.
 - The page has no `load` and no `paths`, because its code goes to the browser. For data of the server, use a normal page that gives it to an [island](/docs/guides/islands).
 
 ## Pages with a parameter

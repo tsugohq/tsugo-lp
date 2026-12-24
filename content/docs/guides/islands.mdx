@@ -7,13 +7,15 @@ icon: zap
 
 import Counter from '@/components/counter.client'
 
-A component in a file with the name `*.client.tsx` works in the browser. The rest of the page is only HTML. If all the page is live, use a [live page](/docs/guides/pages#live-pages).
+Write `'use client'` at the top of a component, for example in `app/components/counter.tsx`, and it works in the browser. The rest of the page is only HTML. If all the page is live, use a [live page](/docs/guides/pages#live-pages).
 
 <Counter start={1} />
 
+The names `counter.client.tsx` and `counter.web.tsx` do the same without `'use client'`. The import has the complete name: `@/components/counter.client`.
+
 ## Rules
 
-1. The file has one default component, and no other export.
+1. The file that a page imports has one default component, and no other export.
 2. The props are plain data: text, numbers, booleans, lists and objects. Only `children` can be JSX.
 3. Islands do not share a React context.
 4. An island cannot read environment variables.
@@ -30,9 +32,11 @@ An island can have JSX of the page inside it. `Orders` stays on the server, and 
 </Tabs>
 ```
 
-`app/components/tabs.client.tsx`:
+`app/components/tabs.tsx`:
 
 ```tsx
+'use client'
+
 import { type ReactNode, useState } from 'react'
 
 export default function Tabs({ title, children }: { title: string; children: ReactNode }) {
@@ -55,9 +59,9 @@ export default function Tabs({ title, children }: { title: string; children: Rea
 
 ## State and events are only for islands
 
-A file without `.client.tsx` or `.web.tsx` makes HTML on the server. Its code goes to the browser only if an island imports it, and never if its name ends with [`.server.tsx`](/docs/guides/pages#the-end-of-the-file-name). In a page, `useState` never changes and `onClick` never runs. So `tsugo dev` and `tsugo build` stop, and tell you which file to change.
+A file without `'use client'`, `.client.tsx` or `.web.tsx` makes HTML on the server. Its code goes to the browser only if an island imports it, and never if its name ends with [`.server.tsx`](/docs/guides/pages#the-end-of-the-file-name). In a page, `useState` never changes and `onClick` never runs. So `tsugo dev` and `tsugo build` stop, and tell you which file to change.
 
-`useId`, `useMemo` and `useContext` work in all the files. A component without state, such as a `Button` that only passes `onClick` on, does not need `.client.tsx`: an island can import it.
+`useId`, `useMemo` and `useContext` work in all the files. A component without state, such as a `Button` that only passes `onClick` on, does not need `'use client'`: an island can import it.
 
 ## The address of the page
 
