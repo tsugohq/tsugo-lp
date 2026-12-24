@@ -13,7 +13,7 @@ routes = [
   { pattern = "go.tsugo.dev", custom_domain = true },
 
   # The first address. Its page /go must continue to answer.
-  { pattern = "tsugo.clowk.dev/*", zone_name = "clowk.dev" },
+  # { pattern = "tsugo.clowk.dev/*", zone_name = "clowk.dev" },
 ]
 
 [assets]

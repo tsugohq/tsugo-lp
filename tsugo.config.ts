@@ -6,6 +6,7 @@ export default defineConfig({
   name: 'tsugo',
   url: 'https://tsugo.dev',
   output: 'static',
+  csp: true,
 
   pwa: {
     description: 'The web framework for TypeScript and Go.',
@@ -17,7 +18,8 @@ export default defineConfig({
     tailwind(),
 
     docs({
-      brand: { name: 'tsugo', logo: '/logo.svg', logoDark: '/logo-dark.svg', version: 'v0.5' },
+      template: 'sidebar',
+      brand: { name: 'tsugo', logo: '/logo.svg', logoDark: '/logo-dark.svg', version: 'v0.9' },
       action: { title: 'GitHub', href: 'https://github.com/tsugohq/tsugo' },
     }),
   ],
