@@ -6,9 +6,19 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.8
+
+DELETE has clear names. Change them when you update:
+
+| Before | Now |
+|---|---|
+| `http.del('/orders/:id', …)` | `http.delete('/orders/:id', …)` |
+| `c.HTTP.Del[T](…)` in Go | `c.HTTP.Delete[T](…)` |
+| `del('/orders/:id', …)` in `config/routes.ts` | `destroy('/orders/:id', …)` |
+
 ## 0.7
 
-- [`http`](/docs/server/http) in place of `call`: `http.get`, `http.post`, `http.put`, `http.patch` and `http.del`. It also sends requests to other servers, and reads streams and SSE.
+- [`http`](/docs/server/http) in place of `call`: `http.get`, `http.post`, `http.put`, `http.patch` and `http.delete`. It also sends requests to other servers, and reads streams and SSE.
 - [`c.HTTP`](/docs/server/go#http-requests) for Go actions, and `*http.Response` to [send a stream](/docs/server/go#streams-and-sse).
 - [`fullUrl`](/docs/server/http#the-addresses-of-a-request): the public address of the request.
 - The build stops when a [live page](/docs/guides/pages#live-pages) asks for a prop.
@@ -21,7 +31,7 @@ All the `@tsugo` packages have the same version, so update them together. The [c
 | `import { call } from '@tsugo/core/call'` | `import { http } from '@tsugo/core/http'` |
 | `call('/orders', { page: 2 })` | `http.get('/orders', { query: { page: 2 } })` |
 | `call('POST /contact', { email })` | `http.post('/contact', { body: { email } })` |
-| `call('DELETE /orders/:id', undefined, { id })` | `http.del('/orders/:id', { params: { id } })` |
+| `call('DELETE /orders/:id', undefined, { id })` | `http.delete('/orders/:id', { params: { id } })` |
 | `load({ call })` | `load({ http })` |
 
 The build shows each place.
@@ -70,7 +80,7 @@ Add `"config"` to `include` in `tsconfig.json`.
 | Before | Now |
 |---|---|
 | `export function GET` | `export default function`, without a line |
-| `export function DELETE` | `export default function`, and a line with `del` |
+| `export function DELETE` | `export default function`, and a line with `destroy` |
 | `func GetReport` in Go | `func Report`, without a line |
 | `func PatchReport` in Go | Its own file, and a line with `patch` |
 | `schema = { GET: … }` | One `schema` in each file |
