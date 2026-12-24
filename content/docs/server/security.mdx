@@ -1,0 +1,76 @@
+---
+title: Content policy
+description: The browser runs and loads only what your app permits, with csp in the config.
+order: 5.5
+icon: shield
+---
+
+A Content Security Policy (CSP) tells the browser which addresses a page can use. If a person finds a way to put a `<script>` in your page, the browser refuses to run it.
+
+```ts
+// tsugo.config.ts
+import { defineConfig } from '@tsugo/core'
+
+export default defineConfig({
+  name: 'Acme',
+  url: 'https://acme.com',
+  csp: true,
+})
+```
+
+With `true`, a page uses only your own site. A new app has this line. An app that exists starts to use it when you write it. It works for a server and for a static site.
+
+## Permit other addresses
+
+Name only the exceptions. Your own site is always permitted:
+
+```ts
+import { defineConfig, env } from '@tsugo/core'
+
+export default defineConfig({
+  name: 'Acme',
+  url: 'https://acme.com',
+
+  csp: {
+    scripts: env('CSP_SCRIPT_SRC'),
+    connect: ['https://api.acme.com', env('CSP_CONNECT_SRC')],
+    images: 'https://cdn.acme.com',
+  },
+})
+```
+
+```sh
+CSP_SCRIPT_SRC="https://plausible.io, https://cdn.acme.com"
+```
+
+| Name | Use |
+|---|---|
+| `scripts` | JavaScript files |
+| `styles` | CSS files |
+| `images` | Images |
+| `fonts` | Fonts |
+| `connect` | Requests of the browser: `http`, `fetch`, SSE and WebSocket |
+| `frames` | Other sites in an `<iframe>` |
+| `media` | Audio and video |
+
+A value is a text, `env('NAME')`, or a list of both. A text can have more than one address, with a comma between them. An empty variable adds nothing, and a wrong value stops the app.
+
+A server reads the variables when it starts, so one Docker image can have different addresses in each place. A static site reads them in the build.
+
+## What stops working
+
+- **A `<script>` with its code in the page**, such as the one of an analytics service. Put the code in a file in `public/`, and use `<script src="/analytics.js">`.
+- **`onclick="…"` in HTML.** Use an island.
+- **A `<style>` tag**, which some component libraries make. Use a CSS file, or write `styles: "'unsafe-inline'"`. The `style` of a React element works.
+
+`tsugo dev` also sends the policy. The console of the browser names each thing that it refused.
+
+## What to know
+
+- The policy is a second lock. React already changes the text of a person into safe text. Continue to check each input and each permission.
+- It protects pages. An action that answers with JSON does not receive the header.
+- An action or a hook can set its own `content-security-policy`, and tsugo keeps it.
+- Another site cannot show your pages in an `<iframe>`.
+- A form can go to another site, for example to a checkout page.
+- If people upload files, serve them from another host. A JavaScript file on your own site is permitted.
+- A static site with its own `public/_headers` must have the line of the policy. The build shows it.
