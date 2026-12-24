@@ -12,8 +12,8 @@ DELETE has clear names. Change them when you update:
 
 | Before | Now |
 |---|---|
-| `http.del('/orders/:id', …)` | `http.delete('/orders/:id', …)` |
-| `c.HTTP.Del[T](…)` in Go | `c.HTTP.Delete[T](…)` |
+| `http.del('/orders/:id', …)` | `http.delete('/orders/:id', …)`, or `http.destroy` |
+| `c.HTTP.Del[T](…)` in Go | `c.HTTP.Delete[T](…)`, or `c.HTTP.Destroy` |
 | `del('/orders/:id', …)` in `config/routes.ts` | `destroy('/orders/:id', …)` |
 
 ## 0.7
