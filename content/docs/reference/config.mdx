@@ -27,3 +27,22 @@ export default defineConfig({
 | `settings` | Values for `load`, actions, hooks and deps. A static build, or a server, stops if one is missing |
 | `pwa` | The values of the installed app, or `false`. See [Installed app](/docs/guides/pwa) |
 | `plugins` | The list of plugins |
+
+## Environment files
+
+Write the values that change between your computer and the server in `.env` files:
+
+| File | `tsugo dev` and `console` | `tsugo build` and `start` |
+|---|---|---|
+| `.env` | Yes | Yes |
+| `.env.development` | Yes | No |
+| `.env.production` | No | Yes |
+| `.env.local` | Yes | Yes |
+| `.env.development.local` | Yes | No |
+| `.env.production.local` | No | Yes |
+
+- If two files have the same name, the lower one in the table wins. A value of the shell wins over all of them.
+- A value can use another one: `URL=http://${HOST}/a`.
+- After a change of a file, start the command again.
+- The executable `out/server` reads no file when you start it yourself. The server, or Docker, gives it the values.
+- Do not put a secret in Git. A new app ignores all these files, but not `.env.example`.
