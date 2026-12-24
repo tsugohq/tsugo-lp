@@ -43,15 +43,28 @@ export default defineConfig({
 CSP_SCRIPT_SRC="https://plausible.io, https://cdn.acme.com"
 ```
 
-| Name | Use |
+| Name | Use | Always permitted |
+|---|---|---|
+| `scripts` | JavaScript files | Your site |
+| `styles` | CSS files | Your site |
+| `images` | Images | Your site, `data:` and `blob:` |
+| `fonts` | Fonts | Your site and `data:` |
+| `connect` | Requests of the browser: `http`, `fetch`, SSE and WebSocket | Your site |
+| `frames` | Other sites in an `<iframe>` | Your site |
+| `media` | Audio and video | Your site and `blob:` |
+
+A name that you do not write keeps its default. Your values add to the default, and do not replace it.
+
+These rules are always the same:
+
+| Rule | Value |
 |---|---|
-| `scripts` | JavaScript files |
-| `styles` | CSS files |
-| `images` | Images |
-| `fonts` | Fonts |
-| `connect` | Requests of the browser: `http`, `fetch`, SSE and WebSocket |
-| `frames` | Other sites in an `<iframe>` |
-| `media` | Audio and video |
+| Other types of content (`default-src`) | Your site |
+| Old browser plugins (`object-src`) | Nothing |
+| The base address of the links (`base-uri`) | Your site |
+| Who can show your page in an `<iframe>` (`frame-ancestors`) | Your site |
+| Workers (`worker-src`) | Your site |
+| The `style` of an element (`style-src-attr`) | Permitted |
 
 A value is a text, `env('NAME')`, or a list of both. A text can have more than one address, with a comma between them. An empty variable adds nothing, and a wrong value stops the app.
 
