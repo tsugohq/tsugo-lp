@@ -6,6 +6,18 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## Not released
+
+- [`@tsugo/push-notifications`](/docs/guides/push-notifications): a hook for the browser, and `push.send` for TypeScript and Go.
+- A [plugin](/docs/guides/plugins) can add code to the service worker.
+
+## 0.8
+
+- [Tests](/docs/guides/testing): `tsugo new` makes an app with its tests, `tsugo test setup` adds them to an app that exists, and `await tsugo()` starts the real app in Vitest.
+- [Search and sharing](/docs/guides/seo): automatic tags, and one image for all the shared links.
+- `tsugo build` and `tsugo start` read `.env.production`, and `tsugo dev` reads `.env.development`: [environment files](/docs/reference/config#environment-files).
+- `GET /up`, compression and ETag: [Deploy](/docs/server/deploy).
+
 ## 0.7
 
 - [`http`](/docs/server/http) in place of `call`: `http.get`, `http.post`, `http.put`, `http.patch` and `http.delete`. It also sends requests to other servers, and reads streams and SSE.

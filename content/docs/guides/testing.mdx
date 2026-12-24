@@ -1,0 +1,87 @@
+---
+title: Tests
+description: Test the actions, the pages and the components with Vitest.
+order: 9.5
+icon: bug
+---
+
+`tsugo new` makes an app with its tests. For an app that exists, run this command:
+
+```sh
+pnpm tsugo test setup
+```
+
+It adds the packages, the scripts, `vitest.config.ts` and a first test. It does not replace your files, and you can run it again.
+
+| Command | Use |
+|---|---|
+| `pnpm test` | Run the tests one time |
+| `pnpm test:watch` | Run them again after each change |
+
+## Actions and pages
+
+`await tsugo()` starts the real app:
+
+```ts
+// test/orders.test.ts
+import { tsugo } from '@tsugo/testing/vitest'
+import { expect, test } from 'vitest'
+
+const app = await tsugo()
+
+test('creates an order', async () => {
+  const order = await app.http.post('/orders', { body: { size: 1 } })
+
+  expect(order).toMatchObject({ ok: true, data: { size: 1 } })
+})
+
+test('shows the orders', async () => {
+  const page = await app.get('/orders')
+
+  expect(page.status).toBe(200)
+  expect(await page.text()).toContain('Orders')
+})
+```
+
+- `app.http` is the [`http`](/docs/server/http) of an action. It runs actions in TypeScript and Go.
+- `app.get` opens a page, and gives a `Response`. It does not follow a redirect.
+- Each `await tsugo()` is a new person, without a session. It keeps its cookies.
+- All the test files use one app, and so the same database.
+- The app has its own process, so `vi.mock` does not change it.
+
+## Components
+
+Use [Testing Library](https://testing-library.com). The first line gives the file a browser:
+
+```tsx
+// test/components/counter.test.tsx
+// @vitest-environment happy-dom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, test } from 'vitest'
+
+import Counter from '@/components/counter'
+
+afterEach(cleanup)
+
+test('adds one', () => {
+  render(<Counter />)
+
+  fireEvent.click(screen.getByRole('button'))
+
+  expect(screen.getByRole('button').textContent).toBe('1')
+})
+```
+
+## Configuration
+
+```ts
+// vitest.config.ts
+import { tsugo } from '@tsugo/testing/vitest/config'
+import { defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  plugins: [tsugo()],
+})
+```
+
+The other options are the ones of Vitest. The values for the tests, such as the address of a database, go in `.env.test`.
