@@ -6,16 +6,6 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
-## 0.8
-
-DELETE has clear names. Change them when you update:
-
-| Before | Now |
-|---|---|
-| `http.del('/orders/:id', …)` | `http.delete('/orders/:id', …)`, or `http.destroy` |
-| `c.HTTP.Del[T](…)` in Go | `c.HTTP.Delete[T](…)`, or `c.HTTP.Destroy` |
-| `del('/orders/:id', …)` in `config/routes.ts` | `destroy('/orders/:id', …)` |
-
 ## 0.7
 
 - [`http`](/docs/server/http) in place of `call`: `http.get`, `http.post`, `http.put`, `http.patch` and `http.delete`. It also sends requests to other servers, and reads streams and SSE.
@@ -23,6 +13,16 @@ DELETE has clear names. Change them when you update:
 - [`fullUrl`](/docs/server/http#the-addresses-of-a-request): the public address of the request.
 - The build stops when a [live page](/docs/guides/pages#live-pages) asks for a prop.
 - 0.7.1: [`'use client'`](/docs/guides/islands) makes a component live, with any file name. A wrong name in an import shows the nearest correct one.
+
+### Update from 0.7.1
+
+Version 0.7.2 has clear names for DELETE:
+
+| Before | Now |
+|---|---|
+| `http.del('/orders/:id', …)` | `http.delete('/orders/:id', …)`, or `http.destroy` |
+| `c.HTTP.Del[T](…)` in Go | `c.HTTP.Delete[T](…)`, or `c.HTTP.Destroy` |
+| `del('/orders/:id', …)` in `config/routes.ts` | `destroy('/orders/:id', …)` |
 
 ### Update from 0.6
 
