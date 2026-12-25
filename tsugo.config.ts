@@ -1,6 +1,7 @@
 import { defineConfig } from '@tsugo/core'
 import { docs } from '@tsugo/docs'
 import { tailwind } from '@tsugo/tailwind'
+import { turbo } from '@tsugo/turbo'
 
 export default defineConfig({
   name: 'tsugo',
@@ -15,6 +16,7 @@ export default defineConfig({
   },
 
   plugins: [
+    turbo(),
     tailwind(),
 
     docs({

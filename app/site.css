@@ -39,9 +39,9 @@
     scroll-padding-top: 6rem;
   }
 
-  /* The docs have a light and a dark mode. The other pages are dark. */
+  /* The docs have a light and a dark mode, which they put on <html>. Turbo keeps it there. The other pages are always dark. */
   :root:not(:has(.tsugo-docs)) {
-    color-scheme: dark;
+    color-scheme: dark !important;
   }
 
   :focus-visible {

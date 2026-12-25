@@ -63,7 +63,7 @@ A page gets one script of 29 kB (gzip). Without the plugin, a page without islan
 | A dashboard with boxes that load alone | [`<turbo-frame src>`](/docs/turbo/dashboard) |
 | The same with two or more servers | [`config/turbo.ts`](/docs/turbo/servers) |
 
-Links also work on a static site. The other pieces need `output: 'server'`.
+Links also work on a static site, and so does a `<turbo-frame src>` that opens another page of the site. The other pieces need `output: 'server'`.
 
 Each page of this guide has all the files of its example, and uses the config and the layout above. The examples keep their data in the memory, in `app/models`. In your app, use your database there.
 

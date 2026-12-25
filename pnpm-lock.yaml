@@ -178,6 +178,9 @@ importers:
       '@tsugo/docs':
         specifier: 0.11.1
         version: 0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+      '@tsugo/turbo':
+        specifier: 0.11.1
+        version: 0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -586,6 +589,10 @@ packages:
   '@fontsource/dela-gothic-one@5.3.1':
     resolution: {integrity: sha512-jJ64Gbz6Ta946h746y+zgSHZob1IShyQXSMaggWLtWVtFO2A7sffWSgDrPOID/+fhjO/erLjcxNM+4OW1sfeMQ==}
 
+  '@hotwired/turbo@8.0.23':
+    resolution: {integrity: sha512-GZ7cijxEZ6Ig71u7rD6LHaRv/wcE/hNsc+nEfiWOkLNqUgLOwo5MNGWOy5ZV9ZUDSiQx1no7YxjTNnT4O6//cQ==}
+    engines: {node: '>= 18'}
+
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
     engines: {node: '>=18.18.0'}
@@ -983,6 +990,13 @@ packages:
     peerDependencies:
       '@tsugo/core': 0.11.1
       tailwindcss: ^4.3.5
+
+  '@tsugo/turbo@0.11.1':
+    resolution: {integrity: sha512-9AJ9UlSStKNWRnrQCLMjgRPYrkmmwW9ork3rWQHfYSXfQtM0W3fdVMvcgNM8hjH4rAMfTaTD5hlTeHp9f9QcTw==}
+    engines: {bun: '>=1.4.5'}
+    peerDependencies:
+      '@tsugo/core': 0.11.1
+      react: ^19.0.0
 
   '@types/bun@1.5.0':
     resolution: {integrity: sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ==}
@@ -2897,6 +2911,8 @@ snapshots:
 
   '@fontsource/dela-gothic-one@5.3.1': {}
 
+  '@hotwired/turbo@8.0.23': {}
+
   '@humanfs/core@0.19.2':
     dependencies:
       '@humanfs/types': 0.15.0
@@ -3252,6 +3268,12 @@ snapshots:
       '@tailwindcss/oxide': 4.3.5
       '@tsugo/core': 0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       tailwindcss: 4.3.5
+
+  '@tsugo/turbo@0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)':
+    dependencies:
+      '@hotwired/turbo': 8.0.23
+      '@tsugo/core': 0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      react: 19.3.1
 
   '@types/bun@1.5.0':
     dependencies:
