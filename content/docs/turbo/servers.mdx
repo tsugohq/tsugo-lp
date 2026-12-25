@@ -39,6 +39,30 @@ export default Turbo.ndb(Ndb.connect(), { name: 'shop' })
 
 If you like the function alone, it is also in `@tsugo/turbo/ndb` and `@tsugo/turbo/redis`.
 
+## With a client from your deps
+
+If your actions use the same ndb or Redis, make the client one time, in `app/deps`:
+
+```ts
+// app/deps/ndb.ts
+import * as Ndb from '@thadeu/ndb'
+import { dep } from '@tsugo/core'
+
+export default dep({ start: () => Ndb.connect() })
+```
+
+Then `config/turbo.ts` exports a function, which gets the deps and the settings:
+
+```ts
+// config/turbo.ts
+import type { Initializer } from '@tsugo/core'
+import Turbo from '@tsugo/turbo'
+
+export default ({ ndb }: Initializer) => Turbo.ndb(ndb, { name: 'shop' })
+```
+
+The actions get the same client, as `ndb` in their context.
+
 ## What each container needs
 
 - **The same `SESSION_SECRET`.** tsugo encrypts the messages with it.

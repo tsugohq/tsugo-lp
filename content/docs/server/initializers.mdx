@@ -1,0 +1,73 @@
+---
+title: Initializers
+description: Code that runs one time, when the server starts.
+order: 6.5
+icon: play
+---
+
+Each file in `config/initializers` has a function. tsugo calls it when the server starts, after the [deps](/docs/server/deps) and before the first request. Use it to start something, or to set up a library.
+
+This one checks the services each minute:
+
+```ts
+// config/initializers/watch.ts
+import type { Initializer } from '@tsugo/core'
+
+import { checkServices } from '@/models/service'
+
+export default function watch({ db }: Initializer) {
+  const timer = setInterval(() => checkServices(db).catch(console.error), 60_000)
+
+  return () => clearInterval(timer)
+}
+```
+
+- The function gets `settings`, and all the deps by name.
+- It can return a function. That one runs when the server stops, and in `tsugo dev` before each new version of the app.
+- The files run one after the other, in the order of their names. To choose the order, start the names with a number: `1_cache.ts`, `2_watch.ts`.
+- tsugo waits for an `async` function. If one fails, the server does not start.
+
+## Dep or initializer?
+
+| Your code | Where it goes |
+|---|---|
+| Makes something that an action uses, such as a database or a mail client | `app/deps` |
+| Starts something that no action calls, such as a timer or a queue | `config/initializers` |
+| Changes the settings of a library | `config/initializers` |
+| Is only a value, such as a key or an address | `settings` in `tsugo.config.ts` |
+
+They work together. The dep makes the connection one time, and the initializer gets it.
+
+## More examples
+
+Error messages of Zod in another language:
+
+```ts
+// config/initializers/zod.ts
+import { z } from 'zod'
+
+export default function zod() {
+  z.config(z.locales.pt())
+}
+```
+
+Data that must be in the memory before the first request:
+
+```ts
+// config/initializers/prices.ts
+import type { Initializer } from '@tsugo/core'
+
+import { loadPrices } from '@/models/price'
+
+export default async function prices({ db }: Initializer) {
+  await loadPrices(db)
+}
+```
+
+## Good to know
+
+- **Three containers run it three times.** If a job must run only one time, use a lock in the database, or a queue that refuses a second copy of the same job.
+- **Catch the errors of a timer**, as `watch.ts` does. After the start, tsugo does not see them.
+- They run in `tsugo dev`, `tsugo start`, your tests, and the build of a static site. They do not run in `tsugo console`, or in the build of an app with a server.
+- They are TypeScript files. An app with Go actions can use them too.
+- A tool that must load before all other code, such as OpenTelemetry, does not work here: the code of the app is already loaded.
