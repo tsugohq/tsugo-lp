@@ -19,7 +19,7 @@ export default defineConfig({
 
     docs({
       template: 'sidebar',
-      brand: { name: 'tsugo', logo: '/logo.svg', logoDark: '/logo-dark.svg', version: 'v0.9' },
+      brand: { name: 'tsugo', logo: '/logo.svg', logoDark: '/logo-dark.svg', version: 'v0.11' },
       action: { title: 'GitHub', href: 'https://github.com/tsugohq/tsugo' },
     }),
   ],

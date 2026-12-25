@@ -9,12 +9,12 @@
   },
   "dependencies": {
     "@fontsource/dela-gothic-one": "^5.3.0",
-    "@tsugo/core": "0.9.1",
+    "@tsugo/core": "0.11.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@tsugo/cli": "0.9.1",
+    "@tsugo/cli": "0.11.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "typescript": "^7.1.2"

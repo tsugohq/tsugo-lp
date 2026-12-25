@@ -9,13 +9,13 @@
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.0",
-    "@tsugo/core": "0.9.1",
+    "@tsugo/core": "0.11.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@tsugo/cli": "0.9.1",
-    "@tsugo/tailwind": "0.9.1",
+    "@tsugo/cli": "0.11.0",
+    "@tsugo/tailwind": "0.11.0",
     "tailwindcss": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
