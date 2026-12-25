@@ -173,11 +173,11 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@tsugo/core':
-        specifier: 0.11.0
-        version: 0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+        specifier: 0.11.1
+        version: 0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       '@tsugo/docs':
-        specifier: 0.11.0
-        version: 0.11.0(@tsugo/core@0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
+        specifier: 0.11.1
+        version: 0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -189,11 +189,11 @@ importers:
         specifier: ^6.1.0
         version: 6.1.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       '@tsugo/cli':
-        specifier: 0.11.0
-        version: 0.11.0(@tsugo/core@0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
+        specifier: 0.11.1
+        version: 0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
       '@tsugo/tailwind':
-        specifier: 0.11.0
-        version: 0.11.0(@tsugo/core@0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(tailwindcss@4.3.5)
+        specifier: 0.11.1
+        version: 0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(tailwindcss@4.3.5)
       '@types/bun':
         specifier: ^1.5.0
         version: 1.5.0
@@ -231,8 +231,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.1
       '@tsugo/core':
-        specifier: 0.11.0
-        version: 0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+        specifier: 0.11.1
+        version: 0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -241,8 +241,8 @@ importers:
         version: 19.3.1(react@19.3.1)
     devDependencies:
       '@tsugo/cli':
-        specifier: 0.11.0
-        version: 0.11.0(@tsugo/core@0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
+        specifier: 0.11.1
+        version: 0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
       '@types/react':
         specifier: ^19.3.4
         version: 19.3.4
@@ -259,8 +259,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.1
       '@tsugo/core':
-        specifier: 0.11.0
-        version: 0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+        specifier: 0.11.1
+        version: 0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -269,11 +269,11 @@ importers:
         version: 19.3.1(react@19.3.1)
     devDependencies:
       '@tsugo/cli':
-        specifier: 0.11.0
-        version: 0.11.0(@tsugo/core@0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
+        specifier: 0.11.1
+        version: 0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
       '@tsugo/tailwind':
-        specifier: 0.11.0
-        version: 0.11.0(@tsugo/core@0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(tailwindcss@4.3.5)
+        specifier: 0.11.1
+        version: 0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(tailwindcss@4.3.5)
       '@types/react':
         specifier: ^19.3.4
         version: 19.3.4
@@ -293,8 +293,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.2
       '@tsugo/core':
-        specifier: 0.11.0
-        version: 0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+        specifier: 0.11.1
+        version: 0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -303,8 +303,8 @@ importers:
         version: 19.3.1(react@19.3.1)
     devDependencies:
       '@tsugo/cli':
-        specifier: 0.11.0
-        version: 0.11.0(@tsugo/core@0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
+        specifier: 0.11.1
+        version: 0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
       '@types/react':
         specifier: ^19.3.4
         version: 19.3.4
@@ -953,35 +953,35 @@ packages:
     resolution: {integrity: sha512-PynqGLZsZvwM9tqD/CUxkOIfyd6K5elZ2MooauzJryP/UqXYgi3yYbtt3N0Xe+MHV/eFKPFQCEfIKAqlAS1CBg==}
     engines: {node: '>= 20'}
 
-  '@tsugo/cli@0.11.0':
-    resolution: {integrity: sha512-2/wh94x4H8F8hkSzNEl2uIMKz5a+twYRjHHD6F/H23LVUh6aGzvCHsRP58NDdv2OP9iJ9g1x3kgL9RTNyzW0yA==}
+  '@tsugo/cli@0.11.1':
+    resolution: {integrity: sha512-y1vP3f/RZh0S5UfPQO8SCF4798Gew3mPeIPYWDlbOoK2cxocxHKqH8oHN+OIv12V7LGqoumxhZJURRMQFJJ1wQ==}
     engines: {bun: '>=1.4.5'}
     hasBin: true
     peerDependencies:
-      '@tsugo/core': 0.11.0
+      '@tsugo/core': 0.11.1
     peerDependenciesMeta:
       '@tsugo/core':
         optional: true
 
-  '@tsugo/core@0.11.0':
-    resolution: {integrity: sha512-AUCqAE1ymccwS204DvXQ/0k7R20L3kEjJRZYjfRWwFHicRZ62rI+2K4bfNG79zqZlNhTfZTlnDN72yctzmrZMw==}
+  '@tsugo/core@0.11.1':
+    resolution: {integrity: sha512-rcNc0+08L7tUGGi/z/Y5qAMLsUTGpiHw28Fe5v4bFfuFwThoCO0riq0qP5P6skDXx2NCd/7NfoD5mpWEFfRo0g==}
     engines: {bun: '>=1.4.5'}
     peerDependencies:
       react: ^19.3.1
       react-dom: ^19.3.1
 
-  '@tsugo/docs@0.11.0':
-    resolution: {integrity: sha512-ZZVg0KYJdJPY2hOuMWjQzFwOFevqbivQMBYElJKK6IE1KThmBmlRw/pSi+UXAdKOYNjO/mB6ftL4V5+c2zMaqg==}
+  '@tsugo/docs@0.11.1':
+    resolution: {integrity: sha512-4rctGwUvtSq2gkMIuxSi+wr9C392px/6BMNk13W8Q/7KrqDTzCJbHHUSHr0YIBk8u7lvKIksfdhrwkBjhSV+0A==}
     engines: {bun: '>=1.4.5'}
     peerDependencies:
-      '@tsugo/core': 0.11.0
+      '@tsugo/core': 0.11.1
       react: ^19.3.1
 
-  '@tsugo/tailwind@0.11.0':
-    resolution: {integrity: sha512-wKMi8p2GlaC4RxJ/0criMx4HgFsiTXmtKRHfL/ieaY6NrVj7CGB/teSad0WX/hcVZCYj7e/Z6EXha0fTzDjDZw==}
+  '@tsugo/tailwind@0.11.1':
+    resolution: {integrity: sha512-avZb5PnTL2xD7N6dMWFMPo0GFtVlHeXon8xmRY7UJjjFJyZ0MiVROE11DJdCCOfq4XG8rKtlmu93PY1Z3EJr8g==}
     engines: {bun: '>=1.4.5'}
     peerDependencies:
-      '@tsugo/core': 0.11.0
+      '@tsugo/core': 0.11.1
       tailwindcss: ^4.3.5
 
   '@types/bun@1.5.0':
@@ -3219,11 +3219,11 @@ snapshots:
       '@tailwindcss/oxide-win32-arm64-msvc': 4.3.5
       '@tailwindcss/oxide-win32-x64-msvc': 4.3.5
 
-  '@tsugo/cli@0.11.0(@tsugo/core@0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))':
+  '@tsugo/cli@0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))':
     optionalDependencies:
-      '@tsugo/core': 0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@tsugo/core': 0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
 
-  '@tsugo/core@0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
+  '@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
       '@mdx-js/mdx': 3.1.1(supports-color@10.2.2)
       '@shikijs/rehype': 4.7.0
@@ -3241,16 +3241,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@tsugo/docs@0.11.0(@tsugo/core@0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)':
+  '@tsugo/docs@0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)':
     dependencies:
-      '@tsugo/core': 0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@tsugo/core': 0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       react: 19.3.1
 
-  '@tsugo/tailwind@0.11.0(@tsugo/core@0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(tailwindcss@4.3.5)':
+  '@tsugo/tailwind@0.11.1(@tsugo/core@0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(tailwindcss@4.3.5)':
     dependencies:
       '@tailwindcss/node': 4.3.5
       '@tailwindcss/oxide': 4.3.5
-      '@tsugo/core': 0.11.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@tsugo/core': 0.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       tailwindcss: 4.3.5
 
   '@types/bun@1.5.0':
