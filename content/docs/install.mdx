@@ -107,9 +107,12 @@ With `--server` or `--go`, there are also:
 
 | File or folder | Use |
 |---|---|
-| `app/actions/` | The first [action](/docs/server/actions) |
+| `app/views/_layout.tsx` | A shell with a menu, for all the pages |
+| `app/views/messages.tsx` | A [live page](/docs/turbo/live). Open it in two windows, and send a message |
+| `app/actions/` | The first [actions](/docs/server/actions) |
+| `app/models/` | The messages. The example keeps them in the memory |
 | `app/hooks/` | Code that runs [before or after](/docs/server/hooks) the actions and the pages |
-| `app/channels/` | The [channels](/docs/turbo/live) of the live pages |
+| `app/channels/` | Who can [listen](/docs/turbo/live) to a live page |
 | `config/routes.ts` | The [method and address](/docs/server/routes) of the actions |
 | `config/turbo.ts` | Where the messages of the live pages go: the memory. For [more than one server](/docs/turbo/servers), it shows Redis and ndb in comments |
 
