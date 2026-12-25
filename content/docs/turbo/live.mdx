@@ -1,0 +1,182 @@
+---
+title: Live updates
+description: When one person saves, the page of all the others changes.
+order: 3
+icon: message-square
+---
+
+`return` answers the person who clicked. `Turbo.broadcast` sends to all the people who have the page open. There is no polling, and no code for the browser.
+
+## Messages for all
+
+This example starts from the files of [Forms](/docs/turbo/forms). One file is new, and three change.
+
+The new file says who can listen, and to what. The name of the file is the name in `<turbo-channel>`:
+
+```ts
+// app/channels/messages.ts
+export default function messages() {
+  return 'messages'
+}
+```
+
+The page gets one more tag:
+
+```tsx
+// app/views/messages/index.tsx
+import type { Load, Page } from '@tsugo/core'
+
+import { Message } from '@/components/message'
+import { NewMessage } from '@/components/new_message'
+import { listMessages } from '@/models/message'
+
+export async function load({ errors }: Load) {
+  return { messages: await listMessages(), error: errors.text?.[0] }
+}
+
+export default function Messages({ messages, error }: Page<typeof load>) {
+  return (
+    <main>
+      <title>Messages</title>
+
+      <turbo-channel name="messages" />
+
+      <div id="messages">
+        {messages.map(message => <Message key={message.id} {...message} />)}
+      </div>
+
+      <NewMessage error={error} />
+    </main>
+  )
+}
+```
+
+A new message goes to all, and the empty form only to the person who sent it:
+
+```tsx
+// app/actions/messages/create.tsx
+import type { Action } from '@tsugo/core'
+import { Turbo } from '@tsugo/turbo'
+import { z } from 'zod'
+
+import { Message } from '@/components/message'
+import { NewMessage } from '@/components/new_message'
+import { createMessage } from '@/models/message'
+
+export const schema = z.object({ text: z.string().trim().min(3) })
+
+export default async function create({ input }: Action<typeof schema>) {
+  const message = await createMessage(input.text)
+
+  Turbo.broadcast(
+    'messages',
+
+    <turbo-stream action="append" target="messages">
+      <template><Message {...message} /></template>
+    </turbo-stream>,
+  )
+
+  return (
+    <turbo-stream action="replace" target="new_message">
+      <template><NewMessage /></template>
+    </turbo-stream>
+  )
+}
+```
+
+After an edit, each browser loads its page again and changes only the different parts. The file is now `.tsx`, so remove `update.ts`:
+
+```tsx
+// app/actions/messages/update.tsx
+import { type Action, redirect } from '@tsugo/core'
+import { Turbo } from '@tsugo/turbo'
+import { z } from 'zod'
+
+import { updateMessage } from '@/models/message'
+
+export const schema = z.object({ text: z.string().trim().min(3) })
+
+export default async function update({ params, input }: Action<typeof schema>) {
+  await updateMessage(params.id!, input.text)
+
+  Turbo.broadcast('messages', <turbo-stream action="refresh" />)
+
+  return redirect('/messages', 303)
+}
+```
+
+Open `/messages` in two windows and send a message.
+
+## Which tag to send
+
+| | `refresh` | `append`, `replace` and the others |
+|---|---|---|
+| What goes to the browser | No data. Each browser asks for its own page | The HTML, the same for all |
+| Requests | One for each open page | None |
+| Data that only one person can see | Safe, because each page uses its own session | Do not send it |
+| Use it for | A dashboard, a list, an edit | A chat, a log, a counter |
+
+- Start with `refresh`. It is the simplest, and the text that a person writes stays.
+- Many refreshes together become a few page loads. The person who made the change does not get it.
+- An element that `append` adds must have an `id`. Then it cannot show two times.
+- Call `Turbo.broadcast` after the transaction. Before that, a page that loads again reads the old data.
+
+## Only for one team
+
+The function in `app/channels` gets the same context as `load`. It returns the name to listen to, so each team can have its own:
+
+```ts
+// app/channels/messages.ts
+import type { Channel } from '@tsugo/turbo'
+
+export default function messages({ user }: Channel<'/messages'>) {
+  return `team:${user.teamId}`
+}
+```
+
+Then the action sends to the same name: `` Turbo.broadcast(`team:${user.teamId}`, …) ``.
+
+- The [hooks](/docs/server/hooks) of `/messages` protect the channel as they protect the page. `user` comes from there.
+- The function can also return `notFound()`. The person then hears nothing.
+- `app/channels/rooms/[id].ts` is for `<turbo-channel name="rooms/7" />`, and has `params.id`.
+
+<Callout type="warning" title="The function is the lock">
+  A person can write any name in the page. Check in the function, or in a hook, that this person can listen.
+</Callout>
+
+## From Go
+
+```go
+// app/actions/orders/sync.go
+package orders
+
+import (
+	"go.tsugo.dev/sdk"
+	"go.tsugo.dev/sdk/turbo"
+)
+
+func Sync(c *tsugo.Ctx[tsugo.None], _ tsugo.None) (tsugo.None, error) {
+	return tsugo.None{}, turbo.Broadcast(c, "orders", `<turbo-stream action="refresh"></turbo-stream>`)
+}
+```
+
+In a goroutine that continues after the answer, give `context.WithoutCancel(c)`.
+
+## The connection
+
+- A hidden tab has no connection. When the person looks at it again, the page updates itself. After a lost connection it does the same.
+- Each 5 minutes the browser asks again, so the hooks run again. If the session ended, the page goes to the sign-in.
+- With HTTP/1.1, a browser opens about 6 connections to a site, and each `<turbo-channel>` uses one. If a page has more than one or two, put a proxy with HTTP/2 in front of the app.
+
+The tag has the attribute `connected` while it listens. With this CSS, the person knows that the data can be old:
+
+```css
+turbo-channel:not([connected])::after {
+  content: 'No connection. The data can be old.';
+  animation: turbo-channel-late 0s 3s both;
+}
+
+@keyframes turbo-channel-late {
+  from { visibility: hidden }
+}
+```

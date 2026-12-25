@@ -1,0 +1,147 @@
+---
+title: A live dashboard
+description: Boxes that load alone, and change alone.
+order: 4
+icon: chart-column
+---
+
+A frame with `src` loads its content after the page. So the page opens immediately, a slow box arrives later, and a change updates one box and not the others.
+
+## All the files
+
+When one person adds a sale, the box of the sales changes on all the open dashboards. The other boxes do not move.
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ post }) => {
+  post('/sales', 'sales/create')
+})
+```
+
+```ts
+// app/models/sale.ts
+const prices = [40, 12]
+
+export const totalOfSales = async () => prices.reduce((total, price) => total + price, 0)
+
+export const createSale = async (price: number) => void prices.push(price)
+```
+
+```ts
+// app/models/stock.ts
+export async function countStock() {
+  await Bun.sleep(1000)
+
+  return 128
+}
+```
+
+```tsx
+// app/views/dashboard/index.tsx
+export default function Dashboard() {
+  return (
+    <main>
+      <title>Dashboard</title>
+
+      <turbo-channel name="dashboard" />
+
+      <turbo-frame id="sales" src="/dashboard/sales" refresh="morph">Loading…</turbo-frame>
+
+      <turbo-frame id="stock" src="/dashboard/stock" refresh="morph" loading="lazy">Loading…</turbo-frame>
+
+      <form method="post" action="/sales">
+        <input name="price" type="number" min="1" aria-label="Price" required />
+        <button>Add a sale</button>
+      </form>
+    </main>
+  )
+}
+```
+
+A box is a normal page that has a frame with the same `id`. The [hooks](/docs/server/hooks) of `/dashboard` protect it too.
+
+```tsx
+// app/views/dashboard/sales.tsx
+import type { Page } from '@tsugo/core'
+
+import { totalOfSales } from '@/models/sale'
+
+export async function load() {
+  return { total: await totalOfSales() }
+}
+
+export default function Sales({ total }: Page<typeof load>) {
+  return (
+    <turbo-frame id="sales">
+      <h2>Sales</h2>
+      <p>{total}</p>
+    </turbo-frame>
+  )
+}
+```
+
+```tsx
+// app/views/dashboard/stock.tsx
+import type { Page } from '@tsugo/core'
+
+import { countStock } from '@/models/stock'
+
+export async function load() {
+  return { count: await countStock() }
+}
+
+export default function Stock({ count }: Page<typeof load>) {
+  return (
+    <turbo-frame id="stock">
+      <h2>Stock</h2>
+      <p>{count}</p>
+    </turbo-frame>
+  )
+}
+```
+
+```ts
+// app/channels/dashboard.ts
+export default function dashboard() {
+  return 'dashboard'
+}
+```
+
+```tsx
+// app/actions/sales/create.tsx
+import { type Action, redirect } from '@tsugo/core'
+import { Turbo } from '@tsugo/turbo'
+import { z } from 'zod'
+
+import { createSale } from '@/models/sale'
+
+export const schema = z.object({ price: z.coerce.number().positive() })
+
+export default async function create({ input }: Action<typeof schema>) {
+  await createSale(input.price)
+
+  Turbo.broadcast(
+    'dashboard',
+
+    <turbo-stream action="replace" method="morph" target="sales">
+      <template><turbo-frame id="sales" src="/dashboard/sales" refresh="morph" /></template>
+    </turbo-stream>,
+  )
+
+  return redirect('/dashboard', 303)
+}
+```
+
+The message has no data. Each browser asks for `/dashboard/sales` with its own session, so two people can see different numbers in the same box.
+
+## Good to know
+
+- **`refresh="morph"`** keeps the old content of the box until the new one arrives, and also the text that a person writes in it. Without it, the box shows "Loading…" again.
+- **`loading="lazy"`** makes no request until the person sees the box.
+- For the other people, only the box of the sales makes a request. The person who added the sale goes back to the page, so all their boxes load again. To prevent this, return a `<turbo-stream>` with an empty form, as in [Forms](/docs/turbo/forms).
+- Many changes together become a few requests, and the box always shows the last one.
+- If all the people can see the same data, send the content in the `<template>`, without `src`. Then no browser makes a request.
+- The server makes the complete page of a box, with its layout, and the browser uses only the frame. Keep slow work out of the layout.
+- If a box needs its data from another program, for example a job in another language, see [a change from another program](/docs/turbo/servers#a-change-from-another-program).

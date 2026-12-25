@@ -6,6 +6,18 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.11
+
+- [More than one server](/docs/turbo/servers): live updates through Redis, ndb or your own system, and changes from another program.
+- [A live dashboard](/docs/turbo/dashboard): `refresh="morph"` keeps the content of a box until the new one arrives.
+- When the session ends, or an action goes to a page without the frame, a `<turbo-frame>` opens the complete page.
+
+## 0.10
+
+- [`@tsugo/turbo`](/docs/turbo): links and forms without a reload, `<turbo-frame>`, `<turbo-stream>`, and [live updates](/docs/turbo/live) with `<turbo-channel>` and `Turbo.broadcast`.
+- [An action can return JSX](/docs/turbo/forms), in a `.tsx` file.
+- [`_method`](/docs/turbo/forms#patch-and-delete-in-a-form): a form can use PATCH, PUT and DELETE, also without JavaScript.
+
 ## 0.9
 
 - [`@tsugo/push-notifications`](/docs/guides/push-notifications): a hook for the browser, and `push.send` for TypeScript and Go.

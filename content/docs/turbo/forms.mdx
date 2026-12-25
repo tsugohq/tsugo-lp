@@ -1,0 +1,217 @@
+---
+title: Forms
+description: A form that changes only parts of the page, with errors, edit in place and Go.
+order: 2
+icon: send
+---
+
+An action can return JSX. A `<turbo-stream>` says what to do with it: add it to a list, replace an element or remove one.
+
+## Messages
+
+The new message goes to the end of the list, and the form becomes empty. If the text is too short, the form shows the error and keeps the text. The link "Edit" opens a form in the place of the message.
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ post, patch }) => {
+  post('/messages', 'messages/create')
+  patch('/messages/:id', 'messages/update')
+})
+```
+
+```ts
+// app/models/message.ts
+type Message = { id: string; text: string }
+
+const messages: Message[] = []
+
+export const listMessages = async () => [...messages]
+
+export const findMessage = async (id: string) => messages.find(message => message.id === id)
+
+export async function createMessage(text: string) {
+  const message = { id: crypto.randomUUID(), text }
+
+  messages.push(message)
+
+  return message
+}
+
+export async function updateMessage(id: string, text: string) {
+  const message = await findMessage(id)
+
+  if (message) message.text = text
+}
+```
+
+```tsx
+// app/components/message.tsx
+type Props = { id: string; text: string }
+
+export function Message({ id, text }: Props) {
+  return (
+    <turbo-frame id={`message_${id}`} refresh="morph">
+      <p>{text}</p>
+      <a href={`/messages/${id}/edit`}>Edit</a>
+    </turbo-frame>
+  )
+}
+```
+
+```tsx
+// app/components/new_message.tsx
+export function NewMessage({ error }: { error?: string }) {
+  return (
+    <form id="new_message" method="post" action="/messages">
+      <input name="text" aria-label="Message" aria-invalid={Boolean(error)} />
+      {error && <p>{error}</p>}
+
+      <button>Send</button>
+    </form>
+  )
+}
+```
+
+```tsx
+// app/views/messages/index.tsx
+import type { Load, Page } from '@tsugo/core'
+
+import { Message } from '@/components/message'
+import { NewMessage } from '@/components/new_message'
+import { listMessages } from '@/models/message'
+
+export async function load({ errors }: Load) {
+  return { messages: await listMessages(), error: errors.text?.[0] }
+}
+
+export default function Messages({ messages, error }: Page<typeof load>) {
+  return (
+    <main>
+      <title>Messages</title>
+
+      <div id="messages">
+        {messages.map(message => <Message key={message.id} {...message} />)}
+      </div>
+
+      <NewMessage error={error} />
+    </main>
+  )
+}
+```
+
+```tsx
+// app/actions/messages/create.tsx
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+import { Message } from '@/components/message'
+import { NewMessage } from '@/components/new_message'
+import { createMessage } from '@/models/message'
+
+export const schema = z.object({ text: z.string().trim().min(3) })
+
+export default async function create({ input }: Action<typeof schema>) {
+  const message = await createMessage(input.text)
+
+  return (
+    <>
+      <turbo-stream action="append" target="messages">
+        <template><Message {...message} /></template>
+      </turbo-stream>
+
+      <turbo-stream action="replace" target="new_message">
+        <template><NewMessage /></template>
+      </turbo-stream>
+    </>
+  )
+}
+```
+
+The link "Edit" opens this page in the frame of the message, because the `id` is the same:
+
+```tsx
+// app/views/messages/[id]/edit.tsx
+import { type Load, notFound, type Page } from '@tsugo/core'
+
+import { findMessage } from '@/models/message'
+
+export async function load({ params, errors }: Load) {
+  const message = await findMessage(params.id!)
+
+  return message ? { message, error: errors.text?.[0] } : notFound()
+}
+
+export default function EditMessage({ message, error }: Page<typeof load>) {
+  return (
+    <turbo-frame id={`message_${message.id}`}>
+      <form method="post" action={`/messages/${message.id}`}>
+        <input type="hidden" name="_method" value="patch" />
+        <input name="text" aria-label="Message" defaultValue={message.text} />
+        {error && <p>{error}</p>}
+
+        <button>Save</button>
+      </form>
+    </turbo-frame>
+  )
+}
+```
+
+```ts
+// app/actions/messages/update.ts
+import { type Action, redirect } from '@tsugo/core'
+import { z } from 'zod'
+
+import { updateMessage } from '@/models/message'
+
+export const schema = z.object({ text: z.string().trim().min(3) })
+
+export default async function update({ params, input }: Action<typeof schema>) {
+  await updateMessage(params.id!, input.text)
+
+  return redirect('/messages', 303)
+}
+```
+
+- `create` needs the end `.tsx`, because it returns JSX. tsugo writes the content type.
+- `Message` and `NewMessage` are components of the server. The page and the action use the same ones.
+- `target` is the `id` of an element. The other actions are `prepend`, `before`, `after`, `update` and `remove`, as in the [handbook of Turbo](https://turbo.hotwired.dev/handbook/streams).
+- Without JavaScript, the same forms load the page again. After an error the message shows, but the text is lost.
+
+## PATCH and DELETE in a form
+
+HTML has only `get` and `post`. The hidden field `_method` gives the form another method: `patch`, `put` or `delete`. It works without this plugin, without JavaScript, and for an action in Go.
+
+## The same answer in Go
+
+A Go action returns the tags as text, with the content type of Turbo:
+
+```go
+// app/actions/notes/create.go
+package notes
+
+import (
+	"html"
+	"io"
+	"net/http"
+	"strings"
+
+	"go.tsugo.dev/sdk"
+)
+
+type Input struct {
+	Text string `json:"text" validate:"required"`
+}
+
+func Create(_ *tsugo.Ctx[tsugo.None], in Input) (*http.Response, error) {
+	tag := `<turbo-stream action="append" target="notes"><template><p>` + html.EscapeString(in.Text) + `</p></template></turbo-stream>`
+
+	return &http.Response{
+		Header: http.Header{"Content-Type": {"text/vnd.turbo-stream.html"}},
+		Body:   io.NopCloser(strings.NewReader(tag)),
+	}, nil
+}
+```
+
+Use `html.EscapeString` or `html/template` for each value that a person wrote. If not, that person can run a script on the page of another one.

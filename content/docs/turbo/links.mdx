@@ -1,0 +1,79 @@
+---
+title: Links and filters
+description: Change one part of the page, for example a list that follows a search field.
+order: 1
+icon: search
+---
+
+A `<turbo-frame>` is a part of the page with its own links and forms. When one of them opens an address, Turbo takes the frame with the same `id` from the answer, and changes only that part.
+
+## A list with a live filter
+
+The list changes while the person writes. The field keeps the focus, and the address has the filter, so the person can share it.
+
+```ts
+// app/models/order.ts
+const orders = ['Pen', 'Paper', 'Pencil', 'Ruler'].map((name, index) => ({ id: index + 1, name }))
+
+export async function findOrders(text: string) {
+  return orders.filter(({ name }) => name.toLowerCase().includes(text.toLowerCase()))
+}
+```
+
+```tsx
+// app/components/filter.tsx
+'use client'
+
+export default function Filter({ value }: { value: string }) {
+  return (
+    <form
+      action="/orders"
+      data-turbo-frame="orders"
+      data-turbo-action="replace"
+      onInput={event => event.currentTarget.requestSubmit()}
+    >
+      <input name="q" aria-label="Filter" defaultValue={value} />
+    </form>
+  )
+}
+```
+
+```tsx
+// app/views/orders.tsx
+import type { Load, Page } from '@tsugo/core'
+
+import Filter from '@/components/filter'
+import { findOrders } from '@/models/order'
+
+export async function load({ query }: Load) {
+  const text = query.get('q') ?? ''
+
+  return { text, orders: await findOrders(text) }
+}
+
+export default function Orders({ text, orders }: Page<typeof load>) {
+  return (
+    <main>
+      <title>Orders</title>
+
+      <Filter value={text} />
+
+      <turbo-frame id="orders">
+        <ul>
+          {orders.map(order => <li key={order.id}>{order.name}</li>)}
+        </ul>
+      </turbo-frame>
+    </main>
+  )
+}
+```
+
+- The form is outside the frame, so the field does not change. `data-turbo-frame` says which frame gets the answer.
+- `data-turbo-action="replace"` puts the filter in the address. With `advance`, each letter is one more "back".
+- There is no action and no JSON. The page `/orders?q=pen` is the answer.
+
+## Links in a frame
+
+- A link in a frame changes only the frame. For the complete page, write `data-turbo-frame="_top"` on the link.
+- If the session ended, or an action goes to a page without this frame, the complete page opens.
+- With a wrong `id`, the frame shows "Content missing", and the console has the reason.

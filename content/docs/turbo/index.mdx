@@ -1,0 +1,85 @@
+---
+title: Turbo
+description: Links and forms without a reload, and pages that change when the data changes.
+order: 4
+icon: zap
+---
+
+The plugin `@tsugo/turbo` brings [Turbo 8](https://turbo.hotwired.dev), the library that Rails uses. The server continues to make the HTML, and the browser changes only a part of the page. Its [handbook](https://turbo.hotwired.dev/handbook/introduction) is correct for tsugo too.
+
+## Start
+
+```sh
+pnpm add @tsugo/turbo
+```
+
+```ts
+// tsugo.config.ts
+import { defineConfig } from '@tsugo/core'
+import { turbo } from '@tsugo/turbo'
+
+export default defineConfig({
+  name: 'Shop',
+  url: 'https://shop.example.com',
+  output: 'server',
+  plugins: [turbo()],
+})
+```
+
+```tsx
+// app/views/_layout.tsx
+import type { ReactNode } from 'react'
+
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+        <meta name="turbo-refresh-method" content="morph" />
+        <meta name="turbo-refresh-scroll" content="preserve" />
+      </head>
+
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+
+Now each link and each form changes the page without a reload. The two `turbo-refresh` tags are for a form that goes back to its own page: only the different parts change, and the scroll stays.
+
+A page gets one script of 29 kB (gzip). Without the plugin, a page without islands sends no JavaScript.
+
+## Which piece do I need?
+
+| You want | Use |
+|---|---|
+| Links and forms without a reload | Only the plugin |
+| A list that changes while the person writes | [`<turbo-frame>`](/docs/turbo/links) |
+| A form that changes only some parts of the page | [An action that returns `<turbo-stream>`](/docs/turbo/forms) |
+| All the open pages change when one person saves | [`<turbo-channel>` and `Turbo.broadcast`](/docs/turbo/live) |
+| A dashboard with boxes that load alone | [`<turbo-frame src>`](/docs/turbo/dashboard) |
+| The same with two or more servers | [`config/turbo.ts`](/docs/turbo/servers) |
+
+Links also work on a static site. The other pieces need `output: 'server'`.
+
+Each page of this guide has all the files of its example, and uses the config and the layout above. The examples keep their data in the memory, in `app/models`. In your app, use your database there.
+
+## With the rest of tsugo
+
+| Part | What occurs |
+|---|---|
+| [Islands](/docs/guides/islands) | They start on a new page, in a frame and in a stream, and stop when they go. A refresh gives an island its new props, and its state stays |
+| Forms | A form with errors keeps its text, and a second click does not send it again |
+| Redirect to another site | It is a normal load, for example a checkout or a sign-in. The action runs one time |
+| [`flash`](/docs/server/sessions#a-message-for-the-next-page) | The message waits for the page that the person sees |
+| [`csp`](/docs/server/security) | It stays on, with no change |
+| Screen readers | They say the title of the new page |
+| A new deploy | The next link does a normal load |
+
+## Good to know
+
+- `data-turbo="false"` on a link, a form or a part of the page gives the normal behavior of the browser.
+- An island that must stay from page to page, for example a player, goes in an element with an `id` and `data-turbo-permanent`.
+- After "back", an island starts again from its props.
+- In an island, use `window.Turbo`. An import of `@hotwired/turbo` starts a second copy.

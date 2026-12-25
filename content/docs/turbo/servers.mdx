@@ -1,0 +1,101 @@
+---
+title: More than one server
+description: Live updates with two or more containers, through Redis, ndb or your own system.
+order: 5
+icon: layers
+---
+
+With one server, you need nothing: the messages stay in its memory. With two or more, for example three containers of the same app, each one knows only the people who are connected to it. The file `config/turbo.ts` gives them a messenger. The rest of the app stays the same, also the Go actions.
+
+Your app makes the client, and tsugo only uses it. So you choose the library and its version.
+
+## Redis
+
+The client comes with Bun and reads `REDIS_URL`:
+
+```ts
+// config/turbo.ts
+import Turbo from '@tsugo/turbo'
+import { RedisClient } from 'bun'
+
+export default Turbo.redis(new RedisClient(), { name: 'shop' })
+```
+
+## ndb
+
+[ndb](https://ndb.clowk.in) has its own client, which reads `NDB_URL`:
+
+```sh
+pnpm add @thadeu/ndb
+```
+
+```ts
+// config/turbo.ts
+import * as Ndb from '@thadeu/ndb'
+import Turbo from '@tsugo/turbo'
+
+export default Turbo.ndb(Ndb.connect(), { name: 'shop' })
+```
+
+If you like the function alone, it is also in `@tsugo/turbo/ndb` and `@tsugo/turbo/redis`.
+
+## What each container needs
+
+- **The same `SESSION_SECRET`.** tsugo encrypts the messages with it.
+- **The same address of Redis or ndb.**
+- **Nothing in the proxy.** A person can change from one container to another at any time.
+
+`name` must be different for each app, and for staging. Two apps with the same name on one Redis or ndb get the messages of the other.
+
+## Your own system
+
+A messenger is two functions. This one uses Postgres, with `DATABASE_URL`:
+
+```ts
+// config/turbo.ts
+import type { Messenger } from '@tsugo/turbo'
+import { sql } from 'bun'
+
+export default {
+  publish: text => sql.notify('shop_live', text),
+  subscribe: (receive, connected) => sql.listen('shop_live', receive, connected),
+} satisfies Messenger
+```
+
+- `publish` sends a text to all the containers.
+- `subscribe` calls `receive` with each text, and `connected` each time that its connection works. The open pages then update, because a message can be lost before that.
+- If `subscribe` throws an error, tsugo calls it again after a second.
+
+<Callout type="warning" title="Two limits of Postgres">
+  It refuses a text of 8,000 bytes or more, so send a `refresh`, or HTML of less than about 5 kB. And `LISTEN` needs a direct connection, not one through PgBouncer in transaction mode.
+</Callout>
+
+## A change from another program
+
+A job, a script or a trigger can update the open pages too. It sends only the name of a channel, and each page that listens to it loads again. No data goes with it.
+
+| Messenger | What to send |
+|---|---|
+| Redis | `PUBLISH turbo:shop messages` |
+| ndb | Append `{ "text": "messages" }` to the stream `turbo_shop` |
+| Postgres, as above | `SELECT pg_notify('shop_live', 'messages')` |
+
+With a trigger, Postgres sends it after each transaction that changes the table:
+
+```sql
+CREATE FUNCTION messages_changed() RETURNS trigger AS $$
+BEGIN
+  PERFORM pg_notify('shop_live', 'messages');
+  RETURN NULL;
+END $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER messages_changed AFTER INSERT OR UPDATE OR DELETE ON messages
+FOR EACH STATEMENT EXECUTE FUNCTION messages_changed();
+```
+
+## Good to know
+
+- If the messenger stops, the app continues. A change then goes only to the people on the same container. When it is back, the open pages update.
+- Each container sends its own changes first to its own people. So two changes at the same moment, on two containers, can have a different order.
+- The file runs when the server starts, and not in `tsugo build`. The build needs no database.
+- For development without a database, export nothing: `export default process.env.REDIS_URL ? Turbo.redis(…) : undefined`.

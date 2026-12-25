@@ -46,6 +46,10 @@ The server sends pages, JSON and text files compressed. The build makes the comp
 
 Pages and files also have an ETag. A browser that has the same content receives a short answer, with no body.
 
+## More than one container
+
+Use the same `SESSION_SECRET` in all of them. A session is in its cookie, so a person can go to any container. For the live updates of Turbo, add [one file](/docs/turbo/servers).
+
 ## Behind a proxy
 
 The build puts `url` in the executable, so it must be the real public address. The [subdomains](/docs/server/routes#subdomains) start from it, and the proxy must send the original `Host`. With `https`, the cookie of the session works only over HTTPS.
