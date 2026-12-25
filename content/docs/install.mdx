@@ -76,7 +76,7 @@ Without an option, the app is a static site. Put the options after the name: `ne
 
 | Option | What it adds |
 |---|---|
-| `--server` | A [server](/docs/server), with one action, a session and a `Dockerfile` |
+| `--server` | A [server](/docs/server), with one action, a session, [Turbo](/docs/turbo) and a `Dockerfile` |
 | `--go` | A server with one action in [Go](/docs/server/go) |
 | `--tailwind` | [Tailwind CSS](/docs/guides/styles) |
 | `--docs` | [Documentation pages](/docs/guides/documentation), in `content/docs` |
@@ -89,10 +89,13 @@ Without an option, the app is a static site. Put the options after the name: `ne
 ```text
 my-app/
   app/
+    deps/             connections, such as a database
     views/
       _layout.tsx     the HTML around each page
       index.tsx       the page /
     site.css
+  config/
+    initializers/     code that runs when the server starts
   public/
     icon.svg          files that keep their name
   tsugo.config.ts     the name, the address and the plugins
@@ -100,7 +103,19 @@ my-app/
   tsconfig.json
 ```
 
-With `--server` or `--go`, there are also `app/actions/`, with the first action, and `config/routes.ts`, with its [method and address](/docs/server/routes).
+With `--server` or `--go`, there are also:
+
+| File or folder | Use |
+|---|---|
+| `app/actions/` | The first [action](/docs/server/actions) |
+| `app/hooks/` | Code that runs [before or after](/docs/server/hooks) the actions and the pages |
+| `app/channels/` | The [channels](/docs/turbo/live) of the live pages |
+| `config/routes.ts` | The [method and address](/docs/server/routes) of the actions |
+| `config/turbo.ts` | Live pages with [more than one server](/docs/turbo/servers). It uses Redis when `REDIS_URL` has a value |
+
+An empty folder has a file `.keep`, so that git keeps it. You can delete the folders that you do not use.
+
+`--server` also has `config/initializers/zod.ts`, which sets the language of the error messages.
 
 The imports of the app start with `@/`, which is the folder `app/`.
 
