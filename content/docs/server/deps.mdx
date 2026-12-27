@@ -21,6 +21,48 @@ export default dep({
 - They stop after the last request, when the server closes.
 - `Tsugo.Deps['db']` is the type, for the functions of `app/models`.
 
+## Use a dep
+
+A dep has no import. The function that tsugo calls receives it, and takes it by its name:
+
+```ts
+// app/actions/orders/create.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+import { createOrder } from '@/models/order'
+
+export const schema = z.object({ product: z.string() })
+
+export default async function create({ db, input }: Action<typeof schema>) {
+  return createOrder(db, input.product)
+}
+```
+
+Your own functions get it as an argument:
+
+```ts
+// app/models/order.ts
+import { orders } from '@/models/schema'
+
+export async function createOrder(db: Tsugo.Deps['db'], product: string) {
+  const [order] = await db.insert(orders).values({ product }).returning()
+
+  return order
+}
+```
+
+`Tsugo.Deps` needs no import too. An import of `app/deps/db.ts` gives only the description of the dep, and not the connection.
+
+| File | Where the deps are |
+|---|---|
+| An action, a hook, `load` | The first argument: `({ db })` |
+| [An initializer](/docs/server/initializers) and a [worker](/docs/server/workers) | The first argument |
+| `app/models`, `app/lib` | An argument that the caller gives |
+| A component | It has none. `load` gives the data as props |
+
+This way, each function shows what it uses, and a test can give another value.
+
 To start something that no action calls, such as a timer, use an [initializer](/docs/server/initializers).
 
 tsugo has no database library of its own. The example uses Drizzle, and any library that works in Bun is correct.

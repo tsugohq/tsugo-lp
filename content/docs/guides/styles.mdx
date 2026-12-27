@@ -62,6 +62,25 @@ export default defineConfig({ name: 'Acme', url: 'https://acme.com', plugins: [p
   Only one plugin can read a CSS file. To use Tailwind and other PostCSS plugins together, put `@tailwindcss/postcss` in the list of `postcss()`.
 </Callout>
 
+## Fonts
+
+Add the package of the font, and use its file in the CSS:
+
+```sh
+pnpm add @fontsource-variable/inter
+```
+
+```css
+@font-face {
+  font-family: 'Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+```
+
+The build copies the font to a file with a hash in its name, and the browser keeps it for a year. The page does not wait for the font, and the browser gets only the fonts that the page uses. A file of your own works too: `url('./fonts/brand.woff2')`.
+
 ## Files without changes
 
 Put images, fonts and other files in `public/`. Each one keeps its name: `public/photos/team.jpg` is `/photos/team.jpg`.

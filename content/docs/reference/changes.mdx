@@ -6,6 +6,16 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.13
+
+- [`cookies`](/docs/server/cookies): read, write and delete, also signed, encrypted and permanent. In Go, `c.Cookies`.
+- [`app/views/_500.tsx`](/docs/guides/pages#the-page-for-an-error): your own page for an error.
+- [`headers`](/docs/server/security#other-headers) in the config, by address.
+- [Fonts](/docs/guides/styles#fonts) are always files of their own, so the CSS is smaller.
+- More than 256 slow Go actions at the same time do not stop the others.
+
+`cookies` is now a name of the context. If a dep or a hook gives this name, change it.
+
 ## 0.12
 
 - [Workers](/docs/server/workers): `@tsugo/anway` runs jobs in the background, topics and cron, in `app/workers`. An app can also use [BullMQ](/docs/server/bullmq).

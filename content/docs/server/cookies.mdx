@@ -1,0 +1,136 @@
+---
+title: Cookies
+description: Read and write the cookies of the browser, as text, signed or encrypted.
+order: 5.2
+icon: tag
+---
+
+Actions, hooks and `load` have `cookies`:
+
+```ts
+// app/actions/theme.ts
+import { type Action, redirect } from '@tsugo/core'
+import { z } from 'zod'
+
+export const schema = z.object({ theme: z.enum(['light', 'dark']) })
+
+export default function theme({ input, cookies }: Action<typeof schema>) {
+  cookies.permanent.set('theme', input.theme)
+
+  return redirect('/', 303)
+}
+```
+
+```tsx
+// app/views/index.tsx
+import type { Load, Page } from '@tsugo/core'
+
+export const load = ({ cookies }: Load) => ({ theme: cookies.get('theme') ?? 'light' })
+
+export default function Home({ theme }: Page<typeof load>) {
+  return <main className={theme}>Welcome</main>
+}
+```
+
+| Call | Use |
+|---|---|
+| `cookies.get('theme')` | Read a text, or `undefined` |
+| `cookies.set('theme', 'dark')` | Write a text |
+| `cookies.delete('theme')` | Remove it. Use the same `path` and `domain` that `set` had |
+
+After `set`, `get` gives the new value in the same request.
+
+## Values that nobody can change
+
+A person can change the cookies of their own browser. For a value that the app trusts, use one of these. They keep any value that JSON can keep, and not only a text:
+
+```ts
+cookies.signed.set('device', device.id)
+cookies.encrypted.set('cart', { items: [1, 2] })
+
+const cart = cookies.encrypted.get<Cart>('cart')
+```
+
+| Name | The person can read it | The person can change it |
+|---|---|---|
+| `cookies` | Yes | Yes |
+| `cookies.signed` | Yes | No |
+| `cookies.encrypted` | No | No |
+
+`get` gives `undefined` if somebody changed the value, if it is too old, or if the server has another `SESSION_SECRET`.
+
+## How long it stays
+
+Without an option, a cookie goes away when the browser closes. `permanent` keeps it for 400 days, the longest time that a browser accepts:
+
+```ts
+cookies.permanent.set('theme', 'dark')
+cookies.permanent.signed.set('device', device.id)
+cookies.permanent.encrypted.set('cart', cart)
+```
+
+For another time, write `maxAge`, in seconds:
+
+```ts
+cookies.encrypted.set('cart', cart, { maxAge: 60 * 60 })
+```
+
+## Options
+
+| Name | Default | Use |
+|---|---|---|
+| `maxAge` | | The time in seconds |
+| `expires` | | A `Date`, in place of `maxAge` |
+| `path` | `/` | The part of the site that gets the cookie |
+| `domain` | Only this host | `'all'` is for the site and its subdomains |
+| `httpOnly` | `true` | With `false`, the JavaScript of the page can read it |
+| `secure` | `true` with an `https` address | Only over HTTPS |
+| `sameSite` | `'lax'` | `'strict'`, or `'none'` for a page inside another site |
+
+## In Go
+
+`c.Cookies` has the same names. The type in the call says what the cookie has:
+
+```go
+// app/actions/cart/add.go
+package cart
+
+import (
+	"time"
+
+	"go.tsugo.dev/sdk"
+)
+
+type Basket struct {
+	Items []int `json:"items"`
+}
+
+type AddInput struct {
+	Item int `json:"item"`
+}
+
+func Add(c *tsugo.Ctx[tsugo.None], in AddInput) (Basket, error) {
+	basket, _ := c.Cookies.Encrypted.Get[Basket]("cart")
+	basket.Items = append(basket.Items, in.Item)
+
+	c.Cookies.Encrypted.Set("cart", basket, tsugo.CookieOptions{MaxAge: time.Hour})
+
+	return basket, nil
+}
+```
+
+| TypeScript | Go |
+|---|---|
+| `cookies.get('theme')` | `theme, ok := c.Cookies.Get("theme")` |
+| `cookies.set('theme', 'dark')` | `c.Cookies.Set("theme", "dark")` |
+| `cookies.signed.get<number>('device')` | `device, ok := c.Cookies.Signed.Get[int]("device")` |
+| `cookies.permanent.signed.set('device', 7)` | `c.Cookies.Permanent.Signed.Set("device", 7)` |
+| `{ httpOnly: false }` | `tsugo.CookieOptions{HTTPOnly: new(false)}` |
+
+The two languages read the same cookies. The secret stays in TypeScript, so Go asks for the content of a signed or encrypted cookie.
+
+## What to know
+
+- To know who the person is, use the [session](/docs/server/sessions). `cookies` does not show the cookie of the session, and cannot write it.
+- A cookie has space for 4 KB, and a longer one is an error. Keep only an ID, and the rest in the database.
+- A static site has no server, so it has no `cookies`.

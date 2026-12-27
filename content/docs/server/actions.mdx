@@ -50,6 +50,7 @@ The function receives one object, and takes from it the names that it needs:
 | `params` | The parameters of the address: `/orders/:id` gives `params.id` |
 | `query` | The part after `?`, as `URLSearchParams` |
 | `session` | [The session](/docs/server/sessions) of the person |
+| `cookies` | [The cookies](/docs/server/cookies) of the browser |
 | `request` | The complete request |
 
 It has also `settings`, [`http`](/docs/server/http), [`url` and `fullUrl`](/docs/server/http#the-addresses-of-a-request), the [deps](/docs/server/deps), and what the [hooks](/docs/server/hooks) give.

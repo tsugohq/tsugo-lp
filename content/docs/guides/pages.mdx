@@ -74,3 +74,42 @@ export function paths() {
 ## The 404 page
 
 Create `app/views/_404.tsx`. Without it, tsugo shows a simple page.
+
+## The page for an error
+
+When something breaks on a server, the person sees `app/views/_500.tsx`:
+
+```tsx
+export default function Failed() {
+  return (
+    <main>
+      <h1>Something went wrong</h1>
+
+      <p>We know about it. Try again in a moment.</p>
+    </main>
+  )
+}
+```
+
+- It uses the first `_layout.tsx`, and no hook runs.
+- It does not receive the error, so it cannot show a secret. The error is in the log.
+- A request for JSON gets JSON, and not this page.
+- If the page or its layout breaks too, tsugo shows its own simple page. Keep the `load` of the first layout safe: a layout that reads the database cannot show an error of the database.
+- `tsugo dev` shows the error with its code. To see your page, open `/_tsugo/500`.
+
+A static site has no page for an error, because the build stops when something breaks.
+
+## When to import React
+
+JSX needs no import. Import only the names that you use:
+
+```tsx
+import { type ReactNode, useState } from 'react'
+```
+
+| You write | Import |
+|---|---|
+| `<main>…</main>` or `<>…</>` | Nothing |
+| `useState`, `useEffect` and other hooks | `import { useState } from 'react'` |
+| A type, such as `ReactNode` | `import type { ReactNode } from 'react'` |
+| `<Fragment key={id}>` | `import { Fragment } from 'react'` |

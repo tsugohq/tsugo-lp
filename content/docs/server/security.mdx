@@ -1,6 +1,6 @@
 ---
-title: Content policy
-description: The browser runs and loads only what your app permits, with csp in the config.
+title: Content policy and headers
+description: The browser runs and loads only what your app permits, and each answer has your headers.
 order: 5.5
 icon: shield
 ---
@@ -77,6 +77,42 @@ A server reads the variables when it starts, so one Docker image can have differ
 - **A `<style>` tag**, which some component libraries make. Use a CSS file, or write `styles: "'unsafe-inline'"`. The `style` of a React element works.
 
 `tsugo dev` also sends the policy. The console of the browser names each thing that it refused.
+
+## Other headers
+
+`headers` in the config adds headers by address:
+
+```ts
+import { defineConfig } from '@tsugo/core'
+
+export default defineConfig({
+  name: 'Acme',
+  url: 'https://acme.com',
+  csp: true,
+
+  headers: {
+    '*': { 'strict-transport-security': 'max-age=63072000' },
+    '/admin/*': { 'x-robots-tag': 'noindex' },
+    '/photos/*': { 'cache-control': 'public, max-age=86400' },
+  },
+})
+```
+
+| Address | Answers |
+|---|---|
+| `*` | All: pages, actions, files, and also 404 and 500 |
+| `/admin/*` | `/admin` and all that is below it |
+| `/about` | Only this address |
+
+- An address can match more than one line. All of them apply, and for the same header the more exact line wins.
+- A header that an action or a hook writes wins over the config.
+- An error never gets the `cache-control` of the config.
+- On a [subdomain](/docs/server/routes#subdomains), use the address of the folder: `/` of `admin.acme.com` is `/admin`.
+- `strict-transport-security` tells the browser to use only HTTPS, for all the time that you write. Add it when HTTPS works.
+
+A server always sends `x-content-type-options: nosniff`, `referrer-policy: strict-origin-when-cross-origin` and `x-frame-options: SAMEORIGIN`. A line in `headers` can change them. A static site sends the first two.
+
+For a static site, the build writes the file `_headers`, which Cloudflare reads. If you have your own `public/_headers`, write the lines there, and do not use `headers`.
 
 ## What to know
 

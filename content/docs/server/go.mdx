@@ -86,6 +86,10 @@ return tsugo.None{}, tsugo.Redirect("/orders")
 
 `c.Flash` has `Notice`, `Warning` and `Error`. The page reads them in [`load`](/docs/server/sessions#a-message-for-the-next-page).
 
+## Cookies
+
+`c.Cookies` reads and writes [the cookies](/docs/server/cookies#in-go) of the browser, also signed and encrypted.
+
 ## HTTP requests
 
 `c.HTTP` is the same [`http`](/docs/server/http) as in TypeScript, with `Get`, `Post`, `Put`, `Patch`, `Delete` (or `Destroy`) and `Head`. The type in the call says how to read the answer:
