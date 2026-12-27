@@ -74,7 +74,7 @@ func Report(c *tsugo.Ctx[ReportContext], in ReportInput) (ReportOutput, error) {
 
 Without that hook, the build stops and says that `user` is missing. The struct can also ask for `params`, `settings`, `url` and `fullUrl`, and `c.Values` has only the fields that it declares.
 
-`c` is also a `context.Context`. It ends when the browser goes away, so give it to the database.
+`c` is also a `context.Context`. It ends when the browser goes away, so give it to [the database](/docs/server/databases#in-go).
 
 ## A message for the next page
 

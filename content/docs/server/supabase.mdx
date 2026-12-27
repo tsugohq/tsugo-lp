@@ -1,0 +1,310 @@
+---
+title: Supabase
+description: Its PostgreSQL database, its sign-in, or both.
+order: 6.4
+icon: cloud
+---
+
+You can use [Supabase](https://supabase.com/docs) in two ways:
+
+| | Only the database | With its sign-in |
+|---|---|---|
+| Library | [Drizzle](/docs/server/drizzle) or [Prisma](/docs/server/prisma) | `@supabase/supabase-js` and `@supabase/ssr` |
+| Who protects the rows | Your code | Policies in the database |
+| Where `db` or `supabase` comes from | A dep, one for the app | A hook, one for each request |
+
+## Only the database
+
+It is a PostgreSQL database, so the page of [Drizzle](/docs/server/drizzle) needs only the address. Copy it from **Connect** in the dashboard of the project:
+
+| Address | Port | Use |
+|---|---|---|
+| Direct connection | 5432 | A server with IPv6 |
+| Session pooler | 5432 | A server with only IPv4 |
+| Transaction pooler | 6543 | Many short connections. It needs [`prepare: false`](/docs/server/drizzle#if-the-database-has-a-pooler) |
+
+A tsugo server keeps its connections open, so use one of the first two.
+
+The user of this address can read all the rows, also the ones that a policy protects. Each query must ask for the rows of its user.
+
+## With its sign-in
+
+The browser keeps the session in cookies. Each request makes its own client, because the client has the session of one person. A dep is one for the whole app, so here it is wrong.
+
+This part needs tsugo 0.13.
+
+```sh
+pnpm add @supabase/supabase-js @supabase/ssr
+```
+
+```sh
+# .env
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=sb_publishable_...
+```
+
+Use the publishable key. The secret key ignores the policies.
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+
+export default defineConfig({
+  name: 'Notes',
+  url: process.env.APP_URL ?? 'http://localhost:3000',
+  output: 'server',
+  settings: { supabaseUrl: env('SUPABASE_URL'), supabaseKey: env('SUPABASE_KEY') },
+})
+```
+
+### The client
+
+```ts
+// app/lib/supabase.ts
+import { createServerClient, parseCookieHeader } from '@supabase/ssr'
+import type { Context } from '@tsugo/core'
+
+/** One client for each request, because it has the session of one person. */
+export function supabaseFor({ request, cookies, settings }: Context) {
+  return createServerClient(settings.supabaseUrl, settings.supabaseKey, {
+    cookies: {
+      getAll: () => parseCookieHeader(request.headers.get('cookie') ?? ''),
+
+      setAll(changes) {
+        for (const { name, value, options } of changes) cookies.set(name, value, { maxAge: options.maxAge })
+      },
+    },
+  })
+}
+```
+
+[`cookies.set`](/docs/server/cookies) makes cookies that JavaScript in the browser cannot read. This is safer, but a Supabase client in the browser does not see the session.
+
+```ts
+// app/hooks/index.ts
+import type { Context } from '@tsugo/core'
+
+import { supabaseFor } from '@/lib/supabase'
+
+const withSupabase = (ctx: Context) => ({ supabase: supabaseFor(ctx) })
+
+export const before = [withSupabase]
+```
+
+```ts
+// app/hooks/notes.ts
+import { type InArea, redirect } from '@tsugo/core'
+
+async function signedIn({ supabase }: InArea<'/'>) {
+  const { data } = await supabase.auth.getClaims()
+
+  if (!data) return redirect('/sign-in', 303)
+
+  return { user: { id: data.claims.sub, email: data.claims.email } }
+}
+
+export const before = [signedIn]
+```
+
+The first hook gives `supabase` to all the pages and actions. The second one protects `/notes`.
+
+`getClaims` checks the signature of the session. Do not use `getSession` for this: it gives what the cookie says, and a person can write a false cookie.
+
+### Sign up, sign in and sign out
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ get, post }) => {
+  post('/sign-up', 'sign-up')
+  post('/sign-in', 'sign-in')
+  post('/sign-out', 'sign-out')
+  get('/auth/callback', 'auth/callback')
+  post('/notes', 'notes/create')
+})
+```
+
+```ts
+// app/actions/sign-up.ts
+import { type Action, invalid, redirect } from '@tsugo/core'
+import { z } from 'zod'
+
+export const schema = z.object({ email: z.email(), password: z.string().min(8) })
+
+export default async function signUp({ supabase, input, url, flash }: Action<typeof schema, '/'>) {
+  const { data, error } = await supabase.auth.signUp({
+    ...input,
+    options: { emailRedirectTo: new URL('/auth/callback', url).href },
+  })
+
+  if (error) return invalid({ email: [error.message] })
+
+  if (data.session) return redirect('/notes', 303)
+
+  flash.notice('Open the link in your email')
+
+  return redirect('/sign-in', 303)
+}
+```
+
+```ts
+// app/actions/sign-in.ts
+import { type Action, invalid, redirect } from '@tsugo/core'
+import { z } from 'zod'
+
+export const schema = z.object({ email: z.email(), password: z.string().min(1) })
+
+export default async function signIn({ supabase, input }: Action<typeof schema, '/'>) {
+  const { error } = await supabase.auth.signInWithPassword(input)
+
+  return error ? invalid({ email: [error.message] }) : redirect('/notes', 303)
+}
+```
+
+```ts
+// app/actions/sign-out.ts
+import { type Action, redirect } from '@tsugo/core'
+
+export default async function signOut({ supabase }: Action<undefined, '/'>) {
+  await supabase.auth.signOut()
+
+  return redirect('/', 303)
+}
+```
+
+```tsx
+// app/views/sign-in.tsx
+import type { Load, Page } from '@tsugo/core'
+
+export const load = ({ errors, flash }: Load) => ({ error: errors.email?.[0], notice: flash.notice })
+
+export default function SignIn({ error, notice }: Page<typeof load>) {
+  return (
+    <main>
+      <h1>Sign in</h1>
+
+      {notice && <p role="status">{notice}</p>}
+
+      <form method="post" action="/sign-in">
+        <input name="email" type="email" aria-label="Email" required />
+        <input name="password" type="password" aria-label="Password" required />
+
+        {error && <p role="alert">{error}</p>}
+
+        <button>Sign in</button>
+        <button formAction="/sign-up">Make an account</button>
+      </form>
+    </main>
+  )
+}
+```
+
+If the project asks for a confirmation of the email, the link in it goes to `/auth/callback`:
+
+```ts
+// app/actions/auth/callback.ts
+import { type Action, redirect } from '@tsugo/core'
+import { z } from 'zod'
+
+export const schema = z.object({ code: z.string().optional() })
+
+export default async function callback({ supabase, input }: Action<typeof schema, '/'>) {
+  if (input.code) await supabase.auth.exchangeCodeForSession(input.code)
+
+  // Without a session, the hook of /notes sends the person to /sign-in.
+  return redirect('/notes', 303)
+}
+```
+
+- Add `http://localhost:3000/auth/callback` and the public address to the **Redirect URLs** of the project. If not, Supabase uses the Site URL.
+- The person must open the link in the same browser that made the account.
+
+### The data
+
+Run this SQL in the project. The policy says which rows a person can use, and `grant` says what the API can do with the table:
+
+```sql
+create table notes (
+  id bigint generated always as identity primary key,
+  text text not null,
+  user_id uuid not null default auth.uid() references auth.users
+);
+
+alter table notes enable row level security;
+
+create policy "Each person has their own notes" on notes
+  for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
+
+grant select, insert on table notes to authenticated;
+```
+
+`user_id` gets its value from the session, so no action sends it.
+
+```ts
+// app/models/note.ts
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+export async function listNotes(db: SupabaseClient) {
+  const { data, error } = await db.from('notes').select('id, text').order('id', { ascending: false }).limit(50)
+
+  if (error) throw error
+
+  return data
+}
+
+export async function createNote(db: SupabaseClient, text: string) {
+  const { error } = await db.from('notes').insert({ text })
+
+  if (error) throw error
+}
+```
+
+```ts
+// app/actions/notes/create.ts
+import { type Action, redirect } from '@tsugo/core'
+import { z } from 'zod'
+
+import { createNote } from '@/models/note'
+
+export const schema = z.object({ text: z.string().min(1).max(500) })
+
+export default async function create({ supabase, input }: Action<typeof schema, '/notes'>) {
+  await createNote(supabase, input.text)
+
+  return redirect('/notes', 303)
+}
+```
+
+```tsx
+// app/views/notes.tsx
+import type { Load, Page } from '@tsugo/core'
+
+import { listNotes } from '@/models/note'
+
+export const load = async ({ supabase, user }: Load<'/notes'>) => ({ email: user.email, notes: await listNotes(supabase) })
+
+export default function Notes({ email, notes }: Page<typeof load>) {
+  return (
+    <main>
+      <h1>Notes of {email}</h1>
+
+      <form method="post" action="/notes">
+        <input name="text" aria-label="Note" required />
+
+        <button>Save</button>
+      </form>
+
+      <ul>
+        {notes.map(note => (
+          <li key={note.id}>{note.text}</li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+```
+
+`Action<typeof schema, '/notes'>` and `Load<'/notes'>` have what the [hooks](/docs/server/hooks) of that address give.

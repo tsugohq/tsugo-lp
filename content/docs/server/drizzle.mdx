@@ -1,0 +1,177 @@
+---
+title: Drizzle
+description: PostgreSQL or MySQL, with queries that look like SQL.
+order: 6.2
+icon: table
+---
+
+[Drizzle](https://orm.drizzle.team) writes the types from your tables, in TypeScript. This page adds it to the app of [Databases](/docs/server/databases), and has the files that are different.
+
+## PostgreSQL
+
+Bun has the PostgreSQL driver, so there is no other package:
+
+```sh
+pnpm add drizzle-orm
+pnpm add -D drizzle-kit
+```
+
+```ts
+// app/models/schema.ts
+import { integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+
+export const notes = pgTable('notes', {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  text: text().notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+})
+```
+
+```ts
+// app/deps/db.ts
+import { dep } from '@tsugo/core'
+import { drizzle } from 'drizzle-orm/bun-sql'
+import { migrate } from 'drizzle-orm/bun-sql/migrator'
+
+export default dep({
+  async start({ settings }) {
+    const db = drizzle({ connection: settings.databaseUrl, casing: 'snake_case' })
+
+    await db.$client.begin(async lock => {
+      await lock`select pg_advisory_xact_lock(1)`
+      await migrate(db, { migrationsFolder: 'db/migrations' })
+    })
+
+    return db
+  },
+
+  stop: db => db.$client.close(),
+})
+```
+
+```ts
+// app/models/note.ts
+import { desc } from 'drizzle-orm'
+
+import { notes } from '@/models/schema'
+
+type Db = Tsugo.Deps['db']
+
+export const listNotes = (db: Db) => db.select().from(notes).orderBy(desc(notes.id)).limit(50)
+
+export async function createNote(db: Db, text: string) {
+  await db.insert(notes).values({ text })
+}
+```
+
+```ts
+// drizzle.config.ts
+import { defineConfig } from 'drizzle-kit'
+
+export default defineConfig({
+  dialect: 'postgresql',
+  schema: './app/models/schema.ts',
+  out: './db/migrations',
+  casing: 'snake_case',
+})
+```
+
+## MySQL
+
+```sh
+pnpm add drizzle-orm mysql2
+pnpm add -D drizzle-kit
+```
+
+```ts
+// app/models/schema.ts
+import { int, mysqlTable, timestamp, varchar } from 'drizzle-orm/mysql-core'
+
+export const notes = mysqlTable('notes', {
+  id: int().primaryKey().autoincrement(),
+  text: varchar({ length: 500 }).notNull(),
+  createdAt: timestamp().notNull().defaultNow(),
+})
+```
+
+```ts
+// app/deps/db.ts
+import { dep } from '@tsugo/core'
+import { drizzle } from 'drizzle-orm/mysql2'
+import { migrate } from 'drizzle-orm/mysql2/migrator'
+import { createPool } from 'mysql2/promise'
+
+export default dep({
+  async start({ settings }) {
+    const pool = createPool(settings.databaseUrl)
+    const db = drizzle({ client: pool, casing: 'snake_case' })
+
+    const lock = await pool.getConnection()
+
+    await lock.query("select get_lock('migrations', 60)")
+    await migrate(db, { migrationsFolder: 'db/migrations' })
+    await lock.query("select release_lock('migrations')")
+
+    lock.release()
+
+    return db
+  },
+
+  stop: db => db.$client.end(),
+})
+```
+
+```ts
+// drizzle.config.ts
+import { defineConfig } from 'drizzle-kit'
+
+export default defineConfig({
+  dialect: 'mysql',
+  schema: './app/models/schema.ts',
+  out: './db/migrations',
+  casing: 'snake_case',
+})
+```
+
+`app/models/note.ts` is the same as with PostgreSQL. But MySQL has no `returning()`: to know the new id, use `$returningId()`.
+
+## The migrations
+
+After a change of the schema, make the SQL file and read it before the commit:
+
+```sh
+pnpm drizzle-kit generate --name notes
+```
+
+The command does not use the database. The dep runs the new files when the server starts, also in `tsugo dev`. If one fails, the server does not start, and the old container continues.
+
+The lock in the dep is for more than one container. Without it, two containers that start at the same time run the same migration, and one of them fails.
+
+## Deploy
+
+The migrations are files, so the image needs their folder. Add one line to the end of the `Dockerfile` of a new app:
+
+```dockerfile
+COPY --from=build /app/out ./
+COPY --from=build /app/db ./db
+```
+
+During a deploy, the old container works some seconds with the new tables. So first add a column, and remove the old one in a later deploy.
+
+## If pnpm stops the installation
+
+`drizzle-kit` uses esbuild, which has an install script. pnpm asks for your decision:
+
+```yaml
+# pnpm-workspace.yaml
+allowBuilds:
+  esbuild: true
+```
+
+## If the database has a pooler
+
+PgBouncer in transaction mode, and the pooler of [Supabase](/docs/server/supabase#only-the-database) on port 6543, can refuse prepared statements. The error is `prepared statement does not exist`. Turn them off:
+
+```ts
+drizzle({ connection: { url: settings.databaseUrl, prepare: false }, casing: 'snake_case' })
+```

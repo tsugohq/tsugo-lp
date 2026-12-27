@@ -1,0 +1,348 @@
+---
+title: Databases
+description: PostgreSQL or MySQL, with the library that you like.
+order: 6.1
+icon: database
+---
+
+tsugo has no database library of its own. The connection is a [dep](/docs/server/deps), and the rest of the app does not know which library makes it.
+
+| | PostgreSQL | MySQL | Migrations | Good for |
+|---|---|---|---|---|
+| [Drizzle](/docs/server/drizzle) | Yes | Yes | When the server starts | Queries that look like SQL, and little memory |
+| [Prisma](/docs/server/prisma) | Yes | Yes | One command before the deploy | A schema file, and queries with objects |
+| [Supabase](/docs/server/supabase) | Yes | No | The ones of Supabase | A database with sign-in included |
+| [Go](#in-go) | Yes | Yes | The ones of Drizzle or Prisma | Actions in Go |
+
+In Docker, the small app of these pages uses about 30 MB of memory with Drizzle, and about 60 MB with Prisma.
+
+## The parts that are always the same
+
+With Drizzle and with Prisma, only the dep, the schema and `app/models/note.ts` are different. The config says that the address of the database is necessary:
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+
+export default defineConfig({
+  name: 'Notes',
+  url: process.env.APP_URL ?? 'http://localhost:3000',
+  output: 'server',
+  settings: { databaseUrl: env('DATABASE_URL') },
+})
+```
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ post }) => {
+  post('/notes', 'notes/create')
+})
+```
+
+```ts
+// app/actions/notes/create.ts
+import { type Action, redirect } from '@tsugo/core'
+import { z } from 'zod'
+
+import { createNote } from '@/models/note'
+
+export const schema = z.object({ text: z.string().min(1).max(500) })
+
+export default async function create({ db, input }: Action<typeof schema>) {
+  await createNote(db, input.text)
+
+  return redirect('/notes', 303)
+}
+```
+
+```tsx
+// app/views/notes.tsx
+import type { Load, Page } from '@tsugo/core'
+
+import { listNotes } from '@/models/note'
+
+export const load = async ({ db }: Load) => ({ notes: await listNotes(db) })
+
+export default function Notes({ notes }: Page<typeof load>) {
+  return (
+    <main>
+      <h1>Notes</h1>
+
+      <form method="post" action="/notes">
+        <input name="text" aria-label="Note" required />
+
+        <button>Save</button>
+      </form>
+
+      <ul>
+        {notes.map(note => (
+          <li key={note.id}>{note.text}</li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+```
+
+## A database on your computer
+
+Use the one that you need:
+
+```yaml
+# compose.yaml
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: notes
+    ports: ['127.0.0.1:5432:5432']
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: dev
+      MYSQL_DATABASE: notes
+    ports: ['127.0.0.1:3306:3306']
+```
+
+```sh
+# .env, for PostgreSQL
+DATABASE_URL=postgres://postgres:dev@127.0.0.1:5432/notes
+
+# .env, for MySQL
+DATABASE_URL=mysql://root:dev@127.0.0.1:3306/notes?allowPublicKeyRetrieval=true
+```
+
+`docker compose up -d postgres` starts only that one.
+
+<Callout title="allowPublicKeyRetrieval">
+  MySQL 8 sends a public key to protect the password. Without TLS, another computer can send a false key, so the driver refuses it. This option accepts the key. Use it on your computer or in a private network. For a database on the internet, use TLS and remove the option.
+</Callout>
+
+## In Go
+
+A Go action cannot use a dep, because it runs in another program. It makes its own pool, with the same `DATABASE_URL`. The Go program gets all the variables of the server, but not `SESSION_SECRET`.
+
+```sh
+go get github.com/jackc/pgx/v5
+```
+
+```go
+// app/models/note/note.go
+// Package note keeps the notes in PostgreSQL.
+package note
+
+import (
+	"context"
+	"os"
+	"sync"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type Note struct {
+	ID   int64  `json:"id"`
+	Text string `json:"text"`
+}
+
+// One pool for the life of the program. It connects with the first query.
+var pool = sync.OnceValues(func() (*pgxpool.Pool, error) {
+	return pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
+})
+
+func List(ctx context.Context) ([]Note, error) {
+	db, err := pool()
+
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := db.Query(ctx, "select id, text from notes order by id desc limit 50")
+
+	if err != nil {
+		return nil, err
+	}
+
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Note])
+}
+
+func Create(ctx context.Context, text string) error {
+	db, err := pool()
+
+	if err != nil {
+		return err
+	}
+
+	_, err = db.Exec(ctx, "insert into notes (text) values ($1)", text)
+
+	return err
+}
+```
+
+```go
+// app/actions/notes/create.go
+package notes
+
+import (
+	"go.tsugo.dev/sdk"
+
+	"example.com/my-app/app/models/note"
+)
+
+type CreateInput struct {
+	Text string `json:"text" validate:"required,max=500"`
+}
+
+func Create(c *tsugo.Ctx[tsugo.None], in CreateInput) (tsugo.None, error) {
+	if err := note.Create(c, in.Text); err != nil {
+		return tsugo.None{}, err
+	}
+
+	return tsugo.None{}, tsugo.Redirect("/notes")
+}
+```
+
+```go
+// app/actions/notes/list.go
+package notes
+
+import (
+	"go.tsugo.dev/sdk"
+
+	"example.com/my-app/app/models/note"
+)
+
+func List(c *tsugo.Ctx[tsugo.None], _ tsugo.None) ([]note.Note, error) {
+	return note.List(c)
+}
+```
+
+`c` is the context of the request, so a query stops when the browser goes away. The page reads the list with `http`:
+
+```tsx
+// app/views/notes.tsx
+import type { Load, Page } from '@tsugo/core'
+
+export async function load({ http }: Load) {
+  const list = await http.get('/notes/list')
+
+  return { notes: list.ok ? list.data : [] }
+}
+
+export default function Notes({ notes }: Page<typeof load>) {
+  return (
+    <main>
+      <h1>Notes</h1>
+
+      <ul>
+        {notes.map(note => (
+          <li key={note.id}>{note.text}</li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+```
+
+### MySQL in Go
+
+```sh
+go get github.com/go-sql-driver/mysql
+```
+
+This driver has its own format for the address, so it gets a variable of its own:
+
+```sh
+# .env
+MYSQL_DSN=root:dev@tcp(127.0.0.1:3306)/notes?parseTime=true
+```
+
+Only the model changes:
+
+```go
+// app/models/note/note.go
+// Package note keeps the notes in MySQL.
+package note
+
+import (
+	"context"
+	"database/sql"
+	"os"
+	"sync"
+	"time"
+
+	_ "github.com/go-sql-driver/mysql"
+)
+
+type Note struct {
+	ID   int64  `json:"id"`
+	Text string `json:"text"`
+}
+
+// One pool for the life of the program. It connects with the first query.
+var pool = sync.OnceValues(func() (*sql.DB, error) {
+	db, err := sql.Open("mysql", os.Getenv("MYSQL_DSN"))
+
+	if err != nil {
+		return nil, err
+	}
+
+	db.SetMaxOpenConns(10)
+	db.SetMaxIdleConns(10)
+	db.SetConnMaxLifetime(3 * time.Minute)
+
+	return db, nil
+})
+
+func List(ctx context.Context) ([]Note, error) {
+	db, err := pool()
+
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := db.QueryContext(ctx, "select id, text from notes order by id desc limit 50")
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	notes := []Note{}
+
+	for rows.Next() {
+		var n Note
+
+		if err := rows.Scan(&n.ID, &n.Text); err != nil {
+			return nil, err
+		}
+
+		notes = append(notes, n)
+	}
+
+	return notes, rows.Err()
+}
+
+func Create(ctx context.Context, text string) error {
+	db, err := pool()
+
+	if err != nil {
+		return err
+	}
+
+	_, err = db.ExecContext(ctx, "insert into notes (text) values (?)", text)
+
+	return err
+}
+```
+
+### The migrations
+
+Keep them in one place. If the app also has TypeScript, let [Drizzle](/docs/server/drizzle#the-migrations) or [Prisma](/docs/server/prisma#the-migrations) make the tables, and Go only uses them.
+
+The two programs have two pools, so count both when you compare with the limit of connections of the database.

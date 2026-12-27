@@ -1,0 +1,170 @@
+---
+title: Prisma
+description: PostgreSQL or MySQL, with a schema file.
+order: 6.3
+icon: gem
+---
+
+[Prisma](https://www.prisma.io/docs/v7) makes a client from a schema file. This page adds it to the app of [Databases](/docs/server/databases), and has the files that are different.
+
+<Callout title="Prisma 7">
+  This page is for Prisma 7, which works with PostgreSQL and MySQL. Prisma 8 has another way to write the schema and the queries, so the commands here ask for version 7.
+</Callout>
+
+## PostgreSQL
+
+```sh
+pnpm add @prisma/client@7 @prisma/adapter-pg@7
+pnpm add -D prisma@7 dotenv
+```
+
+```prisma
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Note {
+  id        Int      @id @default(autoincrement())
+  text      String
+  createdAt DateTime @default(now())
+}
+```
+
+```ts
+// app/deps/db.ts
+import { PrismaPg } from '@prisma/adapter-pg'
+import { dep } from '@tsugo/core'
+
+import { PrismaClient } from '@/generated/prisma/client'
+
+export default dep({
+  start: ({ settings }) => new PrismaClient({ adapter: new PrismaPg({ connectionString: settings.databaseUrl }) }),
+  stop: db => db.$disconnect(),
+})
+```
+
+## MySQL
+
+```sh
+pnpm add @prisma/client@7 @prisma/adapter-mariadb@7
+pnpm add -D prisma@7 dotenv
+```
+
+```prisma
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Note {
+  id        Int      @id @default(autoincrement())
+  text      String   @db.VarChar(500)
+  createdAt DateTime @default(now())
+}
+```
+
+```ts
+// app/deps/db.ts
+import { PrismaMariaDb } from '@prisma/adapter-mariadb'
+import { dep } from '@tsugo/core'
+
+import { PrismaClient } from '@/generated/prisma/client'
+
+export default dep({
+  start: ({ settings }) => new PrismaClient({ adapter: new PrismaMariaDb(settings.databaseUrl) }),
+  stop: db => db.$disconnect(),
+})
+```
+
+The adapter has the name of MariaDB, and works with the two databases.
+
+## For both
+
+```ts
+// app/models/note.ts
+type Db = Tsugo.Deps['db']
+
+export const listNotes = (db: Db) => db.note.findMany({ orderBy: { id: 'desc' }, take: 50 })
+
+export async function createNote(db: Db, text: string) {
+  await db.note.create({ data: { text } })
+}
+```
+
+```ts
+// prisma.config.ts
+import 'dotenv/config'
+
+import { defineConfig } from 'prisma/config'
+
+export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: { path: 'prisma/migrations' },
+  datasource: { url: process.env.DATABASE_URL ?? '' },
+})
+```
+
+The commands of Prisma do not read `.env`, so `dotenv` does it. The `?? ''` is for the build, which has no database.
+
+The client is generated code. Make it before each build, and keep it out of git:
+
+```json
+{
+  "scripts": {
+    "build": "prisma generate && tsugo build"
+  }
+}
+```
+
+```sh
+# .gitignore and .dockerignore
+app/generated/
+```
+
+## The migrations
+
+After a change of the schema:
+
+```sh
+pnpm prisma migrate dev --name notes
+pnpm prisma generate
+```
+
+The first command makes the SQL file and changes the database of your computer. The second one changes the types.
+
+## Deploy
+
+The final image has only the executable, without the commands of Prisma. The first stage of the same `Dockerfile` has them, so make an image for the migrations too:
+
+```sh
+docker build --build-arg APP_URL=https://notes.example.com -t notes .
+docker build --build-arg APP_URL=https://notes.example.com --target build -t notes-migrate .
+```
+
+Run it one time before the new containers start:
+
+```sh
+docker run --rm -e DATABASE_URL="$DATABASE_URL" notes-migrate pnpm prisma migrate deploy
+```
+
+## If pnpm stops the installation
+
+Prisma has install scripts. pnpm asks for your decision:
+
+```yaml
+# pnpm-workspace.yaml
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+```
