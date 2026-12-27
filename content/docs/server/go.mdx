@@ -39,6 +39,10 @@ post('/report', 'report')
 
 `in` has the data in each case: the query for `GET`, and the JSON or the form for the others.
 
+## Many actions in one file
+
+A file with the name of its folder can have all the actions of one thing. `app/actions/orders/orders.go` has `func Index`, `func Show` and `func Create`, and the routes call them `orders/index`, `orders/show` and `orders/create`. See [REST API](/docs/server/api#the-same-in-go).
+
 ## Before the first file
 
 Install Go, and set `output: 'server'` in the config. That is all: when `tsugo dev` finds the first `.go` file, it makes `go.mod` and `go.sum`, or adds tsugo to the `go.mod` that you have. Put the two files in Git, because `tsugo build` does not make them.
@@ -186,7 +190,7 @@ Put it in the line, and the file has a normal name: `get('/orders/:id', 'orders/
 - The Go program is one process next to the server. If it stops, the next request starts it again.
 - It receives the environment of the server, but not `SESSION_SECRET`.
 - Deps are only for TypeScript. In Go, open a connection with `sync.OnceValues`, as `examples/app` does. Do not connect in `init`, because the build also runs the program.
-- `before`, `after` and `around` do not exist in a Go file. Use `app/hooks`.
+- `before`, `after`, `around` and `rescue` do not exist in a Go file. Use `app/hooks`.
 - A Go action cannot receive a file from a form.
 - A panic in your own goroutine stops the Go program, as in each Go server.
 - An `int64` above 2^53 is not exact in the browser. Use `json:"id,string"` in the output.

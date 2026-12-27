@@ -21,15 +21,27 @@ export default defineConfig({
 | Name | Use |
 |---|---|
 | `name` | The name of the site |
-| `url` | The public address, without a path |
+| `url` | The public address, without a path. With `env('APP_URL')`, [the server reads it when it starts](/docs/server/deploy#the-address) |
 | `output` | `static` for files, or `server` for an executable |
 | `lang` | The language, for a site without a layout |
-| `settings` | Values for `load`, actions, hooks and deps. A static build, or a server, stops if one is missing |
+| `settings` | Values for `load`, actions, hooks and deps. A static build, or a server, stops if one is missing. See [Optional values](#optional-values) |
 | `pwa` | The values of the installed app, or `false`. See [Installed app](/docs/guides/pwa) |
 | `seo` | With `false`, tsugo makes no tags for [search and sharing](/docs/guides/seo) |
 | `csp` | The addresses that a page can use, `true` for only your own site. See [Content policy](/docs/server/security) |
 | `headers` | Headers for the answers, by address. See [Other headers](/docs/server/security#other-headers) |
+| `maxBody` | The largest body that an action accepts. The default is `'10mb'`. [One route](/docs/server/routes#the-size-of-a-body) can have its own |
 | `plugins` | The list of plugins |
+
+## Optional values
+
+```ts
+settings: {
+  key: env('SECRET_KEY'),
+  sentryDsn: env('SENTRY_DSN', { optional: true }),
+},
+```
+
+The app does not start without `SECRET_KEY`. Without `SENTRY_DSN` it starts, and `settings.sentryDsn` is `undefined`. Its type is `string | undefined`, so the build stops if you forget that. In Go, use `json:"sentryDsn,omitzero"`. This needs tsugo 0.14.
 
 ## Environment files
 

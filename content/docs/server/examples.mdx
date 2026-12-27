@@ -30,8 +30,6 @@ function toMobile({ request }: Context) {
   const { pathname } = new URL(request.url)
 
   if (isPhone && pathname === '/') return redirect('/mobile')
-
-  return {}
 }
 
 export const before = [toMobile]
@@ -72,8 +70,6 @@ function toLanguage({ request }: Context) {
   const language = request.headers.get('accept-language') ?? ''
 
   if (pathname === '/' && language.startsWith('pt')) return redirect('/pt')
-
-  return {}
 }
 
 export const before = [toLanguage]
@@ -96,8 +92,6 @@ function withKey({ request, settings }: Context) {
   if (!timingSafeEqual(hash(key), hash(settings.apiKey))) {
     return Response.json({ error: 'The key is not correct' }, { status: 401 })
   }
-
-  return {}
 }
 
 export const before = [withKey]
@@ -119,7 +113,7 @@ let attempts = new Map<string, number>()
 let end = 0
 
 function limited({ request }: Context) {
-  if (request.method !== 'POST') return {}
+  if (request.method !== 'POST') return
 
   if (Date.now() > end) {
     attempts = new Map()
@@ -134,8 +128,6 @@ function limited({ request }: Context) {
   if (count > LIMIT) {
     return Response.json({ ok: false, errors: { password: ['Try again in one minute'] } }, { status: 429 })
   }
-
-  return {}
 }
 
 export const before = [limited]
@@ -151,7 +143,7 @@ With `MAINTENANCE=1`, all the pages and actions give a 503. `app/hooks/index.ts`
 
 ```ts
 function closed() {
-  if (process.env.MAINTENANCE !== '1') return {}
+  if (process.env.MAINTENANCE !== '1') return
 
   return new Response('We come back in a few minutes.', {
     status: 503,
@@ -199,7 +191,7 @@ export const around = [timed]
 
 ## Two hooks in one file
 
-Each example has its own `before`. To use two of them, put the functions in `app/lib/hooks.ts` and write one list. They run in this order, and the first `Response` stops the request:
+Each example has its own `before`. To use two of them, put the functions in `app/lib/hooks.ts` and write one list. They run in this order, and the first `Response` stops the request. A hook that gives no value returns nothing, and not `{}`, or TypeScript forgets the values of the other hooks:
 
 ```ts
 import { closed, toLanguage } from '@/lib/hooks'

@@ -148,8 +148,8 @@ The first command makes the SQL file and changes the database of your computer. 
 The final image has only the executable, without the commands of Prisma. The first stage of the same `Dockerfile` has them, so make an image for the migrations too:
 
 ```sh
-docker build --build-arg APP_URL=https://notes.example.com -t notes .
-docker build --build-arg APP_URL=https://notes.example.com --target build -t notes-migrate .
+docker build -t notes .
+docker build --target build -t notes-migrate .
 ```
 
 Run it one time before the new containers start:

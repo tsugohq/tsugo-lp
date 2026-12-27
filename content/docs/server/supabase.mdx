@@ -31,7 +31,7 @@ The user of this address can read all the rows, also the ones that a policy prot
 
 The browser keeps the session in cookies. Each request makes its own client, because the client has the session of one person. A dep is one for the whole app, so here it is wrong.
 
-This part needs tsugo 0.13.
+This part needs tsugo 0.14.
 
 ```sh
 pnpm add @supabase/supabase-js @supabase/ssr
@@ -51,7 +51,7 @@ import { defineConfig, env } from '@tsugo/core'
 
 export default defineConfig({
   name: 'Notes',
-  url: process.env.APP_URL ?? 'http://localhost:3000',
+  url: env('APP_URL'),
   output: 'server',
   settings: { supabaseUrl: env('SUPABASE_URL'), supabaseKey: env('SUPABASE_KEY') },
 })

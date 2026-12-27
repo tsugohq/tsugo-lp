@@ -5,7 +5,7 @@ order: 2
 icon: send
 ---
 
-One file is one action, for example `app/actions/contact.ts`:
+A file with a default function is one action, for example `app/actions/contact.ts`:
 
 ```ts
 import { type Action, invalid } from '@tsugo/core'
@@ -39,6 +39,25 @@ export default routes(({ post }) => {
 ```
 
 [Routes](/docs/server/routes) tells all that this file can do. If a `POST` arrives at an action without a line, `tsugo dev` shows the line to write.
+
+## Many actions in one file
+
+A file without a default function can have all the actions of one thing:
+
+```ts
+// app/actions/orders.ts
+export const schemas = {
+  create: z.object({ product: z.string() }),
+}
+
+export const index = ({ db }: Action) => listOrders(db)
+
+export const create = ({ db, input }: Action<typeof schemas.create>) => createOrder(db, input)
+```
+
+`resources('orders')` in the routes makes `GET /orders` and `POST /orders`. For another name, such as `cancel`, write a line: `post('/orders/:id/cancel', 'orders/cancel')`. A function without a line stops the build.
+
+`before`, `after`, `around` and `rescue` of the file are for all its functions. [REST API](/docs/server/api) has a complete example. This needs tsugo 0.14.
 
 ## How the data arrives
 

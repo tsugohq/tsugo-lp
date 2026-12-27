@@ -18,7 +18,7 @@ export default routes(({ post, patch }) => {
 })
 ```
 
-The second text is the file in `app/actions`, without `.ts` or `.go`: `orders/create` is `app/actions/orders/create.ts`. The verbs are `get`, `post`, `put`, `patch` and `destroy`. JavaScript does not accept `delete` as a name here, and `resources` has the same word.
+The second text is the action. `orders/create` is the file `app/actions/orders/create.ts`, or the function `create` of `app/actions/orders.ts`. The verbs are `get`, `post`, `put`, `patch` and `destroy`. JavaScript does not accept `delete` as a name here, and `resources` has the same word.
 
 ## An action without a line
 
@@ -49,15 +49,18 @@ export default routes(({ post, resources, resource, namespace, scope }) => {
 })
 ```
 
-`resources('orders')` makes these routes, and each one needs its file:
+`resources('orders')` makes these routes:
 
-| Route | File in `app/actions` |
+| Route | Action |
 |---|---|
+| `GET /orders` | `orders/index` |
+| `GET /orders/:id` | `orders/show` |
 | `POST /orders` | `orders/create` |
 | `PATCH /orders/:id` | `orders/update` |
 | `DELETE /orders/:id` | `orders/destroy` |
 
-- `index` (`GET /orders`) and `show` (`GET /orders/:id`) are usually pages. For JSON, ask for them: `{ only: ['index', 'show'] }`.
+- With one file, `app/actions/orders.ts`, there is a route for each of these functions that the file exports. [REST API](/docs/server/api) has a complete example.
+- With a folder, `app/actions/orders/`, there are only `create`, `update` and `destroy`, and each one needs its file. `index` and `show` are then usually pages. For JSON, ask for them: `{ only: ['index', 'show'] }`.
 - `resource` is for one thing, so its address has no `:id`.
 - `namespace` changes the address and the folder: `POST /admin/users/:id/block` is `app/actions/admin/users/block.ts`.
 - `scope` changes only the address: `POST /v1/items` is `app/actions/items/create.ts`.
@@ -81,6 +84,16 @@ With a different value the answer is 404, and the hooks and the action do not ru
 | `constraints: ->(req) { … }` | A hook, or `query` in the action. See [the examples](/docs/server/examples) |
 
 A dot is a normal character: `/domains/:name` accepts `/domains/tsugo.dev`.
+
+## The size of a body
+
+An action accepts a body of 10 MB. A larger one gets the status 413, and the action does not run. For an upload, change it in the line:
+
+```ts
+post('/videos', 'videos/create', { maxBody: '200mb' })
+```
+
+For all the actions, write `maxBody: '20mb'` in `tsugo.config.ts`. The units are `kb`, `mb` and `gb`. This needs tsugo 0.14.
 
 ## Redirects
 
@@ -121,7 +134,8 @@ subdomain('admin', () => {
 
 ## What stops the build
 
-- A line for a file that does not exist.
+- A line for an action that does not exist.
+- A function of a file with many actions, without a line.
 - Two routes with the same method and address, also when the names of their parameters are different.
 - A page and an action that both answer the same `GET`.
 - A constraint for a parameter that is not in the address.

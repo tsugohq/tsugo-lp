@@ -1,0 +1,78 @@
+---
+title: Errors
+description: Send each error of the server to a service such as Sentry.
+order: 6.9
+icon: bug
+---
+
+An error of the server is always in the log, and the person sees only [your page for an error](/docs/guides/pages#the-page-for-an-error). To receive it in a service too, write `config/errors.ts`.
+
+<Callout title="New in 0.14">
+  `config/errors.ts` and optional settings need tsugo 0.14. See [Changes](/docs/reference/changes).
+</Callout>
+
+## Sentry
+
+```sh
+pnpm add @sentry/bun
+```
+
+```ts
+// config/errors.ts
+import * as Sentry from '@sentry/bun'
+import type { Initializer, Report } from '@tsugo/core'
+
+export default function errors({ settings }: Initializer): Report {
+  Sentry.init({ dsn: settings.sentryDsn })
+
+  return (error, { request }) => {
+    Sentry.captureException(error, { extra: { path: request && new URL(request.url).pathname } })
+
+    return Sentry.flush(2000)
+  }
+}
+```
+
+```ts
+// tsugo.config.ts
+settings: {
+  sentryDsn: env('SENTRY_DSN', { optional: true }),
+},
+```
+
+Without `SENTRY_DSN` the app starts, and Sentry sends nothing.
+
+The outer function runs one time, when the server starts. It receives the settings and the [deps](/docs/server/deps), as an [initializer](/docs/server/initializers). The inner one receives each error.
+
+## Which errors arrive
+
+| Error of | `request` |
+|---|---|
+| A page, its `load` or its hooks | Yes |
+| An action, in TypeScript or in Go | Yes |
+| A function of [`app/workers`](/docs/server/workers) | No |
+| A live connection of a plugin | No |
+
+These do not arrive, because they are normal answers: data that is not valid, a 404, a request that is too large, and an error that [`rescue`](/docs/server/api#your-own-errors) changed.
+
+## What to know
+
+- The answer does not wait for your function. If it returns a promise, the server waits for it before it stops, so the last error is not lost.
+- If your function fails, the log says it, and the person sees the same answer.
+- `tsugo dev` and the tests do not run this file. They show the error on the screen.
+- An address or a header can have a private value. Send only what you need, as the example does with the path.
+
+## Another service
+
+Each service with a package for Bun or Node works. This one sends the text to an address of your own:
+
+```ts
+// config/errors.ts
+import type { Report } from '@tsugo/core'
+
+export default (): Report => (error, { request }) =>
+  fetch('https://errors.example.com', {
+    method: 'POST',
+    body: JSON.stringify({ text: String(error), path: request && new URL(request.url).pathname }),
+  })
+```

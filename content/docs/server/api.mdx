@@ -1,0 +1,262 @@
+---
+title: REST API
+description: Routes that answer with JSON, with an API key, a limit and your own errors.
+order: 2.2
+icon: braces
+---
+
+An API is made of [actions](/docs/server/actions). It can be the complete app, or live next to the pages of an app that you already have. Nothing in the config is special: only `output: 'server'`.
+
+<Callout title="New in 0.14">
+  Many functions in one file, `rescue` and `Invalid` need tsugo 0.14. See [Changes](/docs/reference/changes).
+</Callout>
+
+This page makes an API for orders, with these files:
+
+| File | Work |
+|---|---|
+| `config/routes.ts` | The addresses |
+| `app/actions/v1/orders.ts` | One function for each route |
+| `app/hooks/v1.ts` | The API key, the limit and the errors of all `/v1` |
+| `app/models/order.ts` | The data |
+
+## The routes
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ namespace, resources, post }) => {
+  namespace('v1', () => {
+    resources('orders')
+    post('/orders/:id/cancel', 'orders/cancel')
+  })
+})
+```
+
+## The functions
+
+`app/actions/v1/orders.ts` is the same as a controller in Rails. `resources('orders')` makes a route for each function with one of these names:
+
+| Function | Route |
+|---|---|
+| `index` | `GET /v1/orders` |
+| `show` | `GET /v1/orders/:id` |
+| `create` | `POST /v1/orders` |
+| `update` | `PATCH /v1/orders/:id` |
+| `destroy` | `DELETE /v1/orders/:id` |
+
+```ts
+// app/actions/v1/orders.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+import { cancelOrder, createOrder, deleteOrder, findOrder, listOrders } from '@/models/order'
+
+export const schemas = {
+  index: z.object({ page: z.coerce.number().int().min(1).default(1) }),
+  create: z.object({ product: z.string().min(2), amount: z.number().int().positive() }),
+}
+
+export const index = ({ input }: Action<typeof schemas.index, '/v1'>) => listOrders(input.page)
+
+export const show = ({ params }: Action<undefined, '/v1'>) => findOrder(params.id!)
+
+export function create({ input, client }: Action<typeof schemas.create, '/v1'>) {
+  return Response.json(createOrder(client, input), { status: 201 })
+}
+
+export function destroy({ params }: Action<undefined, '/v1'>) {
+  deleteOrder(params.id!)
+}
+
+export const cancel = ({ params }: Action<undefined, '/v1'>) => cancelOrder(params.id!)
+```
+
+- An object or a list becomes JSON, with the status 200. A function that returns nothing answers 204.
+- `schemas` has the schema of each function that receives data. For `index` it checks the query.
+- `cancel` is not one of the five names, so it has its own line in the routes. Without the line, the build stops and shows it.
+- `Action<..., '/v1'>` also has what the hooks of `/v1` give: here, `client`.
+
+## The key, the limit and the errors
+
+A file in `app/hooks` protects all the addresses below it, so each version of the API has its own.
+
+```ts
+// app/hooks/v1.ts
+import { type Context, Invalid } from '@tsugo/core'
+
+import { findClient } from '@/lib/api_key'
+import { NotFound } from '@/lib/errors'
+
+const LIMIT = 100
+const MINUTE = 60_000
+
+let requests = new Map<string, number>()
+let end = 0
+
+const fail = (status: number, code: string, more = {}) => Response.json({ error: { code, ...more } }, { status })
+
+function withKey({ request, settings }: Context) {
+  const client = findClient(request.headers.get('x-api-key'), settings.apiKey)
+
+  return client ? { client } : fail(401, 'invalid_key')
+}
+
+function limited({ request }: Context) {
+  if (Date.now() > end) {
+    requests = new Map()
+    end = Date.now() + MINUTE
+  }
+
+  const key = request.headers.get('x-api-key')!
+  const count = (requests.get(key) ?? 0) + 1
+
+  requests.set(key, count)
+
+  if (count > LIMIT) return fail(429, 'too_many_requests')
+}
+
+export const before = [withKey, limited]
+
+export const rescue = [
+  (error: unknown) => {
+    if (error instanceof NotFound) return fail(404, 'not_found')
+
+    if (error instanceof Invalid) return fail(422, 'invalid', { fields: error.errors })
+  },
+]
+```
+
+```ts
+// app/lib/api_key.ts
+import { createHash, timingSafeEqual } from 'node:crypto'
+
+const hash = (text: string) => createHash('sha256').update(text).digest()
+
+/** The time of the answer must not say how much of the key is correct. */
+export function findClient(key: string | null, correct: string) {
+  return key && timingSafeEqual(hash(key), hash(correct)) ? 'main' : undefined
+}
+```
+
+```ts
+// app/lib/errors.ts
+export class NotFound extends Error {}
+```
+
+The key comes from the config: `settings: { apiKey: env('API_KEY') }`. With more than one client, keep the hash of each key in the database.
+
+The limit counts in one process. With two servers, count in Redis or in the database.
+
+## Your own errors
+
+`rescue` changes an error into an answer, as `rescue_from` in Rails:
+
+- It is a list of functions. Each one receives the error and the context, and returns a `Response`, or nothing for an error that it does not know.
+- `Invalid` is what tsugo makes when the data does not fit the schema, or when an action returns `invalid({ ... })`. `error.errors` has the messages by field.
+- The `rescue` of an action file is before the one of `app/hooks/v1.ts`, and that one is before `app/hooks/index.ts`.
+- What nobody changes is a 500. It is in the log, and goes to [your service for errors](/docs/server/errors).
+
+Without `rescue`, all the errors have the format `{ "ok": false, "errors": {} }`.
+
+## The data
+
+```ts
+// app/models/order.ts
+import { NotFound } from '@/lib/errors'
+
+export type Order = { id: string; client: string; product: string; amount: number; status: 'open' | 'cancelled' }
+
+const PAGE = 20
+const orders = new Map<string, Order>()
+
+export const listOrders = (page: number) => [...orders.values()].slice((page - 1) * PAGE, page * PAGE)
+
+export function findOrder(id: string): Order {
+  const order = orders.get(id)
+
+  if (!order) throw new NotFound()
+
+  return order
+}
+
+export function createOrder(client: string, values: Pick<Order, 'product' | 'amount'>): Order {
+  const order: Order = { id: crypto.randomUUID(), client, status: 'open', ...values }
+
+  orders.set(order.id, order)
+
+  return order
+}
+
+export function cancelOrder(id: string): Order {
+  const order: Order = { ...findOrder(id), status: 'cancelled' }
+
+  orders.set(id, order)
+
+  return order
+}
+
+export const deleteOrder = (id: string) => void orders.delete(findOrder(id).id)
+```
+
+This one is in the memory, to show only the API. See [Databases](/docs/server/databases) for a real one.
+
+## Try it
+
+```sh
+curl http://localhost:3000/v1/orders \
+  -H 'x-api-key: my-key' \
+  -H 'content-type: application/json' \
+  -d '{ "product": "tea", "amount": 2 }'
+```
+
+```json
+{ "id": "0c6f…", "client": "main", "status": "open", "product": "tea", "amount": 2 }
+```
+
+`tsugo routes` shows each route with its function and its hooks.
+
+## The same in Go
+
+The file has the name of its folder: `app/actions/v1/orders/orders.go`. Its functions start with a capital letter:
+
+```go
+package orders
+
+import "go.tsugo.dev/sdk"
+
+type OrderContext struct {
+	Client string `json:"client"`
+}
+
+type CreateInput struct {
+	Product string `json:"product" validate:"min=2"`
+	Amount  int    `json:"amount" validate:"gt=0"`
+}
+
+type Order struct {
+	Client  string `json:"client"`
+	Product string `json:"product"`
+}
+
+func Index(c *tsugo.Ctx[OrderContext], _ tsugo.None) ([]Order, error) {
+	return listOrders(c, c.Values.Client)
+}
+
+func Create(c *tsugo.Ctx[OrderContext], in CreateInput) (Order, error) {
+	return createOrder(c, c.Values.Client, in)
+}
+```
+
+A Go package cannot have two functions `Create`, so each resource has its folder. The routes do not change, the hooks are the same file, and one resource can have functions in Go and in TypeScript.
+
+## One function in its own file
+
+The name in the routes is the same in the two forms: `orders/create` is the function `create` of `orders.ts`, or the default function of `orders/create.ts`. Start with one file, and move a function out when it becomes long.
+
+## What to know
+
+- An address that does not exist answers with JSON, and with your 404 page only for a browser.
+- A program on a server needs no more. A page of another site needs `origin: 'any'` in the line of the route, and the headers of CORS from a hook.
+- The largest body is 10 MB. [One route can accept more](/docs/server/routes#the-size-of-a-body).

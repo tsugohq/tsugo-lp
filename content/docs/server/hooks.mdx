@@ -30,7 +30,7 @@ export const before = [signedIn]
 
 A hook follows the address, and not the folder of the action. With `post('/buy', 'orders/create')` in [the routes](/docs/server/routes), `app/hooks/orders.ts` does not run. For a subdomain, `app/hooks/admin.ts` protects all of `admin.example.com`.
 
-`app/hooks/index.ts` is for the complete app. A page or an action can also export `before`, `after` or `around`.
+`app/hooks/index.ts` is for the complete app. A page or an action can also export `before`, `after`, `around` or `rescue`.
 
 A page of the area asks for its values with the name of the area:
 
@@ -44,11 +44,28 @@ An action does the same: `Action<typeof schema, '/account'>`.
 
 [Request examples](/docs/server/examples) has hooks to copy: an API key, a limit, a language and more.
 
+## Change an error into an answer
+
+`rescue` is a list of functions that receive an error. One that returns a `Response` gives the answer, and without one the answer is a 500:
+
+```ts
+// app/hooks/shop.ts
+export const rescue = [
+  (error: unknown) => {
+    if (error instanceof SoldOut) return Response.json({ ok: false, errors: { product: ['is sold out'] } }, { status: 409 })
+  },
+]
+```
+
+It also gets `Invalid`, for data that does not fit the schema. See [REST API](/docs/server/api#your-own-errors). This needs tsugo 0.14.
+
 ## The order
 
 ```text
 around → before (area) → before (file) → input → action or load → after (file) → after (area)
 ```
+
+`rescue` gets an error from any of them: first the one of the file, and then the one of the area.
 
 A hook works the same for an action in Go. `tsugo routes` shows the hook files of each address.
 
