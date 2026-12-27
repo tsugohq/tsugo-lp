@@ -6,6 +6,12 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.12
+
+- [Workers](/docs/server/workers): `@tsugo/anway` runs jobs in the background, topics and cron, in `app/workers`. An app can also use [BullMQ](/docs/server/bullmq).
+- The built program has commands: `./server`, `./server workers` and `./server all`.
+- [Live updates](/docs/turbo/live#the-connection) use one WebSocket for each tab. An app changes nothing.
+
 ## 0.11
 
 - In 0.11.1, a [new app](/docs/install#what-is-in-the-folder) with a server has a shell with a menu, and a live page at `/messages`.

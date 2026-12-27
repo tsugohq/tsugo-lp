@@ -36,6 +36,10 @@ A new app with `--server` or `--go` has the complete `Dockerfile`, for your pack
 | `HOST` | The address to listen on. The default is `0.0.0.0` |
 | The names in `settings` | The server does not start if one is missing |
 
+## Workers
+
+The same image can run the [workers](/docs/server/workers#run): `./server workers` in a second container, or `./server all` in only one.
+
 ## Is the server ready?
 
 `GET /up` answers `ok` with the status 200. The port opens only after the deps start, so a deploy can wait for this answer. It is not in the log. If your app has a page or an action at `/up`, yours answers.

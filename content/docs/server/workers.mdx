@@ -1,0 +1,236 @@
+---
+title: Workers
+description: Jobs in the background, topics and cron, with Anway.
+order: 6.7
+icon: layers
+---
+
+An action must answer quickly. Work that needs more time, such as an email or a report, goes to a worker. The plugin `@tsugo/anway` runs it with [Anway](https://anway.clowk.in/docs/nodejs/), a job server. If you use Redis and BullMQ, see [Workers with BullMQ](/docs/server/bullmq).
+
+| File | Use |
+|---|---|
+| `app/deps/anway.ts` | The connection. All the app can send jobs |
+| `app/jobs/` | What the app sends |
+| `app/workers/` | What the app receives. One file is one event |
+| `config/anway.ts` | The workers, with their queues |
+
+## Start
+
+```sh
+pnpm add @tsugo/anway @anway/client
+```
+
+You need an Anway server 0.6 or later. Put its address in `ANWAY_URL`. Without this variable, the client uses `tcp://127.0.0.1:7419`.
+
+```ts
+// tsugo.config.ts
+import { anway } from '@tsugo/anway'
+import { defineConfig } from '@tsugo/core'
+
+export default defineConfig({
+  name: 'Shop',
+  url: 'https://shop.example.com',
+  output: 'server',
+  plugins: [anway()],
+})
+```
+
+```ts
+// app/deps/anway.ts
+import Anway from '@anway/client'
+import { dep } from '@tsugo/core'
+
+export default dep({
+  start: () => new Anway.Client(),
+  stop: anway => anway.close(),
+})
+```
+
+The client is a [dep](/docs/server/deps), so actions, hooks, initializers and workers get it by name.
+
+## Send a job
+
+A job is a function that makes an `Anway.Job`. Its event, arguments, queue and retries are in one place:
+
+```ts
+// app/jobs/welcome.ts
+import Anway from '@anway/client'
+
+export const welcome = (userId: string): Anway.Job<[string]> =>
+  new Anway.Job('email.welcome', [userId], { queue: 'mailers', retry: 5 })
+```
+
+Write the type `Anway.Job<[string]>`, so that the build can compare the arguments with the worker.
+
+The function does not know how the job goes out. The code that sends it chooses:
+
+```ts
+// app/actions/signup.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+import { welcome } from '@/jobs/welcome'
+
+export const schema = z.object({ id: z.string() })
+
+export default async function signup({ input, anway }: Action<typeof schema>) {
+  const tomorrow = new Date(Date.now() + 86_400_000)
+
+  await anway.push(welcome(input.id))
+  await anway.push(welcome(input.id).runAt(tomorrow))
+  await anway.pushBulk(['ana', 'bia'].map(id => welcome(id)))
+  await anway.publish('user.created', [{ id: input.id }], { id: input.id })
+}
+```
+
+| You want | Use |
+|---|---|
+| One job, now | `push(job)` |
+| One job, later | `push(job.runAt(date))` |
+| Many jobs in one message, 1,000 or fewer | `pushBulk(jobs)` |
+| A copy for each file with the [topic](#topics) | `publish(topic, args)` |
+
+## Receive a job
+
+The path of the file is the event: `app/workers/email/welcome.ts` gets `email.welcome`.
+
+```ts
+// app/workers/email/welcome.ts
+import type { Worker } from '@tsugo/anway'
+
+import type { welcome } from '@/jobs/welcome'
+
+export default async function perform({ job, mailer }: Worker<typeof welcome>) {
+  const [userId] = job.args
+
+  await mailer.send(userId, 'Welcome')
+}
+```
+
+- `perform` gets the job, a `signal`, the settings and all the deps by name.
+- With `Worker<typeof welcome>`, the build stops if the job and the worker do not agree on the arguments.
+- If an error leaves `perform`, it goes to the log, and Anway tries the job again.
+- **Anway can deliver a job more than one time.** The second time must not send a second email or charge a second time, so look in the database first.
+
+## Topics
+
+An action publishes one event, and does not know who needs it. Each file with the topic gets its own copy:
+
+```ts
+// app/workers/stock/reserve.ts
+import type { Options, Worker } from '@tsugo/anway'
+
+export const options: Options = { queue: 'stock', topics: ['user.created'], retry: 10 }
+
+export default async function perform({ job, signal }: Worker<[{ id: string }]>) {
+  await fetch(`https://stock.example.com/${job.args[0].id}`, { method: 'POST', signal })
+}
+```
+
+A topic that you remove from the code stays on the server. Remove it one time in `tsugo console`: `await anway.unsubscribe({ topic, queue, event })`.
+
+## Cron
+
+```ts
+// app/workers/billing/sweep.ts
+import type { Options, Worker } from '@tsugo/anway'
+
+export const options: Options = { queue: 'billing', cron: '15 3 * * *' }
+
+export default async function perform({ mailer }: Worker) {
+  await mailer.send('owner', 'The bills are ready')
+}
+```
+
+- The time is in UTC.
+- With three containers, the job still runs one time for each entry.
+- An entry that you remove from the code also goes away from the server.
+- A job that takes longer than its interval can run at the same time as the next one.
+
+## Options of a file
+
+| `export const options` | Use |
+|---|---|
+| `topics`, `cron` | What starts the function, without a push |
+| `queue`, `retry`, `reserveFor` | For the jobs of `topics` and `cron`. A job that the app pushes has its own |
+| `event` | Another name for the event |
+
+## The workers and their queues
+
+The queue decides which worker runs a job:
+
+```ts
+// config/anway.ts
+import Anway from '@anway/client'
+import type { Initializer } from '@tsugo/core'
+
+export default ({ anway }: Initializer) => ({
+  client: anway,
+  tag: 'shop',
+
+  workers: {
+    fast: new Anway.Worker({ tag: 'shop', hostname: 'fast', queues: ['mailers', 'stock', 'billing'], concurrency: 20 }),
+    heavy: new Anway.Worker({ tag: 'shop', hostname: 'heavy', queues: ['reports'], concurrency: 2 }),
+  },
+})
+```
+
+- All the [options of `Anway.Worker`](https://anway.clowk.in/docs/nodejs/workers/) work, such as `autoscale`. Do not call `on` or `run`: tsugo does it.
+- `client` and `workers` are necessary. An app with a cron also needs `tag`, a name that no other app uses.
+- Give each worker its own `hostname`.
+- A queue that no worker has keeps its jobs, and nothing gives an error.
+
+## Run
+
+`tsugo dev` runs the pages and all the workers. The program that `tsugo build` makes has commands:
+
+| Command | What runs |
+|---|---|
+| `./server` | The pages |
+| `./server workers` | All the workers, without a port |
+| `./server workers heavy` | One worker |
+| `./server all` | The pages and all the workers |
+
+Start with `./server all`, in one container. When the jobs make the pages slow, use the same image two times:
+
+```yaml
+# compose.yaml
+services:
+  web:
+    image: shop
+    env_file: .env
+    ports: ['3000:3000']
+
+  workers:
+    image: shop
+    env_file: .env
+    command: ['./server', 'workers']
+    stop_grace_period: 40s
+```
+
+- The workers of one program share one thread. A job with much computing, such as a PDF or an image, stops the others. Give it a container of its own.
+- At a stop, a job has 25 seconds to finish, and then its `signal` aborts. Docker waits only 10 seconds, so `stop_grace_period` is necessary.
+- A worker can change an open page with [`Turbo.broadcast`](/docs/turbo/live). In a container of its own, it needs [`config/turbo.ts`](/docs/turbo/servers) with Redis or ndb.
+
+## Test
+
+`perform` is a function, so a test calls it with its own parts, without an Anway server:
+
+```ts
+// test/welcome.test.ts
+import type { Worker } from '@tsugo/anway'
+import { expect, test, vi } from 'vitest'
+
+import { welcome } from '@/jobs/welcome'
+import perform from '@/workers/email/welcome'
+
+test('sends the welcome email', async () => {
+  const mailer = { send: vi.fn() }
+
+  await perform({ job: welcome('ana'), mailer } as unknown as Worker<typeof welcome>)
+
+  expect(mailer.send).toHaveBeenCalledWith('ana', 'Welcome')
+})
+```
+
+[`await tsugo()`](/docs/guides/testing) does not run the workers.

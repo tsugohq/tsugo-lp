@@ -166,7 +166,28 @@ In a goroutine that continues after the answer, give `context.WithoutCancel(c)`.
 
 - A hidden tab has no connection. When the person looks at it again, the page updates itself. After a lost connection it does the same.
 - Each 5 minutes the browser asks again, so the hooks run again. If the session ended, the page goes to the sign-in.
-- With HTTP/1.1, a browser opens about 6 connections to a site, and each `<turbo-channel>` uses one. If a page has more than one or two, put a proxy with HTTP/2 in front of the app.
+- Each tab has one WebSocket for all its channels, on the same port as the app. It stays open when Turbo opens another page.
+
+A proxy in front of the app must let the WebSocket pass. Caddy does this without configuration. For nginx, write:
+
+```nginx
+map $http_upgrade $connection_upgrade {
+  default upgrade;
+  ''      close;
+}
+
+server {
+  location / {
+    proxy_pass http://app;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+  }
+}
+```
+
+Without this, the channels work too, but over HTTP with one connection for each `<turbo-channel>`. With HTTP/1.1, a browser opens only about 6 to a site.
 
 The tag has the attribute `connected` while it listens. With this CSS, the person knows that the data can be old:
 
