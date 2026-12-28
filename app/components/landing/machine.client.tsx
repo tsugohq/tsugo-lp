@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 
 import { Icon } from '@/components/icon'
+import { isOnNow, press, STEPS, useBeat, VOICES } from '@/lib/beat_line'
 import { drum } from '@/lib/drum'
-import { STEPS, VOICES } from '@/lib/party'
-import { padsNow, press, useParty } from '@/lib/party_line'
 import { hit } from '@/lib/sound'
 
 /** Milliseconds for one step. */
@@ -11,9 +10,9 @@ const STEP = 245
 
 const steps = Array.from({ length: STEPS }, (_, step) => step)
 
-/** Each person has their own pads, in all their windows. */
+/** Each person has their own pads, in all their windows. The server for it is in Go. */
 export default function Machine() {
-  const { isOpen, pads } = useParty()
+  const { pads, took } = useBeat()
   const [isPlaying, setPlaying] = useState(false)
   const [now, setNow] = useState(-1)
 
@@ -23,7 +22,7 @@ export default function Machine() {
     let step = 0
 
     const play = () => {
-      const voices = VOICES.keys().filter(voice => padsNow()[`${voice}-${step}`]).toArray()
+      const voices = VOICES.keys().filter(voice => isOnNow(voice, step)).toArray()
 
       for (const voice of voices) hit(voice, step)
 
@@ -43,6 +42,12 @@ export default function Machine() {
     }
   }, [isPlaying])
 
+  function news() {
+    if (!pads) return 'The page connects to the server.'
+
+    return took ? `Go answered in ${took} ms.` : 'Press a pad, and Go answers.'
+  }
+
   return (
     <div className="machine">
       <div className="m-top">
@@ -52,7 +57,9 @@ export default function Machine() {
           {isPlaying ? 'Stop' : 'Start the beat'}
         </button>
 
-        <p aria-live="polite">{isOpen ? 'Press the pads. A second window of your browser has the same ones.' : 'The page connects to the server.'}</p>
+        <p aria-live="polite">{news()}</p>
+
+        <a className="to-file" href="/beat/wav" download="my-beat.wav" data-turbo="false">Download my beat</a>
       </div>
 
       <div className="pads">
@@ -60,7 +67,7 @@ export default function Machine() {
           <span key={name}>{name}</span>,
 
           ...steps.map(step => {
-            const isOn = `${voice}-${step}` in pads
+            const isOn = pads?.[voice]?.[step] ?? false
 
             return (
               <button
@@ -70,7 +77,7 @@ export default function Machine() {
                 data-now={step === now}
                 aria-pressed={isOn}
                 aria-label={`${name}, step ${step + 1}`}
-                disabled={!isOpen}
+                disabled={!pads}
                 onClick={() => press(voice, step)}
               />
             )

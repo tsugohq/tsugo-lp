@@ -51,39 +51,3 @@ export const CREATE = `export default function create({ input, session }: Action
 
   return redirect(\`/orders/\${order.id}\`, 303)
 }`
-
-export const BEAT_TS = `export default function beat({ session }: Action) {
-  const windows = windowsOf(session.get('visitor'))
-
-  return socket(connection => {
-    windows.add(connection)
-
-    return {
-      message(pad) {
-        for (const one of windows) one.send(pad)
-      },
-
-      close: () => windows.delete(connection),
-    }
-  })
-}`
-
-export const BEAT_GO = `func Beat(c *tsugo.Ctx[User], _ tsugo.None) (*tsugo.Socket, error) {
-    windows := windowsOf(c.User.ID)
-
-    return tsugo.NewSocket(func(conn *tsugo.Connection) tsugo.Handlers {
-        windows.Store(conn, true)
-
-        return tsugo.Handlers{
-            Message: func(pad tsugo.Message) error {
-                for one := range windows.Range {
-                    _ = one.(*tsugo.Connection).Send(pad)
-                }
-
-                return nil
-            },
-
-            Close: func() { windows.Delete(conn) },
-        }
-    }), nil
-}`

@@ -1,7 +1,5 @@
-import { useSyncExternalStore } from 'react'
-
-import type { Pads, Person, ToBrowser, ToServer } from '@/lib/party'
-import { hit } from '@/lib/sound'
+import { createLine } from '@/lib/line'
+import type { Person, ToBrowser, ToServer } from '@/lib/party'
 
 /** What all the islands of the first page know about the other people. */
 type State = {
@@ -9,136 +7,57 @@ type State = {
   you: number
   count: number
   people: Person[]
-  pads: Pads
 
   /** Who barked last. Each message has a new list. */
   loud: number[]
 }
 
-const EMPTY: State = { isOpen: false, you: 0, count: 0, people: [], pads: {}, loud: [] }
-
 /** Milliseconds. */
-const FIRST_WAIT = 1000
-const LONGEST_WAIT = 30_000
 const BETWEEN_PLACES = 300
 
-let state = EMPTY
-let line: WebSocket | undefined
-let misses = 0
-let retry: ReturnType<typeof setTimeout> | undefined
 let place = { sent: 0, now: 0, timer: undefined as ReturnType<typeof setTimeout> | undefined }
 
-const listeners = new Set<() => void>()
-
-function change(values: Partial<State>) {
-  state = { ...state, ...values }
-
-  for (const listener of listeners) listener()
-}
-
-/** The first island that listens opens the line, and the last one closes it. */
-function subscribe(listener: () => void) {
-  if (!listeners.size) open()
-
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-
-    // Turbo can put the next page in at this moment.
-    setTimeout(() => !listeners.size && close())
-  }
-}
-
-export const useParty = () => useSyncExternalStore(subscribe, () => state, () => EMPTY)
-
-function open() {
-  if (line) return
-
-  clearTimeout(retry)
-
-  const own = new WebSocket('/party')
-
-  line = own
-
-  own.onmessage = ({ data }) => {
-    misses = 0
-
-    hear(JSON.parse(data as string) as ToBrowser)
-  }
-
-  own.onclose = () => {
-    if (line !== own) return
-
-    line = undefined
-    change(EMPTY)
-
-    if (listeners.size) retry = setTimeout(open, Math.min(LONGEST_WAIT, FIRST_WAIT * 2 ** misses++) * (0.5 + Math.random()))
-  }
-}
-
-function close() {
-  const own = line
-
-  line = undefined
-  state = EMPTY
-
-  clearTimeout(retry)
-  own?.close()
-}
-
-function hear(message: ToBrowser) {
+function hear(state: State, message: ToBrowser): State {
   const { people } = state
 
-  if (message.type === 'welcome') {
-    const { count, pads } = message
+  switch (message.type) {
+    case 'welcome':
+      return { isOpen: true, you: message.you, people: message.people, count: message.count, loud: [] }
 
-    change({ isOpen: true, you: message.you, people: message.people, count, pads, loud: [] })
-  }
+    case 'in':
+      return { ...state, people: [...people, message.person], count: message.count }
 
-  if (message.type === 'in') change({ people: [...people, message.person], count: message.count })
+    case 'out':
+      return { ...state, people: people.filter(({ id }) => id !== message.id), count: message.count }
 
-  if (message.type === 'out') change({ people: people.filter(({ id }) => id !== message.id), count: message.count })
+    case 'moves': {
+      const places = new Map(message.moves)
 
-  if (message.type === 'moves') {
-    const places = new Map(message.moves)
+      return { ...state, people: people.map(one => ({ ...one, at: places.get(one.id) ?? one.at })) }
+    }
 
-    change({ people: people.map(one => ({ ...one, at: places.get(one.id) ?? one.at })) })
-  }
-
-  if (message.type === 'barks') change({ loud: message.ids })
-
-  if (message.type === 'pad') {
-    const { key, isOn } = message
-    const pads = { ...state.pads }
-
-    if (isOn) pads[key] = true
-    else delete pads[key]
-
-    change({ pads })
+    case 'barks':
+      return { ...state, loud: message.ids }
   }
 }
 
-function send(message: ToServer) {
-  if (line?.readyState === WebSocket.OPEN) line.send(JSON.stringify(message))
-}
+const line = createLine<State, ToBrowser>({
+  path: '/party',
+  empty: { isOpen: false, you: 0, count: 0, people: [], loud: [] },
+  hear,
+})
+
+export const useParty = line.useLine
+
+const send = (message: ToServer) => line.send(message)
 
 export const sendBark = () => send({ type: 'bark' })
-
-/** The answer of the server changes the pad, in all the windows of this person. */
-export function press(voice: number, step: number) {
-  const key = `${voice}-${step}`
-
-  if (!state.pads[key]) hit(voice, step)
-
-  send({ type: 'pad', key })
-}
 
 /** "at" is from 0 to 1. The others get the last one, a few times in a second. */
 export function moveTo(at: number) {
   place.now = Number(at.toFixed(3))
 
-  if (place.timer || !state.isOpen || Math.abs(place.now - place.sent) < 0.004) return
+  if (place.timer || !line.now().isOpen || Math.abs(place.now - place.sent) < 0.004) return
 
   place.timer = setTimeout(() => {
     place = { sent: place.now, now: place.now, timer: undefined }
@@ -146,6 +65,3 @@ export function moveTo(at: number) {
     send({ type: 'at', at: place.now })
   }, BETWEEN_PLACES)
 }
-
-/** For the drum machine, which reads it between two steps. */
-export const padsNow = () => state.pads

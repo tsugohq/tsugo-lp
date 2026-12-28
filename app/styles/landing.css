@@ -1390,8 +1390,19 @@ button.on-rail:hover img {
   line-height: 1.4;
 }
 
+.to-file {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: auto;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-weight: 700;
+}
+
 .beat-code .src {
-  min-height: 370px;
+  height: 420px;
+  overflow: auto;
 }
 
 .pads {
@@ -1499,8 +1510,8 @@ button.on-rail:hover img {
   background: var(--line);
 }
 
-.beat-code:not(:has(#beat-go:checked)) .beat-other,
-.beat-code:has(#beat-go:checked) .beat-ts {
+.beat-code:not(:has(#beat-wav:checked)) .beat-sound,
+.beat-code:has(#beat-wav:checked) .beat-index {
   display: none;
 }
 

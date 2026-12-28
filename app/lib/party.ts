@@ -4,21 +4,14 @@ export const COATS = ['sesame', 'sakura', 'cream', 'red'] as const
 
 export type Coat = (typeof COATS)[number]
 
-export const VOICES = ['Drum', 'Wood', 'Bell', 'Bark']
-export const STEPS = 8
-
 /** "at" is the place in the page, from 0 to 1. */
 export type Person = { id: number; coat: Coat; at: number }
 
-/** The pads that are on. The keys are the voice and the step, for example "0-4". */
-export type Pads = Record<string, true>
-
-export type ToServer = { type: 'at'; at: number } | { type: 'bark' } | { type: 'pad'; key: string }
+export type ToServer = { type: 'at'; at: number } | { type: 'bark' }
 
 export type ToBrowser =
-  | { type: 'welcome'; you: number; count: number; people: Person[]; pads: Pads }
+  | { type: 'welcome'; you: number; count: number; people: Person[] }
   | { type: 'in'; person: Person; count: number }
   | { type: 'out'; id: number; count: number }
   | { type: 'moves'; moves: Array<[id: number, at: number]> }
   | { type: 'barks'; ids: number[] }
-  | { type: 'pad'; key: string; isOn: boolean }

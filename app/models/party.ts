@@ -1,10 +1,9 @@
 import type { Connection } from '@tsugo/core'
 import { z } from 'zod'
 
-import { COATS, type Person, STEPS, type ToBrowser, type ToServer, VOICES } from '@/lib/party'
-import { closeBeat, openBeat, pressPad } from '@/models/beat'
+import { COATS, type Person, type ToBrowser, type ToServer } from '@/lib/party'
 
-type Guest = Person & { connection: Connection; visitor: string }
+type Guest = Person & { connection: Connection }
 
 /** Only so many dogs have space on the screen. All the others are in the number. */
 const SEEN = 24
@@ -12,19 +11,16 @@ const SEEN = 24
 /** Milliseconds. The places and the barks go out together, so 50 people who press make one message and not 50. */
 const TOGETHER = 250
 
-/** A person who scrolls and plays stays far below this number of messages in one second. */
+/** A person who scrolls and barks stays far below this number of messages in one second. */
 const MOST_MESSAGES = 30
 const TOO_FAST = 4008
 
 /** For a server with 1 GB of memory, this is still a small part of it. */
 const MOST_GUESTS = 2000
 
-const PAD = new RegExp(`^[0-${VOICES.length - 1}]-[0-${STEPS - 1}]$`)
-
 const message = z.discriminatedUnion('type', [
   z.object({ type: z.literal('at'), at: z.number().min(0).max(1) }),
   z.object({ type: z.literal('bark') }),
-  z.object({ type: z.literal('pad'), key: z.string().regex(PAD) }),
 ])
 
 const guests = new Map<number, Guest>()
@@ -38,9 +34,9 @@ export const isFull = () => guests.size >= MOST_GUESTS
 export const countGuests = () => guests.size
 
 /** Puts a person in, and gives what their messages and their end do. */
-export function join(connection: Connection, visitor: string) {
+export function join(connection: Connection) {
   const id = ++lastId
-  const guest: Guest = { id, coat: COATS[id % COATS.length]!, at: 0, connection, visitor }
+  const guest: Guest = { id, coat: COATS[id % COATS.length]!, at: 0, connection }
 
   let messages = 0
 
@@ -48,7 +44,7 @@ export function join(connection: Connection, visitor: string) {
     messages = 0
   }, 1000)
 
-  send(guest, { type: 'welcome', you: id, count: guests.size + 1, people: [...guests.values()].slice(-SEEN).map(personOf), pads: openBeat(visitor, connection) })
+  send(guest, { type: 'welcome', you: id, count: guests.size + 1, people: [...guests.values()].slice(-SEEN).map(personOf) })
   guests.set(id, guest)
   sendAll({ type: 'in', person: personOf(guest), count: guests.size }, guest)
 
@@ -65,7 +61,6 @@ export function join(connection: Connection, visitor: string) {
       clearInterval(second)
       guests.delete(id)
       moved.delete(guest)
-      closeBeat(visitor, connection)
       sendAll({ type: 'out', id, count: guests.size })
     },
   }
@@ -74,9 +69,7 @@ export function join(connection: Connection, visitor: string) {
 function hear(guest: Guest, asked: ToServer) {
   if (asked.type === 'at') return move(guest, asked.at)
 
-  if (asked.type === 'bark') return bark(guest)
-
-  pressPad(guest.visitor, asked.key)
+  bark(guest)
 }
 
 function bark({ id }: Guest) {

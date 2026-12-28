@@ -15,6 +15,7 @@ You need Bun 1.4.5, Node 24 and pnpm.
 - The docs are in `content/docs`. A change in the framework needs a change here too.
 - Each folder of `templates/` is a complete app, with no other file of this repository. The site does not show them now.
 - The first page is live. `app/actions/party.ts` is the WebSocket of its people, and the shop is `app/actions/orders`.
+  The drum machine is in Go: `app/actions/beat` and `app/models/*.go`. So the build needs Go 1.27.
   Each person has their own orders and beat: `app/models/visitor.ts`. The data is only in memory, so there must be only
   one server.
 - `app/models/paint.ts` chooses the color of a visit, green or yellow, and keeps it in an encrypted cookie.

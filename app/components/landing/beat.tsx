@@ -1,8 +1,9 @@
+import INDEX from '@/actions/beat/index.go' with { type: 'text' }
+import WAV from '@/actions/beat/wav.go' with { type: 'text' }
 import { ListeningDog, Picture } from '@/components/dog'
 import { Rows, Source } from '@/components/file'
 import Listener from '@/components/landing/listener.client'
 import Machine from '@/components/landing/machine.client'
-import { BEAT_GO, BEAT_TS } from '@/lib/samples'
 
 export function Beat() {
   return (
@@ -13,8 +14,8 @@ export function Beat() {
             <h2 className="h2">Make your own beat</h2>
 
             <p className="lead">
-              An action can stay open. Each pad goes over a WebSocket to the server, and comes back to all your windows.
-              The session says which ones are yours. A small one is only this code.
+              Go runs this part. Each pad goes over a WebSocket to an action in Go, and comes back to all your windows.
+              A second action makes a sound file of your beat. The code here is the code that runs.
             </p>
           </div>
 
@@ -33,25 +34,27 @@ export function Beat() {
   )
 }
 
-/** The CSS shows the file of the radio button, so this needs no script. */
+const asRows = (file: string) => file.trimEnd().replaceAll('\t', '  ')
+
+/** The real files. The CSS shows the file of the radio button, so this needs no script. */
 function BeatCode() {
   return (
     <div className="file beat-code">
-      <div className="tabs" role="radiogroup" aria-label="Language">
+      <div className="tabs" role="radiogroup" aria-label="File">
         <label>
           <input type="radio" name="beat" className="sr-only" defaultChecked />
-          app/actions/beat.ts
+          beat/index.go
         </label>
 
         <label>
-          <input type="radio" name="beat" id="beat-go" className="sr-only" />
-          beat.go
+          <input type="radio" name="beat" id="beat-wav" className="sr-only" />
+          beat/wav.go
         </label>
       </div>
 
-      <Source name="beat.ts" className="beat-ts"><Rows code={BEAT_TS} /></Source>
+      <Source name="app/actions/beat/index.go" className="beat-index"><Rows code={asRows(INDEX)} /></Source>
 
-      <Source name="beat.go" className="beat-other"><Rows code={BEAT_GO} /></Source>
+      <Source name="app/actions/beat/wav.go" className="beat-sound"><Rows code={asRows(WAV)} /></Source>
     </div>
   )
 }
