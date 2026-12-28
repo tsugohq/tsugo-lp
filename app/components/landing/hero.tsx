@@ -5,7 +5,7 @@ import Pet from '@/components/landing/pet.client'
 
 const BOX = '0 -10 400 224'
 
-export function Hero({ barks }: { barks: number }) {
+export function Hero() {
   return (
     <section className="hero" data-track="hero">
       <div className="wide">
@@ -26,7 +26,7 @@ export function Hero({ barks }: { barks: number }) {
 
         <div className="stage">
           <div className="side">
-            <p>Press the dog. All the people on this page hear it.</p>
+            <p>Press the dog. You hear it, and the others see your small dog bark.</p>
           </div>
 
           <div className="dogbox">
@@ -42,7 +42,7 @@ export function Hero({ barks }: { barks: number }) {
           </div>
 
           <div className="side side-r">
-            <Barks start={barks} />
+            <Barks />
           </div>
         </div>
       </div>

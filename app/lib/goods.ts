@@ -10,4 +10,7 @@ export const GOODS = [
 
 export type Good = (typeof GOODS)[number]
 
+/** The goods with this text in the name. Without a text, all of them. */
+export const searchGoods = (text = '') => GOODS.filter(({ name }) => name.toLowerCase().includes(text.toLowerCase()))
+
 export const findGood = (id: string) => GOODS.find(good => good.id === id)

@@ -8,7 +8,7 @@ type Guest = Person & { connection: Connection }
 /** Only so many dogs have space on the screen. All the others are in the number. */
 const SEEN = 24
 
-/** Milliseconds. The places go out together, and not one by one. */
+/** Milliseconds. The places and the barks go out together, so 50 people who press make one message and not 50. */
 const TOGETHER = 250
 
 /** A person who scrolls and plays stays far below this number of messages in one second. */
@@ -28,18 +28,16 @@ const message = z.discriminatedUnion('type', [
 
 const guests = new Map<number, Guest>()
 const moved = new Set<Guest>()
+const barked = new Set<number>()
 
 /** A first beat, so that the machine is not empty. */
 const pads: Pads = Object.fromEntries(['0-0', '0-4', '1-2', '1-6', '2-0', '2-3', '2-6'].map(key => [key, { by: 0, coat: COATS[Number(key[0]) % COATS.length]! }]))
 
 let lastId = 0
-let barks = 0
 
 export const isFull = () => guests.size >= MOST_GUESTS
 
 export const countGuests = () => guests.size
-
-export const countBarks = () => barks
 
 /** Puts a person in, and gives what their messages and their end do. */
 export function join(connection: Connection) {
@@ -52,7 +50,7 @@ export function join(connection: Connection) {
     messages = 0
   }, 1000)
 
-  send(guest, { type: 'welcome', you: id, count: guests.size + 1, people: [...guests.values()].slice(-SEEN).map(personOf), pads, barks })
+  send(guest, { type: 'welcome', you: id, count: guests.size + 1, people: [...guests.values()].slice(-SEEN).map(personOf), pads })
   guests.set(id, guest)
   sendAll({ type: 'in', person: personOf(guest), count: guests.size }, guest)
 
@@ -77,7 +75,7 @@ export function join(connection: Connection) {
 function hear(guest: Guest, asked: ToServer) {
   if (asked.type === 'at') return move(guest, asked.at)
 
-  if (asked.type === 'bark') return sendAll({ type: 'bark', id: guest.id, barks: ++barks })
+  if (asked.type === 'bark') return bark(guest)
 
   const { key } = asked
   const { id, coat } = guest
@@ -86,6 +84,19 @@ function hear(guest: Guest, asked: ToServer) {
   else pads[key] = { by: id, coat }
 
   sendAll({ type: 'pad', key, pad: pads[key] ?? null, id, coat })
+}
+
+function bark({ id }: Guest) {
+  if (!barked.size) setTimeout(sendBarks, TOGETHER)
+
+  barked.add(id)
+}
+
+function sendBarks() {
+  const ids = [...barked].slice(0, SEEN)
+
+  barked.clear()
+  sendAll({ type: 'barks', ids })
 }
 
 function move(guest: Guest, at: number) {

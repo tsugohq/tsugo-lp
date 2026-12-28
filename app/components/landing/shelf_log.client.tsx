@@ -19,9 +19,9 @@ export default function ShelfLog() {
 
       if (!isOfShop(target)) return
 
-      const { pathname } = new URL(response.url)
-      const isForm = target instanceof HTMLFormElement
-      const what = isForm ? `POST ${new URL(target.action).pathname}` : `GET ${pathname}`
+      const { pathname, search } = new URL(response.url)
+      const isForm = target instanceof HTMLFormElement && target.method === 'post'
+      const what = isForm ? `POST ${new URL(target.action).pathname}` : `GET ${pathname}${search}`
       const result = response.redirected ? `303, then GET ${pathname}` : response.status
 
       setLines(lines => [...lines, `${what}   ${result}`].slice(-LINES))

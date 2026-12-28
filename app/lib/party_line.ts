@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 import type { Coat, Pads, Person, ToBrowser, ToServer } from '@/lib/party'
-import { hit, woof } from '@/lib/sound'
+import { hit } from '@/lib/sound'
 
 /** What all the islands of the first page know about the other people. */
 type State = {
@@ -10,14 +10,13 @@ type State = {
   count: number
   people: Person[]
   pads: Pads
-  barks: number
 
-  /** Who barked last. The number of barks says if it is a new one. */
-  barker: number
+  /** Who barked last. Each message has a new list. */
+  loud: number[]
   last?: { id: number; coat: Coat; isOn: boolean }
 }
 
-const EMPTY: State = { isOpen: false, you: 0, count: 0, people: [], pads: {}, barks: 0, barker: 0 }
+const EMPTY: State = { isOpen: false, you: 0, count: 0, people: [], pads: {}, loud: [] }
 
 /** Milliseconds. */
 const FIRST_WAIT = 1000
@@ -90,12 +89,12 @@ function close() {
 }
 
 function hear(message: ToBrowser) {
-  const { people, you } = state
+  const { people } = state
 
   if (message.type === 'welcome') {
-    const { count, pads, barks } = message
+    const { count, pads } = message
 
-    change({ isOpen: true, you: message.you, people: message.people, count, pads, barks, barker: 0, last: undefined })
+    change({ isOpen: true, you: message.you, people: message.people, count, pads, loud: [], last: undefined })
   }
 
   if (message.type === 'in') change({ people: [...people, message.person], count: message.count })
@@ -108,11 +107,7 @@ function hear(message: ToBrowser) {
     change({ people: people.map(one => ({ ...one, at: places.get(one.id) ?? one.at })) })
   }
 
-  if (message.type === 'bark') {
-    change({ barks: message.barks, barker: message.id })
-
-    if (message.id !== you) woof()
-  }
+  if (message.type === 'barks') change({ loud: message.ids })
 
   if (message.type === 'pad') {
     const { key, pad, id, coat } = message
@@ -129,10 +124,7 @@ function send(message: ToServer) {
   if (line?.readyState === WebSocket.OPEN) line.send(JSON.stringify(message))
 }
 
-export function bark() {
-  woof()
-  send({ type: 'bark' })
-}
+export const sendBark = () => send({ type: 'bark' })
 
 /** The answer of the server changes the pad, for this person too. */
 export function press(voice: number, step: number) {

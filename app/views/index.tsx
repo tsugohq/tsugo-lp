@@ -19,13 +19,12 @@ import { Seo } from '@/components/seo'
 import { SITE } from '@/lib/site'
 import { listWaiting } from '@/models/order'
 import { visitOf } from '@/models/paint'
-import { countBarks } from '@/models/party'
 
 export function load(ctx: Load) {
-  return { visit: visitOf(ctx), orders: listWaiting(), barks: countBarks() }
+  return { visit: visitOf(ctx), orders: listWaiting() }
 }
 
-export default function HomePage({ visit, orders, barks }: Page<typeof load>) {
+export default function HomePage({ visit, orders }: Page<typeof load>) {
   return (
     <div className="lp">
       <Seo title="tsugo, the web framework for TypeScript and Go" description={SITE.description} path="/" />
@@ -34,7 +33,7 @@ export default function HomePage({ visit, orders, barks }: Page<typeof load>) {
 
       <div className="cq">
         <main>
-          <Hero barks={barks} />
+          <Hero />
           <Types />
           <ShopSection orders={orders} />
           <Beat />

@@ -1,4 +1,4 @@
-import { type Good, GOODS } from '@/lib/goods'
+import { type Good, searchGoods } from '@/lib/goods'
 import type { Order } from '@/models/order'
 
 const yen = (price: number) => `¥${price}`
@@ -10,11 +10,15 @@ function Shelf({ children }: { children: React.ReactNode }) {
   return <turbo-frame id="shelf">{children}</turbo-frame>
 }
 
-export function Goods() {
+export function Goods({ search }: { search?: string }) {
+  const goods = searchGoods(search)
+
+  if (!goods.length) return <Shelf><p className="empty">The shop has no “{search}”.</p></Shelf>
+
   return (
     <Shelf>
       <div className="shelf">
-        {GOODS.map(good => (
+        {goods.map(good => (
           <a key={good.id} href={`/shop/${good.id}`} className="good">
             <Picture good={good} size={88} />
 

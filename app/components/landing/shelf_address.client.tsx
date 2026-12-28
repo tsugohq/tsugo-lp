@@ -12,7 +12,11 @@ export default function ShelfAddress() {
     const onLoad = ({ target }: Event) => {
       const { id, src } = target as FrameElement
 
-      if (id === 'shelf' && src) setPath(new URL(src).pathname)
+      if (id !== 'shelf' || !src) return
+
+      const { pathname, search } = new URL(src)
+
+      setPath(pathname + search)
     }
 
     // A refresh of Turbo would show the shelf again. The person continues with the same thing, in its newest version.

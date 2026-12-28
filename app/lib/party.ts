@@ -19,9 +19,9 @@ export type Pads = Record<string, Pad>
 export type ToServer = { type: 'at'; at: number } | { type: 'bark' } | { type: 'pad'; key: string }
 
 export type ToBrowser =
-  | { type: 'welcome'; you: number; count: number; people: Person[]; pads: Pads; barks: number }
+  | { type: 'welcome'; you: number; count: number; people: Person[]; pads: Pads }
   | { type: 'in'; person: Person; count: number }
   | { type: 'out'; id: number; count: number }
   | { type: 'moves'; moves: Array<[id: number, at: number]> }
-  | { type: 'bark'; id: number; barks: number }
+  | { type: 'barks'; ids: number[] }
   | { type: 'pad'; key: string; pad: Pad | null; id: number; coat: Coat }

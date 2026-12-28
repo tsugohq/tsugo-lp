@@ -10,18 +10,17 @@ const goTo = (at: number) => window.scrollTo({ top: at * (document.documentEleme
 
 /** The other people, at the place of the page that they read now. A press goes there. */
 export default function Rail() {
-  const { people, barks, barker } = useParty()
-  const [loud, setLoud] = useState(0)
+  const { people, loud } = useParty()
+  const [barking, setBarking] = useState<number[]>([])
 
   useEffect(() => {
-    if (!barker) return
+    if (!loud.length) return
 
-    setLoud(barker)
+    setBarking(ids => [...ids, ...loud])
 
-    const timer = setTimeout(() => setLoud(0), WOOF)
-
-    return () => clearTimeout(timer)
-  }, [barks, barker])
+    // The oldest ones are first. A new bark must not stop the others.
+    setTimeout(() => setBarking(ids => ids.slice(loud.length)), WOOF)
+  }, [loud])
 
   return (
     <div className="rail" role="group" aria-label="The other people on this page">
@@ -36,7 +35,7 @@ export default function Rail() {
         >
           <img src={`/dogs/${coat}.svg`} alt="" width="36" height="36" />
 
-          {loud === id && <span className="tag woof">woof!</span>}
+          {barking.includes(id) && <span className="tag woof">woof!</span>}
         </button>
       ))}
 

@@ -4,6 +4,7 @@ import Clock from '@/components/landing/clock.client'
 import Keeper from '@/components/landing/keeper.client'
 import ShelfAddress from '@/components/landing/shelf_address.client'
 import ShelfLog from '@/components/landing/shelf_log.client'
+import ShelfSearch from '@/components/landing/shelf_search.client'
 import { Goods, Ticket } from '@/components/shop'
 import { COUNTER, CREATE, SHELF } from '@/lib/samples'
 import type { Order } from '@/models/order'
@@ -16,7 +17,7 @@ export function ShopSection({ orders }: { orders: Order[] }) {
           <h2 className="h2">Two screens, and no reload</h2>
 
           <p className="lead">
-            The shelf is a Turbo Frame: a link in it changes only that part, so your note and the clock stay. Buy
+            The shelf is a Turbo Frame: a link or a search changes only that part, so your text and the clock stay. Buy
             something, and the counter gets it at once.
           </p>
         </div>
@@ -62,7 +63,7 @@ function ShopWindow() {
 
           <span>Page open for <Clock /></span>
 
-          <input id="shop-note" type="text" data-turbo-permanent aria-label="A note for the shop" placeholder="Write a note here" autoComplete="off" />
+          <ShelfSearch />
         </div>
 
         <div className="frame">

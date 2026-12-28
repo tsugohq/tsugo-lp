@@ -26,8 +26,8 @@ export default function PrivacyPage() {
 
       <p>
         While the first page is open, the other people on it can see how far you scrolled, the pads that you press, and
-        that the dog barked. In the shop, all the people see the orders. They do not see who you are. The note that you
-        write in the shop stays in your browser.
+        that your dog barked. In the shop, all the people see the orders. They do not see who you are, or what you search
+        in the shop.
       </p>
 
       <p>The server keeps all this only in its memory, and loses it when it starts again.</p>
