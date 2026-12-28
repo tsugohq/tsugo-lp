@@ -11,8 +11,8 @@ allowBuilds:
   workerd: false
 
 minimumReleaseAgeExclude:
-  - '@tsugo/cli@0.13.0 || 0.14.0'
-  - '@tsugo/core@0.13.0 || 0.14.0'
-  - '@tsugo/docs@0.13.0 || 0.14.0'
-  - '@tsugo/tailwind@0.13.0 || 0.14.0'
-  - '@tsugo/turbo@0.13.0 || 0.14.0'
+  - '@tsugo/cli@0.13.0 || 0.14.0 || 0.15.1'
+  - '@tsugo/core@0.13.0 || 0.14.0 || 0.15.1'
+  - '@tsugo/docs@0.13.0 || 0.14.0 || 0.15.1'
+  - '@tsugo/tailwind@0.13.0 || 0.14.0 || 0.15.1'
+  - '@tsugo/turbo@0.13.0 || 0.14.0 || 0.15.1'
