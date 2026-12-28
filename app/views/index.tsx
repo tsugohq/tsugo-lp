@@ -2,6 +2,7 @@ import type { Load, Page } from '@tsugo/core'
 
 import Bar from '@/components/bar.client'
 import { Footer } from '@/components/footer'
+import Install from '@/components/install.client'
 import { Beat } from '@/components/landing/beat'
 import { Bill } from '@/components/landing/bill'
 import { End } from '@/components/landing/end'
@@ -45,6 +46,7 @@ export default function HomePage({ visit, orders, barks }: Page<typeof load>) {
         <Footer />
       </div>
 
+      <Install />
       <Scroll />
     </div>
   )

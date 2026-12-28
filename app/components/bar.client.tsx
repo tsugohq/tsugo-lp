@@ -14,14 +14,17 @@ type BarProps = {
   isLive?: boolean
 }
 
-/** Goes away when the person scrolls down, and comes back when they scroll up. */
+/** Goes away when the person scrolls down, and comes back when they scroll up. It has a background only over the page. */
 export default function Bar({ isLive = false }: BarProps) {
   const [isAway, setAway] = useState(false)
+  const [isTop, setTop] = useState(true)
   const last = useRef(0)
 
   useEffect(() => {
     const onScroll = () => {
       const now = Math.max(0, window.scrollY)
+
+      setTop(now < 24)
 
       if (Math.abs(now - last.current) < 8) return
 
@@ -29,13 +32,14 @@ export default function Bar({ isLive = false }: BarProps) {
       last.current = now
     }
 
+    onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
 
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   return (
-    <header className="bar" data-away={isAway}>
+    <header className="bar" data-away={isAway} data-top={isTop}>
       <div className="bar-in">
         <a href="/" className="bar-home" aria-label="tsugo, the first page">
           <Word className="bar-word" />

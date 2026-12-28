@@ -36,7 +36,10 @@ export default function PrivacyPage() {
 
       <h2>On your device</h2>
 
-      <p>The browser keeps the light or dark mode that you choose in the docs, and files that make the site open faster.</p>
+      <p>
+        The browser keeps the light or dark mode that you choose in the docs, the day when the site can ask again to be
+        installed, and files that make the site open faster.
+      </p>
 
       <h2>Contact</h2>
 
