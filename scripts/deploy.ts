@@ -7,12 +7,15 @@
  */
 import { $ } from 'bun'
 
-const APP = 'tsugo-lp/web'
-
 const args = process.argv.slice(2)
 
 /** Both commands must go to the same server: "-r prod", or "-r=prod". */
 const remote = args.filter((arg, at) => /^(-r|--remote)(=|$)/.test(arg) || ['-r', '--remote'].includes(args[at - 1] ?? ''))
+
+const remoteName = remote.at(-1)?.replace(/^(-r|--remote)=/, '') ?? 'voodu'
+
+/** The same name as in .voodu/web.voodu: each remote has its own site and its own secret. "voodu" is production. */
+const APP = `tsugo-lp/${remoteName === 'voodu' ? 'web' : remoteName}`
 
 const config = await $`vd config ${APP} list -o json ${remote}`.quiet().nothrow()
 

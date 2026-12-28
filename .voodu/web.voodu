@@ -5,7 +5,10 @@
 # The server builds the Dockerfile from the files of this folder. The command also makes SESSION_SECRET,
 # the secret of the cookies, when the server has none: see scripts/deploy.ts.
 #
-# To try it at another address first: APP_HOST=preview.example.com pnpm deploy:landing …
+# VOODU_REMOTE_NAME is the name after -r. Voodu sets it, and it is empty for the remote "voodu", which is production.
+# So "-r preview" is a second site on the same server, tsugo-lp/preview. It needs its own addresses, one time:
+#
+#   vd config tsugo-lp/preview set APP_HOST=preview.tsugo.dev GO_HOST=go-preview.tsugo.dev -r preview
 
 deployment "tsugo-lp" "${VOODU_REMOTE_NAME:-web}" {
   # Only one: the people on the page and the orders of the shop are in its memory.
@@ -55,7 +58,7 @@ deployment "tsugo-lp" "${VOODU_REMOTE_NAME:-web}" {
 
 ingress "tsugo-lp" "${VOODU_REMOTE_NAME:-web}" {
   host    = "${APP_HOST:-tsugo.dev}"
-  service = "web"
+  service = "${VOODU_REMOTE_NAME:-web}"
   port    = 3000
 
   tls {
@@ -64,9 +67,9 @@ ingress "tsugo-lp" "${VOODU_REMOTE_NAME:-web}" {
 }
 
 # The Go module go.tsugo.dev/sdk: app/views/sdk.tsx.
-ingress "tsugo-lp" "go" {
-  host    = "${VOODU_REMOTE_NAME:-go.tsugo.dev}"
-  service = "web"
+ingress "tsugo-lp" "go${VOODU_REMOTE_NAME:-}" {
+  host    = "${GO_HOST:-go.tsugo.dev}"
+  service = "${VOODU_REMOTE_NAME:-web}"
   port    = 3000
 
   tls {
