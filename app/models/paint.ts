@@ -4,6 +4,9 @@ export const PAINTS = ['green', 'yellow', 'black'] as const
 
 export type Paint = (typeof PAINTS)[number]
 
+/** The first color of the page: --bg in app/styles/landing.css. The bar of the browser gets it too. */
+const PAGE: Record<Paint, string> = { green: '#0f4a3a', yellow: '#ffce3d', black: '#000000' }
+
 type Memory = { paint: Paint; visits: number }
 
 export type Visit = Memory & {
@@ -62,6 +65,20 @@ export function answer({ request, cookies }: Context, answer: Answer, paint: Pai
   else cookies.delete(COOKIE)
 
   visits.set(request, { paint, visits: 1, sealed: answer === 'yes' ? cookies.get(COOKIE) : undefined, answer })
+}
+
+type BarColor = { color: string; media?: string }
+
+/** What the browser puts around the page. The docs follow the light or dark mode of the device. */
+export function barColorsOf(ctx: Context): BarColor[] {
+  if (/^\/docs(\/|$)/.test(new URL(ctx.request.url).pathname)) {
+    return [
+      { color: '#ffffff', media: '(prefers-color-scheme: light)' },
+      { color: '#000000', media: '(prefers-color-scheme: dark)' },
+    ]
+  }
+
+  return [{ color: PAGE[visitOf(ctx).paint] }]
 }
 
 const answerOf = (text?: string): Answer | undefined => (text === 'yes' || text === 'no' ? text : undefined)

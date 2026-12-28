@@ -14,7 +14,6 @@ export default defineConfig({
 
   pwa: {
     description: 'The web framework for TypeScript and Go.',
-    color: '#1d1822',
     background: '#ffce3d',
   },
 

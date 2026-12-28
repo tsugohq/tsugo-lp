@@ -35,8 +35,9 @@
     color-scheme: dark !important;
   }
 
+  /* Safari gives this color to its bar, so it is the one of the first screen. */
   body {
-    background: var(--panel);
+    background: var(--bg);
     font-family: var(--font-sans);
   }
 
@@ -59,6 +60,11 @@
 
 *::-webkit-scrollbar {
   display: none;
+}
+
+/* The footer has another color than the body, so a pull at the end of the page must not show the body. */
+html:has(.lp) {
+  overscroll-behavior-y: none;
 }
 
 /* app: on a phone and in the installed app, the page is not a document */
