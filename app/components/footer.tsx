@@ -1,6 +1,8 @@
 import { HeadPicture } from '@/components/dog'
 import { Word } from '@/components/logo'
+import { Version } from '@/components/version'
 import { SITE } from '@/lib/site'
+import { cliVersion } from '@/models/version'
 
 const COLUMNS = [
   {
@@ -66,7 +68,11 @@ export function Footer() {
         </div>
 
         <div className="foot-end">
-          <p>© 2026 tsugo. <a href={`${SITE.repository}/blob/main/LICENSE`}>MIT license</a></p>
+          <p>
+            © 2026 tsugo. <a href={`${SITE.repository}/blob/main/LICENSE`}>MIT license</a>
+
+            <Version version={cliVersion()} className="foot-version" />
+          </p>
 
           <nav aria-label="Legal">
             <a href="/privacy">Privacy</a>

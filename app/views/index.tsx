@@ -1,6 +1,5 @@
 import type { Load, Page } from '@tsugo/core'
 
-import Bar from '@/components/bar.client'
 import { Consent } from '@/components/consent'
 import { Footer } from '@/components/footer'
 import Install from '@/components/install.client'
@@ -16,6 +15,7 @@ import { Ship } from '@/components/landing/ship'
 import { ShopSection } from '@/components/landing/shop_section'
 import { Types } from '@/components/landing/types'
 import { Seo } from '@/components/seo'
+import { SiteBar } from '@/components/site_bar'
 import { SITE } from '@/lib/site'
 import { listWaiting } from '@/models/order'
 import { visitOf } from '@/models/paint'
@@ -30,7 +30,7 @@ export default function HomePage({ visit, orders }: Page<typeof load>) {
     <div className="lp">
       <Seo title="tsugo, the web framework for TypeScript and Go" description={SITE.description} path="/" />
 
-      <Bar isLive />
+      <SiteBar isLive />
 
       <div className="cq">
         <main>

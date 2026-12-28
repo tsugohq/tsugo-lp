@@ -218,6 +218,23 @@
   height: auto;
 }
 
+.bar-version {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-left: -10px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.bar-version:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  opacity: 1;
+}
+
 .bar nav {
   display: flex;
   gap: 22px;
@@ -2049,6 +2066,11 @@ button.on-rail:hover img {
   margin: 0;
 }
 
+.foot-end .foot-version {
+  margin-left: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
 .foot-end nav {
   display: flex;
   gap: 28px;
@@ -2266,7 +2288,8 @@ button.on-rail:hover img {
 
   .faces,
   .people small,
-  .pill span {
+  .pill span,
+  .bar-version {
     display: none;
   }
 

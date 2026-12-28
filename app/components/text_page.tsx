@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
-import Bar from '@/components/bar.client'
 import { Footer } from '@/components/footer'
+import { SiteBar } from '@/components/site_bar'
 
 type TextPageProps = { title: string; children: ReactNode }
 
@@ -20,7 +20,7 @@ export function TextPage({ title, children }: TextPageProps) {
 export function SmallPage({ children }: { children: ReactNode }) {
   return (
     <div className="lp">
-      <Bar />
+      <SiteBar />
 
       <div className="cq">
         <main className="small wide">{children}</main>

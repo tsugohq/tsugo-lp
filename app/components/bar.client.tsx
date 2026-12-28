@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { Icon } from '@/components/icon'
 import { Word } from '@/components/logo'
+import { Version } from '@/components/version'
 import { useParty } from '@/lib/party_line'
 import { LINKS } from '@/lib/site'
 import { isSoundOn, onSoundChange, toggleSound } from '@/lib/sound'
@@ -12,10 +13,13 @@ const FACES = 3
 type BarProps = {
   /** Only the first page has other people and sounds. */
   isLive?: boolean
+
+  /** The one of the CLI on npm. */
+  version?: string
 }
 
 /** Goes away when the person scrolls down, and comes back when they scroll up. It has a background only over the page. */
-export default function Bar({ isLive = false }: BarProps) {
+export default function Bar({ isLive = false, version }: BarProps) {
   const [isAway, setAway] = useState(false)
   const [isTop, setTop] = useState(true)
   const last = useRef(0)
@@ -44,6 +48,8 @@ export default function Bar({ isLive = false }: BarProps) {
         <a href="/" className="bar-home" aria-label="tsugo, the first page">
           <Word className="bar-word" />
         </a>
+
+        <Version version={version} className="bar-version" />
 
         <nav aria-label="Main">
           {LINKS.map(({ title, href }) => <a key={href} href={href}>{title}</a>)}
