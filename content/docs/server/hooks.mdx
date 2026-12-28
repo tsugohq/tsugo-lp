@@ -24,12 +24,34 @@ A list names the hooks. Each one is an object with `action`, also when there is 
 export const before = [{ action: signedIn }]
 ```
 
-| List | When it runs |
+`action` has the function itself, without `()`. For each request, tsugo calls it with the context, as `await signedIn(ctx)`. So `{ session, db }` in the function takes two values out of that context.
+
+You can also write the function in the list:
+
+```ts
+export const before = [
+  {
+    action: ({ request }: Context) => {
+      if (!request.headers.has('x-api-key')) return new Response(null, { status: 401 })
+    },
+  },
+]
+```
+
+| List | When it runs | How tsugo calls `action` |
+|---|---|---|
+| `before` | Before the action or the page | `action(ctx)` |
+| `after` | After it, with the answer | `action(ctx, answer)` |
+| `around` | Before and after all the others | `action(ctx, next)`, and it returns the answer of `next()` |
+| `rescue` | When there is an error | `action(error, ctx)` |
+
+What a `before` function returns decides what comes next:
+
+| It returns | What tsugo does |
 |---|---|
-| `before` | Before the action or the page. It can stop the request |
-| `after` | After it, with the answer as the second value: `(ctx, answer) => {}` |
-| `around` | Before and after all the others: `(ctx, next) => next()` |
-| `rescue` | When there is an error: `(error, ctx) => {}` |
+| Nothing | Continues |
+| An object, such as `{ user }` | Puts its values in the context, and continues |
+| A `Response`, such as `redirect()` | Stops, and sends it. The action does not run |
 
 <Callout title="New in 0.14">
   The object with `action` is the only form. Before 0.14, a list had only functions. See [Changes](/docs/reference/changes).
@@ -106,6 +128,7 @@ export const before = [
 ]
 ```
 
+- tsugo calls them with the context too: `if(ctx)`.
 - The function of the hook runs if `if` gives a true value, and if `unless` does not. It can be `async`.
 - The condition sees the values of the hooks above it in the list.
 - A value from a hook with a condition can be missing, so its type has `undefined`.
