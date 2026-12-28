@@ -187,6 +187,10 @@ for event, err := range events {
 }
 ```
 
+## WebSockets
+
+An action that returns a `*tsugo.Socket` keeps the connection open, and sends and receives at any time. See [WebSockets](/docs/server/websockets#in-go). This needs tsugo 0.16.
+
 ## Answers that are not a value
 
 | Return this error | Answer |

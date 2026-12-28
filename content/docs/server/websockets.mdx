@@ -42,7 +42,7 @@ The function in `socket()` runs one time for each connection. Its variables belo
 
 `message` and `close` are optional. The function can use `await`: the messages wait until it ends.
 
-This needs tsugo 0.16 and `output: 'server'`. [Go](/docs/server/go) does not have it yet.
+This needs tsugo 0.16 and `output: 'server'`. For an action in Go, see [In Go](#in-go).
 
 <Callout title="Do you only want to update a page?">
   Use [the live updates of Turbo](/docs/turbo/live). They need no code in the browser.
@@ -194,6 +194,107 @@ export default function Room({ id }: { id: string }) {
 
 The list of people is in the memory of one server. With more than one container, send the messages through Redis or another service that all of them can read.
 
+## In Go
+
+It is the same: the action returns a `*tsugo.Socket`, with a function for each connection. The hooks stay in TypeScript, and run before Go:
+
+```go
+// app/actions/echo.go, at /echo
+package actions
+
+import "go.tsugo.dev/sdk"
+
+func Echo(c *tsugo.Ctx[tsugo.None], _ tsugo.None) (*tsugo.Socket, error) {
+	return tsugo.NewSocket(func(conn *tsugo.Connection) tsugo.Handlers {
+		_ = conn.Send(tsugo.Message{Text: "Welcome"})
+
+		return tsugo.Handlers{
+			Message: func(message tsugo.Message) error { return conn.Send(message) },
+			Close:   func() { println("the person left") },
+		}
+	}), nil
+}
+```
+
+- A `tsugo.Message` has `Text` or `Bytes`. If `Bytes` is not `nil`, the message is bytes.
+- `Message` gets one message at a time, in order. An error closes the connection, and goes to the log. For slow work, start a goroutine: all of them can use `conn.Send`.
+- `conn.Send` gives `net.ErrClosed` after the end, so a goroutine knows when to stop.
+- `conn.Close(4001, "the reason")` ends the connection. The code 0 is the usual end.
+- `c` lives as long as the connection. It ends when the person leaves, and `c.HTTP` works until then.
+- `Close` runs after that. To write in the database there, use `context.WithoutCancel(c)`.
+
+The room below is the one of the example above, with the same page and the same hook. Go runs the connections at the same time, so the list needs a lock:
+
+```go
+// app/actions/rooms/id_/ws.go, at /rooms/:id/ws
+package id_
+
+import (
+	"sync"
+
+	"go.tsugo.dev/sdk"
+)
+
+type WsContext struct {
+	User struct {
+		Name string `json:"name"`
+	} `json:"user"`
+
+	Params struct {
+		ID string `json:"id"`
+	} `json:"params"`
+}
+
+type room map[*tsugo.Connection]bool
+
+var (
+	lock  sync.Mutex
+	rooms = map[string]room{}
+)
+
+func Ws(c *tsugo.Ctx[WsContext], _ tsugo.None) (*tsugo.Socket, error) {
+	id, name := c.Values.Params.ID, c.Values.User.Name
+
+	return tsugo.NewSocket(func(conn *tsugo.Connection) tsugo.Handlers {
+		lock.Lock()
+
+		if rooms[id] == nil {
+			rooms[id] = room{}
+		}
+
+		rooms[id][conn] = true
+
+		lock.Unlock()
+
+		return tsugo.Handlers{
+			Message: func(message tsugo.Message) error {
+				lock.Lock()
+
+				defer lock.Unlock()
+
+				for person := range rooms[id] {
+					_ = person.Send(tsugo.Message{Text: name + ": " + message.Text})
+				}
+
+				return nil
+			},
+
+			Close: func() {
+				lock.Lock()
+
+				defer lock.Unlock()
+
+				delete(rooms[id], conn)
+
+				if len(rooms[id]) == 0 {
+					delete(rooms, id)
+				}
+			},
+		}
+	}), nil
+}
+```
+
 ## Example: a server in Python
 
 A model for speech or images often runs in Python. Keep it as a server in the private network, and put the action in front of it. The sign-in, the limits and the public address stay in tsugo:
@@ -227,7 +328,7 @@ The address comes from [the config](/docs/reference/config): `settings: { voiceU
 ## Limits
 
 - **Size:** a message can have 1 MB. For more, write `maxMessage: '4mb'` in `tsugo.config.ts`. A larger one closes the connection with the code 1009.
-- **A slow browser:** if more than 16 MB wait for it, the connection closes.
+- **A slow browser:** if more than 16 MB wait for it, the connection closes. In Go, this is also the limit for the messages that wait for `Message`.
 - **Number and time:** tsugo does not limit them. Count the connections in a hook, and end a long one with `setTimeout(() => connection.close(4000, 'time'), limit)`. Clear the timer in `close`.
 
 ## What to know
