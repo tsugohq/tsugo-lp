@@ -10,6 +10,7 @@
     "start": "tsugo start",
     "check": "eslint . && pnpm build && tsc -p .",
     "brand": "bun scripts/brand.ts",
+    "brand:kit": "bun scripts/brand_kit.tsx",
     "deploy:landing": "bun scripts/deploy.ts"
   },
   "dependencies": {

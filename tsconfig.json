@@ -11,7 +11,7 @@
     "jsx": "react-jsx",
     "allowImportingTsExtensions": true,
     "types": ["bun"],
-    "paths": { "@/*": ["./app/*"] }
+    "paths": { "@/*": ["./app/*"], "@scripts/*": ["./scripts/*"] }
   },
   "include": ["app", "config", "scripts", "tsugo.config.ts"]
 }
