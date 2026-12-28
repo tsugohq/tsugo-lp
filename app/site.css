@@ -52,6 +52,56 @@
   }
 }
 
+/* scroll: all of it works, and no bar shows */
+* {
+  scrollbar-width: none !important;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
+/* app: on a phone and in the installed app, the page is not a document */
+@media (pointer: coarse), (display-mode: standalone) {
+  html {
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* One finger scrolls. Two fingers, or two quick taps, do not zoom. */
+  body {
+    touch-action: pan-x pan-y;
+  }
+
+  :is(a, button, label, input) {
+    touch-action: manipulation;
+  }
+
+  :is(a, button, label, img, svg) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* The docs are for reading, so a person can copy their text. */
+  .lp {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .lp :is(input, .prose, .src) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+/* touch: the scroll of app/lib/touch_scroll.ts */
+html.lenis {
+  scroll-behavior: auto;
+}
+
 /* text of the small pages */
 @utility prose {
   & > * {

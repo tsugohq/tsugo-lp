@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { bell } from '@/lib/sound'
+import { vibrate } from '@/lib/vibrate'
 
 const LINES = 2
 
@@ -28,7 +29,13 @@ export default function ShelfLog() {
     }
 
     const onSubmit = ({ target }: Event) => {
-      if (isOfShop(target) && (target as HTMLFormElement).closest('#shelf')) bell()
+      if (!isOfShop(target)) return
+
+      // An order rings the bell. "Ready" at the counter is only a tap.
+      if (!(target as HTMLFormElement).closest('#shelf')) return vibrate('tap')
+
+      bell()
+      vibrate('done')
     }
 
     document.addEventListener('turbo:before-fetch-response', onAnswer)

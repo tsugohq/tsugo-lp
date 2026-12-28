@@ -182,8 +182,10 @@
   transition: transform 0.18s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
-.big:hover {
-  transform: scale(1.03);
+@media (hover: hover) {
+  .big:hover {
+    transform: scale(1.03);
+  }
 }
 
 .big:active {
@@ -493,8 +495,10 @@ button.on-rail {
   pointer-events: auto;
 }
 
-button.on-rail:hover img {
-  transform: scale(1.15);
+@media (hover: hover) {
+  button.on-rail:hover img {
+    transform: scale(1.15);
+  }
 }
 
 .me {
@@ -1190,8 +1194,10 @@ button.on-rail:hover img {
   transition: background 0.15s;
 }
 
-.good:hover {
-  background: var(--one);
+@media (hover: hover) {
+  .good:hover {
+    background: var(--one);
+  }
 }
 
 .good img {
@@ -1200,8 +1206,14 @@ button.on-rail:hover img {
   transition: transform 0.25s cubic-bezier(0.2, 1.8, 0.4, 1);
 }
 
-.good:hover img {
-  transform: translateY(-5px) rotate(-4deg);
+.good:active img {
+  transform: scale(0.92);
+}
+
+@media (hover: hover) {
+  .good:hover img {
+    transform: translateY(-5px) rotate(-4deg);
+  }
 }
 
 .good small {
@@ -1491,8 +1503,14 @@ button.on-rail:hover img {
   background: color-mix(in oklab, var(--line), var(--panel) 38%);
 }
 
-.pad:enabled:hover {
-  background: var(--dim);
+.pad:enabled:active {
+  transform: scale(0.9);
+}
+
+@media (hover: hover) {
+  .pad:enabled:hover {
+    background: var(--dim);
+  }
 }
 
 /* Each voice has its color. */

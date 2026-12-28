@@ -1,5 +1,6 @@
 import { createLine } from '@/lib/line'
 import { hit } from '@/lib/sound'
+import { vibrate } from '@/lib/vibrate'
 
 export const VOICES = ['Drum', 'Wood', 'Bell', 'Bark']
 export const STEPS = 8
@@ -38,6 +39,8 @@ export const isOnNow = (voice: number, step: number) => line.now().pads?.[voice]
 /** The answer of the server changes the pad, in all the windows of this person. */
 export function press(voice: number, step: number) {
   if (!isOnNow(voice, step)) hit(voice, step)
+
+  vibrate('tap')
 
   pressedAt = performance.now()
   line.send([voice, step])

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 
 import { useParty } from '@/lib/party_line'
+import { scrollToTop } from '@/lib/touch_scroll'
 
 /** Milliseconds. */
 const WOOF = 1500
 
 /** "at" is from 0 to 1, as in moveTo(). The page scrolls softly, if the person permits motion. */
-const goTo = (at: number) => window.scrollTo({ top: at * (document.documentElement.scrollHeight - window.innerHeight) })
+const goTo = (at: number) => scrollToTop(at * (document.documentElement.scrollHeight - window.innerHeight))
 
 /** The other people, at the place of the page that they read now. A press goes there. */
 export default function Rail() {

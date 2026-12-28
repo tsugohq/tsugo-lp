@@ -7,7 +7,7 @@
 #
 # To try it at another address first: APP_HOST=preview.example.com pnpm deploy:landing …
 
-deployment "tsugo-lp" "web" {
+deployment "tsugo-lp" "${VOODU_REMOTE_NAME:-web}" {
   # Only one: the people on the page and the orders of the shop are in its memory.
   replicas = 1
 
@@ -53,7 +53,7 @@ deployment "tsugo-lp" "web" {
   }
 }
 
-ingress "tsugo-lp" "web" {
+ingress "tsugo-lp" "${VOODU_REMOTE_NAME:-web}" {
   host    = "${APP_HOST:-tsugo.dev}"
   service = "web"
   port    = 3000
@@ -65,7 +65,7 @@ ingress "tsugo-lp" "web" {
 
 # The Go module go.tsugo.dev/sdk: app/views/sdk.tsx.
 ingress "tsugo-lp" "go" {
-  host    = "${GO_HOST:-go.tsugo.dev}"
+  host    = "${VOODU_REMOTE_NAME:-go.tsugo.dev}"
   service = "web"
   port    = 3000
 
