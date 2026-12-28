@@ -1,6 +1,6 @@
 import { File, Rows } from '@/components/file'
 import { COOKIE } from '@/lib/samples'
-import { otherPaint, type Visit } from '@/models/paint'
+import { paintAfter, type Visit } from '@/models/paint'
 
 /** How much of the cookie has space on a phone. */
 const SHOWN = 150
@@ -8,7 +8,7 @@ const SHOWN = 150
 /** It has the color of the next visit. */
 export function PaintSection({ visit }: { visit: Visit }) {
   return (
-    <section id="paint" className="paint" data-paint={otherPaint(visit.paint)} data-turbo-permanent>
+    <section id="paint" className="paint" data-paint={paintAfter(visit.paint)} data-turbo-permanent>
       <PaintText visit={visit} />
     </section>
   )
@@ -34,7 +34,7 @@ export function PaintText({ visit }: { visit: Visit }) {
 }
 
 function WithCookie({ paint, visits }: Visit) {
-  const next = otherPaint(paint)
+  const next = paintAfter(paint)
 
   return (
     <div>
@@ -53,10 +53,10 @@ function WithCookie({ paint, visits }: Visit) {
 function WithoutCookie({ paint }: Visit) {
   return (
     <div>
-      <h2 className="h2">Your next visit can be {otherPaint(paint)}</h2>
+      <h2 className="h2">Your next visit can be {paintAfter(paint)}</h2>
 
       <p className="lead">
-        The server chose {paint}, and it does not remember you. With an encrypted cookie, each visit gets the other color:
+        The server chose {paint}, and it does not remember you. With an encrypted cookie, each visit gets the next color:
         your browser keeps it, and only the server can read it.
       </p>
 

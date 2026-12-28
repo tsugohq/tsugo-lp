@@ -18,7 +18,7 @@ You need Bun 1.4.5, Node 24 and pnpm.
   The drum machine is in Go: `app/actions/beat` and `app/models/*.go`. So the build needs Go 1.27.
   Each person has their own orders and beat: `app/models/visitor.ts`. The data is only in memory, so there must be only
   one server.
-- `app/models/paint.ts` chooses the color of a visit, green or yellow, and keeps it in an encrypted cookie.
+- `app/models/paint.ts` chooses the color of a visit (green, yellow or black), and keeps it in an encrypted cookie.
 - `app/views/sdk.tsx` tells the Go tool where the module `go.tsugo.dev/sdk` is, and `app/views/go.tsx` does the same for
   its first name, `tsugo.clowk.dev/go`. Do not remove them.
 - `.voodu/web.voodu` publishes the site, and a push to `main` only checks it.

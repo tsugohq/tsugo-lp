@@ -1,6 +1,6 @@
 import type { Load } from '@tsugo/core'
 
-export const PAINTS = ['green', 'yellow'] as const
+export const PAINTS = ['green', 'yellow', 'black'] as const
 
 export type Paint = (typeof PAINTS)[number]
 
@@ -66,11 +66,8 @@ export function answer({ request, cookies }: Context, answer: Answer, paint: Pai
 
 const answerOf = (text?: string): Answer | undefined => (text === 'yes' || text === 'no' ? text : undefined)
 
-/** The first one is a surprise. After it, each visit gets the other color. */
-function nextPaint(last?: Paint): Paint {
-  if (last) return otherPaint(last)
+/** The first one is a surprise. After it, each visit gets the next color. */
+const nextPaint = (last?: Paint): Paint => (last ? paintAfter(last) : PAINTS[Math.floor(Math.random() * PAINTS.length)]!)
 
-  return Math.random() < 0.5 ? 'green' : 'yellow'
-}
-
-export const otherPaint = (paint: Paint): Paint => (paint === 'green' ? 'yellow' : 'green')
+/** After the last color, the first one comes again. */
+export const paintAfter = (paint: Paint): Paint => PAINTS[(PAINTS.indexOf(paint) + 1) % PAINTS.length]!
