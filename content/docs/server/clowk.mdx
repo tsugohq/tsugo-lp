@@ -17,7 +17,7 @@ If you know the Ruby gem, the names are the same:
 |---|---|
 | `config/initializers/clowk.rb` | `config/initializers/clowk.ts` |
 | `mount Clowk::Engine` | Four routes |
-| `before_action :authenticate_clowk!` | `before = [{ action: authenticateUser }]` |
+| `before_action :authenticate_clowk!` | `before = [{ action: authenticateClowk }]` |
 | `current_clowk` | `await currentClowk(ctx)` |
 | `current_clowk.avatar_url` | `user.avatar_url` |
 
@@ -108,13 +108,13 @@ Sign-out is a `post`, because a browser can open a `get` link before the click.
 
 ## Protect pages and actions
 
-`authenticateUser` is already a [hook](/docs/server/hooks). This file protects `/notes` and all below it:
+`authenticateClowk` is already a [hook](/docs/server/hooks). This file protects `/notes` and all below it:
 
 ```ts
 // app/hooks/notes.ts
-import { authenticateUser } from '@clowk/core'
+import { authenticateClowk } from '@clowk/core'
 
-export const before = [{ action: authenticateUser }]
+export const before = [{ action: authenticateClowk }]
 ```
 
 | Who asks | Result |
@@ -129,7 +129,7 @@ A phone or another program sends the same token in a header: `Authorization: Bea
 To protect only some functions of a file, use `only` or `except`:
 
 ```ts
-export const before = [{ action: authenticateUser, except: ['index', 'show'] }]
+export const before = [{ action: authenticateClowk, except: ['index', 'show'] }]
 ```
 
 ## Read the person
@@ -139,9 +139,9 @@ export const before = [{ action: authenticateUser, except: ['index', 'show'] }]
 ```ts
 // app/actions/me.ts
 import type { Action } from '@tsugo/core'
-import { authenticateUser, currentClowk } from '@clowk/core'
+import { authenticateClowk, currentClowk } from '@clowk/core'
 
-export const before = [{ action: authenticateUser }]
+export const before = [{ action: authenticateClowk }]
 
 export default async function me(ctx: Action) {
   const user = await currentClowk(ctx)
@@ -264,16 +264,16 @@ A hook follows the address, so it protects the Go actions too. To give them the 
 ```ts
 // app/hooks/reports.ts
 import type { Context } from '@tsugo/core'
-import { authenticateUser, currentClowk } from '@clowk/core'
+import { authenticateClowk, currentClowk } from '@clowk/core'
 
 async function withUser(ctx: Context) {
-  // authenticateUser runs first, so there is always a person here.
+  // authenticateClowk runs first, so there is always a person here.
   const { id, email, avatar_url } = (await currentClowk(ctx))!
 
   return { user: { id, email: email ?? '', avatar_url: avatar_url ?? '' } }
 }
 
-export const before = [{ action: authenticateUser }, { action: withUser }]
+export const before = [{ action: authenticateClowk }, { action: withUser }]
 ```
 
 ```go
