@@ -50,7 +50,7 @@ function UseRow() {
 
 export function Types() {
   return (
-    <section className="dark">
+    <section className="dark" id="types">
       <Picture box="0 -10 400 260" className="edge">
         <Paws />
       </Picture>

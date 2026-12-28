@@ -1,4 +1,5 @@
 import { PeekingHead, Picture } from '@/components/dog'
+import { Icon } from '@/components/icon'
 import Barks from '@/components/landing/barks.client'
 import Command from '@/components/landing/command.client'
 import Pet from '@/components/landing/pet.client'
@@ -18,9 +19,19 @@ export function Hero() {
           </p>
 
           <div className="acts">
-            <a className="big main" href="#shop">Open the shop</a>
-
             <Command />
+
+            <a className="langs" href="#types" aria-label="TypeScript and Go: see how they work together">
+              <span className="lang-ts">
+                <img src="/logos/typescript.svg" alt="" width={54} height={54} />
+              </span>
+
+              <Icon name="plus" />
+
+              <span className="lang-go">
+                <img src="/logos/go.svg" alt="" width={42} height={16} />
+              </span>
+            </a>
           </div>
         </div>
 

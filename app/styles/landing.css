@@ -544,15 +544,30 @@ button.on-rail {
   }
 }
 
+/* "You" has no space here. A bark goes away after a moment, so it can be above the text. */
 @media (max-width: 1400px) {
-  .rail .tag {
+  .rail .tag:not(.woof) {
     display: none;
   }
 }
 
+/* Small dogs, in the margin of the text. The button to the top is below them. */
 @media (max-width: 1100px) {
   .rail {
-    display: none;
+    right: -3px;
+    top: calc(92px + env(safe-area-inset-top));
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  .on-rail,
+  .on-rail img {
+    width: 27px;
+    height: 27px;
+  }
+
+  .rail .tag {
+    right: 32px;
+    top: 1px;
   }
 
   .go-top {
@@ -565,7 +580,7 @@ button.on-rail {
   --p: 0;
 
   position: relative;
-  padding-top: clamp(112px, 9.6cqi, 124px);
+  padding-top: calc(clamp(112px, 9.6cqi, 124px) + env(safe-area-inset-top));
   text-align: center;
   overflow: clip;
 }
@@ -592,7 +607,7 @@ button.on-rail {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  gap: 16px;
 }
 
 .cmd {
@@ -602,6 +617,51 @@ button.on-rail {
   font-family: var(--font-mono);
   font-weight: 500;
   padding: 0 22px;
+}
+
+/* TypeScript + Go: each logo is white, on the color of its language */
+.langs {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+}
+
+.langs span {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: transform 0.18s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.lang-ts {
+  background: #3178c6;
+}
+
+.lang-go {
+  background: #00acd7;
+}
+
+/* The two come together under the pointer, or under the finger. */
+@media (hover: hover) {
+  .langs:hover .lang-ts {
+    transform: translateX(4px) rotate(-4deg);
+  }
+
+  .langs:hover .lang-go {
+    transform: translateX(-4px) rotate(4deg);
+  }
+}
+
+.langs:active .lang-ts {
+  transform: translateX(6px);
+}
+
+.langs:active .lang-go {
+  transform: translateX(-6px);
 }
 
 .stage {
@@ -2336,6 +2396,31 @@ button.on-rail {
 }
 
 @media (max-width: 760px) {
+  /* The command and the logos go in one row. */
+  .acts {
+    align-items: center;
+    gap: 10px;
+  }
+
+  .cmd {
+    padding: 0 16px;
+  }
+
+  .langs {
+    gap: 5px;
+  }
+
+  .langs span {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+  }
+
+  .langs .ico {
+    width: 16px;
+    height: 16px;
+  }
+
   .ask {
     top: 0;
     left: auto;
@@ -2396,6 +2481,22 @@ button.on-rail {
 
   .pill {
     padding: 0 12px;
+  }
+}
+
+/* the smallest phones: the menu is in the screen, with the button of the sound */
+@media (max-width: 380px) {
+  .bar {
+    padding: 0 8px;
+  }
+
+  .bar-in {
+    gap: 10px;
+    padding: 0 4px 0 12px;
+  }
+
+  .bar nav {
+    gap: 10px;
   }
 }
 

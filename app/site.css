@@ -67,6 +67,29 @@ html:has(.lp) {
   overscroll-behavior-y: none;
 }
 
+/* status bar: in the installed app on iOS the page is behind the clock, which is always white. In a browser this has no height. */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: 60;
+  inset: 0 0 auto;
+  height: calc(env(safe-area-inset-top) * 1.25);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(#000 60%, transparent);
+  mask-image: linear-gradient(#000 60%, transparent);
+  pointer-events: none;
+}
+
+/* On a light page, a soft shade of the same color makes the clock visible. */
+body[data-paint='yellow']::before {
+  background: linear-gradient(rgb(150 82 0 / 0.6), rgb(150 82 0 / 0.38) 50%, transparent);
+}
+
+body:has(.tsugo-docs)::before {
+  background: linear-gradient(rgb(40 44 52 / 0.62), rgb(40 44 52 / 0.42) 50%, transparent);
+}
+
 /* app: on a phone and in the installed app, the page is not a document */
 @media (pointer: coarse), (display-mode: standalone) {
   html {

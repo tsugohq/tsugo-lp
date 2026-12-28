@@ -3,6 +3,7 @@ const ICONS = {
   soundOff: 'M4 9v6h4l5 4V5L8 9H4ZM17 9.5l5 5M22 9.5l-5 5',
   play: 'M7 4.5v15l12-7.5Z',
   stop: 'M8 5v14M16 5v14',
+  plus: 'M12 5v14M5 12h14',
   up: 'M12 19V5.5M5.5 12 12 5.5 18.5 12',
 }
 
