@@ -657,6 +657,33 @@ button.on-rail:hover img {
   letter-spacing: -0.03em;
 }
 
+/* The point of the balloon, to the dog. */
+.say::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -11px;
+  width: 20px;
+  height: 20px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 40%, 0 100%);
+}
+
+.ask {
+  left: 81%;
+  right: auto;
+  font-size: clamp(17px, 1.9cqi, 24px);
+  white-space: nowrap;
+  animation: ask 0.5s 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+@keyframes ask {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
 /* types: two files that write themselves with the scroll */
 .dark {
   position: relative;
@@ -2236,6 +2263,17 @@ button.on-rail:hover img {
 }
 
 @media (max-width: 760px) {
+  .ask {
+    top: 0;
+    left: auto;
+    right: 0;
+    width: min-content;
+    padding: 6px 14px;
+    line-height: 1.15;
+    text-align: left;
+    white-space: normal;
+  }
+
   .faces,
   .people small,
   .pill span {

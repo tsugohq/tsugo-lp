@@ -30,7 +30,7 @@ export function Hero() {
           </div>
 
           <div className="dogbox">
-            <Pet className="pet">
+            <Pet className="pet" ask="Press me, please">
               <Picture box={BOX} className="calm">
                 <PeekingHead />
               </Picture>
