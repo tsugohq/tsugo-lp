@@ -126,6 +126,22 @@ body:has(.tsugo-docs)::before {
   }
 }
 
+/* code: locked for a finger until a tap, so that the page scrolls. See app/lib/code_lock.ts. */
+@media (pointer: coarse) {
+  .file:has(.src):not([data-open]) {
+    cursor: pointer;
+  }
+
+  .file:not([data-open]) .src {
+    pointer-events: none;
+  }
+
+  .file[data-open] {
+    outline: 2px solid var(--str);
+    outline-offset: 2px;
+  }
+}
+
 /* touch: the scroll of app/lib/touch_scroll.ts */
 html.lenis {
   scroll-behavior: auto;

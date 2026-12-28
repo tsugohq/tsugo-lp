@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 
+import { startCodeLock } from '@/lib/code_lock'
 import { startTouchScroll } from '@/lib/touch_scroll'
 
 const APP = '(pointer: coarse), (display-mode: standalone)'
@@ -7,6 +8,8 @@ const APP = '(pointer: coarse), (display-mode: standalone)'
 /** On a phone and in the installed app, the page behaves as an app. The rest is in "app" of app/site.css. */
 export default function Touch() {
   useEffect(() => startTouchScroll(), [])
+
+  useEffect(() => startCodeLock(), [])
 
   useEffect(() => {
     const stop = new AbortController()

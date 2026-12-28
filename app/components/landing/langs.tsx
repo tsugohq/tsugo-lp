@@ -18,7 +18,7 @@ const GO_LETTERS = [
 /** TypeScript + Go, in the color of the text, so they are at home in each color of the page. */
 export function Langs() {
   return (
-    <a className="langs" href="#types" aria-label="TypeScript and Go: see how they work together">
+    <span className="langs" role="img" aria-label="TypeScript and Go">
       <svg viewBox="0 0 512 512" className="lang-ts" fill="currentColor" aria-hidden="true">
         <path fillRule="evenodd" d={TYPESCRIPT} />
       </svg>
@@ -32,6 +32,6 @@ export function Langs() {
           {GO_LETTERS.map(letter => <path key={letter} d={letter} />)}
         </g>
       </svg>
-    </a>
+    </span>
   )
 }

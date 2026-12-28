@@ -629,12 +629,10 @@ button.on-rail {
   gap: 14px;
   min-height: 54px;
   padding: 0 6px;
-  color: inherit;
 }
 
 .langs svg {
   flex: none;
-  transition: transform 0.18s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
 
 .lang-ts {
@@ -645,25 +643,6 @@ button.on-rail {
 .lang-go {
   width: 90px;
   height: 34px;
-}
-
-/* The two come together under the pointer, or under the finger. */
-@media (hover: hover) {
-  .langs:hover .lang-ts {
-    transform: translateX(4px);
-  }
-
-  .langs:hover .lang-go {
-    transform: translateX(-4px);
-  }
-}
-
-.langs:active .lang-ts {
-  transform: translateX(6px);
-}
-
-.langs:active .lang-go {
-  transform: translateX(-6px);
 }
 
 .stage {
