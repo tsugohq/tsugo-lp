@@ -17,8 +17,7 @@ WORKDIR /app
 
 # The packages stay in the cache until one of these files changes.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY templates ./templates
-RUN pnpm install --frozen-lockfile --filter .
+RUN pnpm install --frozen-lockfile
 
 COPY go.mod go.sum ./
 RUN go mod download

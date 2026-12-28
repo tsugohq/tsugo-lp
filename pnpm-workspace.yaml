@@ -1,13 +1,9 @@
-# Each template is a complete app. Here they use the packages of one lockfile.
-packages:
-  - templates/*
-
 # If not, a package with Bun as a peer installs the npm copy of Bun, which hides the installed one.
 autoInstallPeers: false
 
 minimumReleaseAgeExclude:
-  - '@tsugo/cli@0.13.0 || 0.14.0 || 0.15.1 || 0.16.0 || 0.17.2'
-  - '@tsugo/core@0.13.0 || 0.14.0 || 0.15.1 || 0.16.0 || 0.17.2'
-  - '@tsugo/docs@0.13.0 || 0.14.0 || 0.15.1 || 0.16.0 || 0.17.2'
-  - '@tsugo/tailwind@0.13.0 || 0.14.0 || 0.15.1 || 0.16.0 || 0.17.2'
-  - '@tsugo/turbo@0.13.0 || 0.14.0 || 0.15.1 || 0.16.0 || 0.17.2'
+  - '@tsugo/cli@0.17.2'
+  - '@tsugo/core@0.17.2'
+  - '@tsugo/docs@0.17.2'
+  - '@tsugo/tailwind@0.17.2'
+  - '@tsugo/turbo@0.17.2'
