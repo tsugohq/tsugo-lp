@@ -1440,8 +1440,25 @@ button.on-rail:hover img {
   background: var(--dim);
 }
 
+/* Each voice has its color. */
+.pad[data-voice='Drum'] {
+  --on: #c99263;
+}
+
+.pad[data-voice='Wood'] {
+  --on: #ff8fb0;
+}
+
+.pad[data-voice='Bell'] {
+  --on: #f6dcb4;
+}
+
+.pad[data-voice='Bark'] {
+  --on: #ff7a45;
+}
+
 .beat .pad[aria-pressed='true'] {
-  background: var(--kw);
+  background: var(--on);
 }
 
 .pad:disabled {

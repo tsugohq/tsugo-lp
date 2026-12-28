@@ -74,6 +74,7 @@ export default function Machine() {
                 key={`${name} ${step}`}
                 type="button"
                 className="pad"
+                data-voice={name}
                 data-now={step === now}
                 aria-pressed={isOn}
                 aria-label={`${name}, step ${step + 1}`}
