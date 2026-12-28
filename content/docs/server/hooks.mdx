@@ -18,6 +18,23 @@ export async function signedIn({ session, db }: Context) {
 }
 ```
 
+A list names the hooks. Each one is an object with `action`, also when there is only one:
+
+```ts
+export const before = [{ action: signedIn }]
+```
+
+| List | When it runs |
+|---|---|
+| `before` | Before the action or the page. It can stop the request |
+| `after` | After it, with the answer as the second value: `(ctx, answer) => {}` |
+| `around` | Before and after all the others: `(ctx, next) => next()` |
+| `rescue` | When there is an error: `(error, ctx) => {}` |
+
+<Callout title="New in 0.14">
+  The object with `action` is the only form. Before 0.14, a list had only functions. See [Changes](/docs/reference/changes).
+</Callout>
+
 ## Protect an area
 
 The path of a file in `app/hooks` is an address. `app/hooks/account.ts` protects `/account` and all below it, pages and actions:
@@ -25,7 +42,7 @@ The path of a file in `app/hooks` is an address. `app/hooks/account.ts` protects
 ```ts
 import { signedIn } from '@/lib/hooks'
 
-export const before = [signedIn]
+export const before = [{ action: signedIn }]
 ```
 
 A hook follows the address, and not the folder of the action. With `post('/buy', 'orders/create')` in [the routes](/docs/server/routes), `app/hooks/orders.ts` does not run. For a subdomain, `app/hooks/admin.ts` protects all of `admin.example.com`.
@@ -44,15 +61,67 @@ An action does the same: `Action<typeof schema, '/account'>`.
 
 [Request examples](/docs/server/examples) has hooks to copy: an API key, a limit, a language and more.
 
+## Only for some functions
+
+A file of `app/actions` with [many functions](/docs/server/actions#many-actions-in-one-file) can say which ones need a hook:
+
+```ts
+// app/actions/orders.ts
+import type { Action, Context } from '@tsugo/core'
+
+import { findOrder, type Order } from '@/models/order'
+
+const loadOrder = ({ params }: Context) => ({ order: findOrder(params.id!) })
+
+const onlyAdmin = ({ session }: Context) => {
+  if (!session.get('admin')) return new Response(null, { status: 403 })
+}
+
+export const before = [
+  { action: loadOrder, except: ['index', 'create'] },
+  { action: onlyAdmin, only: ['destroy'] },
+]
+
+export const show = ({ order }: Action & { order: Order }) => order
+```
+
+- `only` has the functions that need the hook, and `except` has those that do not. Without them, the hook is for all.
+- A name that is not a function of the file stops the build.
+- They work in the four lists. In `app/hooks`, use a condition, because a hook there follows the address.
+- `Action & { order: Order }` says that the function needs `order`. The build stops if no hook gives it.
+
+<Callout type="warning" title="The build does not compare the names with the values">
+  If `index` asks for `order`, the build accepts it, and the value is `undefined`. To check this too, end the list with `as const`.
+</Callout>
+
+## A condition
+
+`if` and `unless` are functions that receive the context. They work in each file:
+
+```ts
+// app/hooks/shop.ts
+export const before = [
+  { action: closed, unless: ({ session }: Context) => session.get('admin') },
+  { action: withReport, if: ({ query }: Context) => query.has('report') },
+]
+```
+
+- The function of the hook runs if `if` gives a true value, and if `unless` does not. It can be `async`.
+- The condition sees the values of the hooks above it in the list.
+- A value from a hook with a condition can be missing, so its type has `undefined`.
+- An error in a condition is an error of the request. It never opens the page.
+
 ## Change an error into an answer
 
-`rescue` is a list of functions that receive an error. One that returns a `Response` gives the answer, and without one the answer is a 500:
+`rescue` has functions that receive an error. One that returns a `Response` gives the answer, and without one the answer is a 500:
 
 ```ts
 // app/hooks/shop.ts
 export const rescue = [
-  (error: unknown) => {
-    if (error instanceof SoldOut) return Response.json({ ok: false, errors: { product: ['is sold out'] } }, { status: 409 })
+  {
+    action: (error: unknown) => {
+      if (error instanceof SoldOut) return Response.json({ ok: false, errors: { product: ['is sold out'] } }, { status: 409 })
+    },
   },
 ]
 ```
@@ -65,6 +134,8 @@ It also gets `Invalid`, for data that does not fit the schema. See [REST API](/d
 around → before (area) → before (file) → input → action or load → after (file) → after (area)
 ```
 
+In one list, the hooks run from the first line to the last. If the area and the file have the same function, it runs one time.
+
 `rescue` gets an error from any of them: first the one of the file, and then the one of the area.
 
 A hook works the same for an action in Go. `tsugo routes` shows the hook files of each address.
@@ -74,4 +145,5 @@ A hook works the same for an action in Go. `tsugo routes` shows the hook files o
 - A function that asks for a value that its hooks do not give.
 - A hook file for an address that does not exist.
 - An export with a wrong name, such as `befor`.
+- A hook with a wrong key, a wrong name in `only`, or no `action`.
 - Hooks in a layout, because a layout protects nothing.

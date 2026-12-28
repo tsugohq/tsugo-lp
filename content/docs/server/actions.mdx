@@ -57,7 +57,7 @@ export const create = ({ db, input }: Action<typeof schemas.create>) => createOr
 
 `resources('orders')` in the routes makes `GET /orders` and `POST /orders`. For another name, such as `cancel`, write a line: `post('/orders/:id/cancel', 'orders/cancel')`. A function without a line stops the build.
 
-`before`, `after`, `around` and `rescue` of the file are for all its functions. [REST API](/docs/server/api) has a complete example. This needs tsugo 0.14.
+`before`, `after`, `around` and `rescue` of the file are for all its functions, or [only for some](/docs/server/hooks#only-for-some-functions): `{ action: loadOrder, only: ['show'] }`. [REST API](/docs/server/api) has a complete example. This needs tsugo 0.14.
 
 ## How the data arrives
 

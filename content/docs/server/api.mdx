@@ -80,6 +80,7 @@ export const cancel = ({ params }: Action<undefined, '/v1'>) => cancelOrder(para
 - `schemas` has the schema of each function that receives data. For `index` it checks the query.
 - `cancel` is not one of the five names, so it has its own line in the routes. Without the line, the build stops and shows it.
 - `Action<..., '/v1'>` also has what the hooks of `/v1` give: here, `client`.
+- A hook can be [only for some functions](/docs/server/hooks#only-for-some-functions), as `before_action` with `only:` in Rails.
 
 ## The key, the limit and the errors
 
@@ -120,13 +121,18 @@ function limited({ request }: Context) {
   if (count > LIMIT) return fail(429, 'too_many_requests')
 }
 
-export const before = [withKey, limited]
+export const before = [
+  { action: withKey },
+  { action: limited },
+]
 
 export const rescue = [
-  (error: unknown) => {
-    if (error instanceof NotFound) return fail(404, 'not_found')
+  {
+    action: (error: unknown) => {
+      if (error instanceof NotFound) return fail(404, 'not_found')
 
-    if (error instanceof Invalid) return fail(422, 'invalid', { fields: error.errors })
+      if (error instanceof Invalid) return fail(422, 'invalid', { fields: error.errors })
+    },
   },
 ]
 ```
@@ -156,7 +162,7 @@ The limit counts in one process. With two servers, count in Redis or in the data
 
 `rescue` changes an error into an answer, as `rescue_from` in Rails:
 
-- It is a list of functions. Each one receives the error and the context, and returns a `Response`, or nothing for an error that it does not know.
+- Each `action` receives the error and the context, and returns a `Response`, or nothing for an error that it does not know.
 - `Invalid` is what tsugo makes when the data does not fit the schema, or when an action returns `invalid({ ... })`. `error.errors` has the messages by field.
 - The `rescue` of an action file is before the one of `app/hooks/v1.ts`, and that one is before `app/hooks/index.ts`.
 - What nobody changes is a 500. It is in the log, and goes to [your service for errors](/docs/server/errors).

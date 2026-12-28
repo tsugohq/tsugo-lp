@@ -89,7 +89,7 @@ export default function contact({ input }: Action<typeof schema>) {
     says: 'A hook. It protects the pages and the actions of an area, also those in Go.',
     code: `import { signedIn } from '@/lib/hooks'
 
-export const before = [signedIn]`,
+export const before = [{ action: signedIn }]`,
     more: '/docs/server/hooks',
   },
   {

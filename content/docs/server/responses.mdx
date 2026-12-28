@@ -97,8 +97,10 @@ A `Response` keeps its own status and its own headers. The other headers of `res
 import type { Context } from '@tsugo/core'
 
 export const before = [
-  ({ response }: Context) => {
-    response.headers.set('x-api-version', '1')
+  {
+    action: ({ response }: Context) => {
+      response.headers.set('x-api-version', '1')
+    },
   },
 ]
 ```

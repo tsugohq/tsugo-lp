@@ -8,6 +8,19 @@ All the `@tsugo` packages have the same version, so update them together. The [c
 
 ## 0.14
 
+**A hook is now an object.** Change each list of `before`, `after`, `around` and `rescue`:
+
+```ts
+// Before
+export const before = [signedIn]
+
+// Now
+export const before = [{ action: signedIn }]
+```
+
+The build stops at an old list, and shows the new line.
+
+- [`only`, `except`, `if` and `unless`](/docs/server/hooks#only-for-some-functions) say when a hook runs, as in Rails.
 - [REST API](/docs/server/api): one file in `app/actions` can have `index`, `show`, `create`, `update` and `destroy`, in TypeScript and in Go.
 - [`response`](/docs/server/responses) changes the status and the headers of an answer, and the function still returns a normal value. In Go: `c.Response`.
 - [`rescue`](/docs/server/hooks#change-an-error-into-an-answer) changes an error into an answer.

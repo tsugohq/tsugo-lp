@@ -14,6 +14,7 @@ A server in Ruby has Rack, with `env` and middleware. In tsugo, the request and 
 | `req.query_parameters['sale']` | `query.get('sale')` |
 | `[status, headers, body]` | A `Response` |
 | A middleware | `around`, or `before` and `after` |
+| `before_action :load, only: [:show]` | [`{ action: load, only: ['show'] }`](/docs/server/hooks#only-for-some-functions) |
 | `constraints: ->(req) { … }` | `before`, with a `Response` or a redirect |
 
 The name of a file in `app/hooks` is the area that it works on. `app/hooks/index.ts` is for the complete app.
@@ -32,7 +33,7 @@ function toMobile({ request }: Context) {
   if (isPhone && pathname === '/') return redirect('/mobile')
 }
 
-export const before = [toMobile]
+export const before = [{ action: toMobile }]
 ```
 
 <Callout title="CSS is usually better">
@@ -72,7 +73,7 @@ function toLanguage({ request }: Context) {
   if (pathname === '/' && language.startsWith('pt')) return redirect('/pt')
 }
 
-export const before = [toLanguage]
+export const before = [{ action: toLanguage }]
 ```
 
 ## A key for an API
@@ -94,7 +95,7 @@ function withKey({ request, settings }: Context) {
   }
 }
 
-export const before = [withKey]
+export const before = [{ action: withKey }]
 ```
 
 The key comes from [the config](/docs/reference/config): `settings: { apiKey: env('API_KEY') }`. `timingSafeEqual` always takes the same time, so nobody can guess the key one letter at a time.
@@ -130,7 +131,7 @@ function limited({ request }: Context) {
   }
 }
 
-export const before = [limited]
+export const before = [{ action: limited }]
 ```
 
 <Callout type="warning" title="Use the header of your proxy">
@@ -151,7 +152,7 @@ function closed() {
   })
 }
 
-export const before = [closed]
+export const before = [{ action: closed }]
 ```
 
 ## A header in each answer
@@ -165,7 +166,7 @@ function hidden(_: Context, response: Response) {
   response.headers.set('x-robots-tag', 'noindex')
 }
 
-export const after = [hidden]
+export const after = [{ action: hidden }]
 ```
 
 `after` does not run when a `before` hook stops the request. For a header in those answers too, use `around`.
@@ -186,7 +187,7 @@ async function timed(_: Context, next: () => Promise<Response>) {
   return response
 }
 
-export const around = [timed]
+export const around = [{ action: timed }]
 ```
 
 ## Two hooks in one file
@@ -196,5 +197,8 @@ Each example has its own `before`. To use two of them, put the functions in `app
 ```ts
 import { closed, toLanguage } from '@/lib/hooks'
 
-export const before = [closed, toLanguage]
+export const before = [
+  { action: closed },
+  { action: toLanguage },
+]
 ```

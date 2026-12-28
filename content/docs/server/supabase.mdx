@@ -88,7 +88,7 @@ import { supabaseFor } from '@/lib/supabase'
 
 const withSupabase = (ctx: Context) => ({ supabase: supabaseFor(ctx) })
 
-export const before = [withSupabase]
+export const before = [{ action: withSupabase }]
 ```
 
 ```ts
@@ -103,7 +103,7 @@ async function signedIn({ supabase }: InArea<'/'>) {
   return { user: { id: data.claims.sub, email: data.claims.email } }
 }
 
-export const before = [signedIn]
+export const before = [{ action: signedIn }]
 ```
 
 The first hook gives `supabase` to all the pages and actions. The second one protects `/notes`.
