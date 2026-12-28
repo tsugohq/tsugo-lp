@@ -1,0 +1,240 @@
+---
+title: WebSockets
+description: An action that keeps the connection open, and sends and receives at any time.
+order: 2.6
+icon: plug
+---
+
+A WebSocket starts as a `GET`, so it is an action. Return `socket()`:
+
+```ts
+// app/actions/echo.ts, at /echo
+import { socket } from '@tsugo/core'
+
+export default function echo() {
+  return socket(connection => {
+    connection.send('Welcome')
+
+    return {
+      message: data => connection.send(data),
+      close: () => console.log('the person left'),
+    }
+  })
+}
+```
+
+In the browser:
+
+```ts
+const ws = new WebSocket('/echo')
+
+ws.onmessage = ({ data }) => console.log(data)
+```
+
+The function in `socket()` runs one time for each connection. Its variables belong to that connection, so you need no class.
+
+| Name | Use |
+|---|---|
+| `connection.send(data)` | Sends text or bytes |
+| `connection.close(code, reason)` | Ends the connection. The two values are optional. Your own codes are from 4000 to 4999 |
+| `message(data)` | Text arrives as a `string`, and bytes as a `Uint8Array` |
+| `close()` | The connection ended, from one side or the other. Stop here what you started |
+
+`message` and `close` are optional. The function can use `await`: the messages wait until it ends.
+
+This needs tsugo 0.16 and `output: 'server'`. [Go](/docs/server/go) does not have it yet.
+
+<Callout title="Do you only want to update a page?">
+  Use [the live updates of Turbo](/docs/turbo/live). They need no code in the browser.
+</Callout>
+
+## Sign-in and permission
+
+[Hooks](/docs/server/hooks) run before the connection opens, as for each action. A `Response` refuses it, and the action does not run:
+
+```ts
+// app/hooks/rooms.ts, for /rooms and all below it
+import type { Context } from '@tsugo/core'
+
+function signedIn({ session }: Context) {
+  const name = session.get('name')
+
+  return name ? { user: { name } } : new Response(null, { status: 401 })
+}
+
+export const before = [{ action: signedIn }]
+```
+
+For a permission that needs the parameter, put a hook in the file of the action:
+
+```ts
+const isMember = ({ user, params, db }: Context & Signed) =>
+  canOpen(db, user, params.id!) ? undefined : new Response(null, { status: 403 })
+
+export const before = [{ action: isMember }]
+```
+
+<Callout type="warning" title="A hook does not run for each message">
+  If the person signs out, or loses the permission, an open connection continues. For an important message, look in the database again, and close the connection.
+</Callout>
+
+Another site cannot open your WebSocket, also if the route has a `get` line. A program without a browser sends no `origin`, so it can. It still needs the sign-in.
+
+## Example: a room
+
+Each person in the room receives what the others write. The hook above protects the page and the WebSocket.
+
+```ts
+// app/actions/rooms/[id]/ws.ts, at /rooms/:id/ws
+import { type Action, type Connection, socket } from '@tsugo/core'
+
+type Signed = { user: { name: string } }
+
+const rooms = new Map<string, Set<Connection>>()
+
+export default function ws({ params, user }: Action & Signed) {
+  const id = params.id!
+
+  return socket(connection => {
+    const people = rooms.get(id) ?? new Set()
+
+    rooms.set(id, people.add(connection))
+
+    return {
+      message(text) {
+        for (const person of people) person.send(`${user.name}: ${text}`)
+      },
+
+      close() {
+        people.delete(connection)
+
+        if (!people.size) rooms.delete(id)
+      },
+    }
+  })
+}
+```
+
+The page is at `/rooms/:id`. A page and an action cannot answer the same `GET`, so the WebSocket has its own address:
+
+```tsx
+// app/views/rooms/[id].tsx
+import type { Load, Page } from '@tsugo/core'
+
+import Room from '@/components/room.client'
+
+export const load = ({ params }: Load) => ({ id: params.id! })
+
+export default function RoomPage({ id }: Page<typeof load>) {
+  return <Room id={id} />
+}
+```
+
+The [island](/docs/guides/islands) connects, and connects again after a problem:
+
+```tsx
+// app/components/room.client.tsx
+import { type FormEvent, useEffect, useRef, useState } from 'react'
+
+export default function Room({ id }: { id: string }) {
+  const [messages, setMessages] = useState<string[]>([])
+  const socket = useRef<WebSocket>(null)
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>
+
+    function connect() {
+      const ws = new WebSocket(`/rooms/${id}/ws`)
+
+      ws.onmessage = ({ data }) => setMessages(all => [...all, data])
+
+      // A deploy or a bad network closes it, so it starts again.
+      ws.onclose = () => {
+        timer = setTimeout(connect, 1000)
+      }
+
+      socket.current = ws
+    }
+
+    connect()
+
+    return () => {
+      const ws = socket.current!
+
+      ws.onclose = null
+
+      ws.close()
+      clearTimeout(timer)
+    }
+  }, [id])
+
+  function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (socket.current?.readyState !== WebSocket.OPEN) return
+
+    const form = event.currentTarget
+
+    socket.current.send(String(new FormData(form).get('text')))
+    form.reset()
+  }
+
+  return (
+    <form onSubmit={send}>
+      <ul>
+        {messages.map((text, i) => <li key={i}>{text}</li>)}
+      </ul>
+
+      <input name="text" aria-label="Message" required />
+      <button>Send</button>
+    </form>
+  )
+}
+```
+
+The list of people is in the memory of one server. With more than one container, send the messages through Redis or another service that all of them can read.
+
+## Example: a server in Python
+
+A model for speech or images often runs in Python. Keep it as a server in the private network, and put the action in front of it. The sign-in, the limits and the public address stay in tsugo:
+
+```ts
+// app/actions/voice.ts, at /voice
+import { type Action, type Message, socket } from '@tsugo/core'
+
+export default function voice({ settings }: Action) {
+  return socket(async browser => {
+    const python = new WebSocket(settings.voiceUrl)
+
+    python.onmessage = ({ data }) => browser.send(data)
+    python.onclose = () => browser.close()
+
+    await new Promise((done, fail) => {
+      python.onopen = done
+      python.onerror = fail
+    })
+
+    return {
+      message: (data: Message) => python.send(data),
+      close: () => python.close(),
+    }
+  })
+}
+```
+
+The address comes from [the config](/docs/reference/config): `settings: { voiceUrl: env('VOICE_URL') }`, for example `ws://127.0.0.1:8001/ws`. For the normal requests of the same server, use [`http`](/docs/server/http).
+
+## Limits
+
+- **Size:** a message can have 1 MB. For more, write `maxMessage: '4mb'` in `tsugo.config.ts`. A larger one closes the connection with the code 1009.
+- **A slow browser:** if more than 16 MB wait for it, the connection closes.
+- **Number and time:** tsugo does not limit them. Count the connections in a hook, and end a long one with `setTimeout(() => connection.close(4000, 'time'), limit)`. Clear the timer in `close`.
+
+## What to know
+
+- A request that is not a WebSocket gets the status 426.
+- The cookies and the session can change only in the action, before the connection opens. In `message` you can only read them.
+- An error in one of the functions closes only its connection, with the code 1011. The log and [`config/errors.ts`](/docs/server/errors) get it.
+- When the server stops, all the connections close with the code 1001. `close` can still use the [deps](/docs/server/deps).
+- `tsugo dev` also closes them when you save a file.
+- Caddy lets a WebSocket pass without configuration. See [the live updates](/docs/turbo/live) for nginx.
