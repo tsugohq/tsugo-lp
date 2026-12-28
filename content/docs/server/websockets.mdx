@@ -48,6 +48,23 @@ This needs tsugo 0.16 and `output: 'server'`. For an action in Go, see [In Go](#
   Use [the live updates of Turbo](/docs/turbo/live). They need no code in the browser.
 </Callout>
 
+## Send at any time
+
+The server does not have to wait for a message. Start the work in the function, and stop it in `close`:
+
+```ts
+// app/actions/clock.ts, at /clock
+import { socket } from '@tsugo/core'
+
+export default function clock() {
+  return socket(connection => {
+    const timer = setInterval(() => connection.send(new Date().toISOString()), 1000)
+
+    return { close: () => clearInterval(timer) }
+  })
+}
+```
+
 ## Sign-in and permission
 
 [Hooks](/docs/server/hooks) run before the connection opens, as for each action. A `Response` refuses it, and the action does not run:
@@ -223,6 +240,41 @@ func Echo(c *tsugo.Ctx[tsugo.None], _ tsugo.None) (*tsugo.Socket, error) {
 - `c` lives as long as the connection. It ends when the person leaves, and `c.HTTP` works until then.
 - `Close` runs after that. To write in the database there, use `context.WithoutCancel(c)`.
 
+To send at any time, start a goroutine. `c.Done()` tells it that the person left:
+
+```go
+// app/actions/clock.go, at /clock
+package actions
+
+import (
+	"time"
+
+	"go.tsugo.dev/sdk"
+)
+
+func Clock(c *tsugo.Ctx[tsugo.None], _ tsugo.None) (*tsugo.Socket, error) {
+	return tsugo.NewSocket(func(conn *tsugo.Connection) tsugo.Handlers {
+		go func() {
+			ticker := time.NewTicker(time.Second)
+
+			defer ticker.Stop()
+
+			for {
+				select {
+				case <-c.Done():
+					return
+
+				case now := <-ticker.C:
+					_ = conn.Send(tsugo.Message{Text: now.UTC().Format(time.RFC3339)})
+				}
+			}
+		}()
+
+		return tsugo.Handlers{}
+	}), nil
+}
+```
+
 The room below is the one of the example above, with the same page and the same hook. Go runs the connections at the same time, so the list needs a lock:
 
 ```go
@@ -295,6 +347,8 @@ func Ws(c *tsugo.Ctx[WsContext], _ tsugo.None) (*tsugo.Socket, error) {
 }
 ```
 
+A complete app with a room in Go, accounts and Postgres is in [`examples/app`](https://github.com/tsugohq/tsugo/tree/main/examples/app).
+
 ## Example: a server in Python
 
 A model for speech or images often runs in Python. Keep it as a server in the private network, and put the action in front of it. The sign-in, the limits and the public address stay in tsugo:
@@ -329,7 +383,7 @@ The address comes from [the config](/docs/reference/config): `settings: { voiceU
 
 - **Size:** a message can have 1 MB. For more, write `maxMessage: '4mb'` in `tsugo.config.ts`. A larger one closes the connection with the code 1009.
 - **A slow browser:** if more than 16 MB wait for it, the connection closes. In Go, this is also the limit for the messages that wait for `Message`.
-- **Number and time:** tsugo does not limit them. Count the connections in a hook, and end a long one with `setTimeout(() => connection.close(4000, 'time'), limit)`. Clear the timer in `close`.
+- **Number and time:** tsugo does not limit them. [This example](/docs/server/examples#a-limit-of-websockets) has a limit for both.
 
 ## What to know
 

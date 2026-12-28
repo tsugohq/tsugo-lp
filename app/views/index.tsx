@@ -6,6 +6,7 @@ import { DocsDrawing, IslandDrawing, PhoneDrawing } from '@/components/drawings'
 import FilesDemo from '@/components/files.client'
 import { Footer } from '@/components/footer'
 import Header from '@/components/header.client'
+import RoomDemo from '@/components/room.client'
 import { Seo } from '@/components/seo'
 import ShowIslands from '@/components/show_islands.client'
 import StartDemo from '@/components/start.client'
@@ -48,6 +49,12 @@ const INCLUDED = [
   { title: 'Hooks', text: 'Code before, after or around an area of the app.', href: '/docs/server/hooks' },
   { title: 'Sessions', text: 'An encrypted cookie, with no table to keep.', href: '/docs/server/sessions' },
   { title: 'Dependencies', text: 'Start a database one time, and use it in all the actions.', href: '/docs/server/deps' },
+  { title: 'Live pages', text: 'A change on the server shows in all the open pages, with Turbo.', href: '/docs/turbo/live' },
+  { title: 'REST API', text: 'One file for a resource, with a key, a limit and your own errors.', href: '/docs/server/api' },
+  { title: 'Workers', text: 'Jobs in the background, topics and cron, from the same app.', href: '/docs/server/workers' },
+  { title: 'Push notifications', text: 'A message on the phone, sent from TypeScript or Go.', href: '/docs/guides/push-notifications' },
+  { title: 'Security', text: 'Another site cannot use the session, and one line turns on a content policy.', href: '/docs/server/security' },
+  { title: 'Tests', text: 'Each test uses the real app, with its actions and its pages.', href: '/docs/guides/testing' },
   { title: 'Console', text: 'A prompt with the parts of your app ready to use.', href: '/docs/reference/commands' },
 ]
 
@@ -61,7 +68,7 @@ const OUTPUTS = [
   {
     code: `output: 'server'`,
     title: 'One executable',
-    text: 'For a small Docker image with no node_modules. Our example, with Postgres and Go, uses 29 MB of memory.',
+    text: 'For a small Docker image with no node_modules. Our example, with Postgres and Go, uses 40 MB of memory.',
     files: ['out/server', 'out/actions', 'out/public/'],
   },
 ]
@@ -136,6 +143,28 @@ export default function Home() {
           <div className="mt-10 md:mt-14">
             <FilesDemo />
           </div>
+        </Section>
+
+        <Section>
+          <Title>An action can stay open</Title>
+
+          <Lead>
+            Return a WebSocket from an action, in TypeScript or in Go. The hooks run first, so only a person who is signed in
+            comes in. Write in one window, and look at the other.
+          </Lead>
+
+          <div className="mt-10 md:mt-14">
+            <RoomDemo />
+          </div>
+
+          <p className="mt-6 max-w-[62ch] text-lg leading-relaxed text-quiet">
+            This site is only files, so the two windows are in your browser. In your app, this action is between them.
+          </p>
+
+          <p className="mt-1 flex flex-wrap gap-x-7">
+            <a href="/docs/server/websockets" className="link">Read about WebSockets</a>
+            <a href="https://github.com/tsugohq/tsugo/tree/main/examples/app" className="link">See a complete app</a>
+          </p>
         </Section>
 
         <Section>

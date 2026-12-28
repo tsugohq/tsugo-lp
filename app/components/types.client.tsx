@@ -1,6 +1,6 @@
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 
-import { Tones } from '@/components/code'
+import { Editor, Rows } from '@/components/editor'
 import { Face } from '@/components/logo'
 
 /** The two files start at these lines. The lines before them are the imports. */
@@ -20,44 +20,18 @@ const GO_AFTER = [
 ]
 
 const TS_BEFORE = [
-  'export default function Total({ month }: Props) {',
+  'export default function Total({ query }: Props) {',
   '  const [total, setTotal] = useState(0)',
   '',
   '  const load = async () => {',
-  `    const report = await call('/report', { month })`,
+  `    const res = await http.get('/report', { query })`,
   '',
-  '    if (report.ok) {',
+  '    if (res.ok) {',
 ]
 
 const TS_AFTER = ['    }', '  }', '', '  return <button onClick={load}>{total}</button>', '}']
 
 const NAMES = ['total', 'amount']
-
-type EditorProps = { file: string; language: 'Go' | 'TypeScript'; children: ReactNode }
-
-function Editor({ file, language, children }: EditorProps) {
-  return (
-    <figure className={`types-editor types-${language === 'Go' ? 'go' : 'ts'}`}>
-      <figcaption className="types-bar">
-        <span className="types-dot" />
-
-        <span className="grow">{file}</span>
-
-        <span className="max-sm:hidden">{language}</span>
-      </figcaption>
-
-      <pre tabIndex={0}><code>{children}</code></pre>
-    </figure>
-  )
-}
-
-function Rows({ lines, from }: { lines: string[]; from: number }) {
-  return lines.map((line, i) => (
-    <span key={i} className="types-row" data-line={from + i}>
-      <Tones text={line} />
-    </span>
-  ))
-}
 
 /** ツ between the two files. It is sad when the types do not fit. */
 function Judge({ isHappy }: { isHappy: boolean }) {
@@ -122,7 +96,7 @@ export default function TypesDemo() {
         <Rows lines={TS_BEFORE} from={TS_LINE} />
 
         <span className="types-row types-hot" data-line={TS_LINE + TS_BEFORE.length}>
-          {'      setTotal(report.data.'}
+          {'      setTotal(res.data.'}
 
           <span className="types-use">
             total
@@ -151,7 +125,7 @@ export default function TypesDemo() {
               <p>
                 <b className="types-bad">✗ The types are not correct:</b>
                 <br />
-                app/components/total.client.tsx(13,28): <span className="types-bad">error TS2339</span>: Property 'total' does not
+                app/components/total.client.tsx(13,25): <span className="types-bad">error TS2339</span>: Property 'total' does not
                 exist on type '&#123; amount: number; &#125;'.
               </p>
             )}

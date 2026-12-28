@@ -137,6 +137,44 @@ export const before = [{ action: limited }]
   Write [`ipHeader: 'cf-connecting-ip'`](/docs/server/deploy#the-address-of-the-person) in the config. Without it, all the people have the address of Cloudflare. The count is in one process, so with two servers use a database. `ip` needs tsugo 0.15.
 </Callout>
 
+## A limit of WebSockets
+
+Three open connections for each address, and one hour for each connection. `app/actions/feed.ts`:
+
+```ts
+import { type Context, socket } from '@tsugo/core'
+
+const LIMIT = 3
+const HOUR = 3_600_000
+
+const open = new Map<string, number>()
+
+export default function feed({ ip }: Context) {
+  if ((open.get(ip) ?? 0) >= LIMIT) return new Response(null, { status: 429 })
+
+  return socket(connection => {
+    const timer = setTimeout(() => connection.close(4000, 'time'), HOUR)
+
+    open.set(ip, (open.get(ip) ?? 0) + 1)
+
+    return {
+      message: data => connection.send(data),
+
+      close() {
+        const left = open.get(ip)! - 1
+
+        clearTimeout(timer)
+
+        if (left) open.set(ip, left)
+        else open.delete(ip)
+      },
+    }
+  })
+}
+```
+
+After a sign-in, count the ID of the person, and not the address: all the people in one office can have the same address. [WebSockets](/docs/server/websockets) has the other parts. This needs tsugo 0.16.
+
 ## Maintenance
 
 With `MAINTENANCE=1`, all the pages and actions give a 503. `app/hooks/index.ts`:

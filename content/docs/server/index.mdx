@@ -20,6 +20,7 @@ export default defineConfig({
   <Card title="Actions" href="/docs/server/actions">Receive data from a form, an island or another program.</Card>
   <Card title="Responses" href="/docs/server/responses">Choose the status, the headers and the body.</Card>
   <Card title="REST API" href="/docs/server/api">JSON for other programs, with a key, a limit and your own errors.</Card>
+  <Card title="WebSockets" href="/docs/server/websockets">Keep the connection open, and send at any time.</Card>
   <Card title="Routes" href="/docs/server/routes">Choose the methods and the addresses.</Card>
   <Card title="Hooks" href="/docs/server/hooks">Protect pages and actions.</Card>
   <Card title="Sessions" href="/docs/server/sessions">Know who the user is.</Card>
@@ -34,4 +35,4 @@ export default defineConfig({
   <Card title="Deploy" href="/docs/server/deploy">Run it in Docker.</Card>
 </Cards>
 
-`examples/app` in the repository uses all of this: accounts, a protected area, a database and a form.
+[`examples/app`](https://github.com/tsugohq/tsugo/tree/main/examples/app) in the repository uses all of this: accounts, a protected area, a database, a form, and a room over a WebSocket in Go.

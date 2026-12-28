@@ -183,8 +183,13 @@
 }
 
 /* types: two editors, and a wire between the two lines that share a type */
-.types {
+/* --row is also for the room */
+.types,
+.room {
   --row: 1.75rem;
+}
+
+.types {
   --good: #4ade80;
   --bad: #ff5c7a;
 
@@ -248,7 +253,7 @@
 .types-row {
   display: block;
   height: var(--row);
-  padding-inline: 1rem;
+  padding-inline: 1rem 0.5rem;
   line-height: var(--row);
 }
 
@@ -460,6 +465,143 @@
 @media (prefers-reduced-motion: reduce) {
   .types-wire-ts {
     transition: none;
+  }
+}
+
+/* room: the action, and the windows of two people */
+.room {
+  display: grid;
+  gap: 1rem;
+}
+
+.room-code pre {
+  min-height: calc(var(--row) * 14 + 1.625rem);
+}
+
+.room-languages {
+  display: flex;
+  align-self: stretch;
+}
+
+.room-languages button {
+  padding-inline: 0.75rem;
+  cursor: pointer;
+}
+
+.room-languages button:hover,
+.room-languages button[aria-pressed='true'] {
+  color: var(--color-text);
+}
+
+.room-languages button[aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--tone);
+  font-weight: 600;
+}
+
+.room-languages button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* room: the window of one person */
+.room-people {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+.room-window {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-panel);
+}
+
+.room-name {
+  display: flex;
+  height: 2.75rem;
+  flex: none;
+  align-items: center;
+  border-bottom: 1px solid var(--color-line);
+  padding-inline: 1rem;
+  font-weight: 600;
+}
+
+/* room: the newest message is the first one in the list, so the scroll stays at the bottom */
+.room-messages {
+  display: flex;
+  height: 8.5rem;
+  flex: 1 0 auto;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  gap: 0.375rem;
+  overflow-y: auto;
+  padding: 0.75rem 1rem;
+}
+
+.room-messages li {
+  max-width: 85%;
+  border-radius: 1rem;
+  padding: 0.3125rem 0.875rem;
+  background: var(--color-raise);
+  overflow-wrap: anywhere;
+}
+
+.room-messages .room-own {
+  align-self: flex-end;
+  background: var(--color-text);
+  color: var(--color-ink);
+}
+
+.room-form {
+  display: flex;
+  border-top: 1px solid var(--color-line);
+}
+
+.room-form input {
+  min-width: 0;
+  min-height: 3rem;
+  flex: 1;
+  padding-inline: 1rem;
+}
+
+.room-form input::placeholder {
+  color: var(--color-quiet);
+}
+
+.room-form button {
+  padding-inline: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.room-form :focus-visible {
+  outline-offset: -3px;
+}
+
+@media (width >= 40rem) and (width < 64rem) {
+  .room-people {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 64rem) {
+  .room {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .room-flash {
+    animation: room-flash 0.9s ease-out;
+  }
+
+  @keyframes room-flash {
+    from {
+      background: color-mix(in srgb, var(--tone) 55%, transparent);
+    }
   }
 }
 
