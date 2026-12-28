@@ -10,7 +10,7 @@
     "start": "tsugo start",
     "check": "eslint . && pnpm build && tsc -p .",
     "brand": "bun scripts/brand.ts",
-    "deploy:landing": "vd apply -f .voodu/web.voodu"
+    "deploy:landing": "bun scripts/deploy.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter-tight": "^5.3.1",

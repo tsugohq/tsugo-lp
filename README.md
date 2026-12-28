@@ -10,7 +10,7 @@ You need Bun 1.4.5, Node 24 and pnpm.
 | `pnpm dev` | Work on the site, with hot reload |
 | `pnpm check` | Lint, build and types |
 | `pnpm brand` | Makes the logo files, the dogs, the icons and the share image again. It uses the Brave browser on a Mac |
-| `pnpm deploy:landing` | Publishes on the server, with voodu. The first steps are in `.voodu/web.voodu` |
+| `pnpm deploy:landing` | Publishes on the server, with voodu. The first time, it makes `SESSION_SECRET` there. `-r <remote>` chooses the server |
 
 - The docs are in `content/docs`. A change in the framework needs a change here too.
 - Each folder of `templates/` is a complete app, with no other file of this repository. The site does not show them now.

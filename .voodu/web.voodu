@@ -1,13 +1,11 @@
 # The site: pages, docs, and the live parts of the first page (WebSocket).
 #
-#   vd apply -f .voodu/web.voodu -r <remote>
+#   pnpm deploy:landing -r <remote>
 #
-# The server builds the Dockerfile from the files of this folder. Before the first deploy, write the
-# secret of the cookies:
+# The server builds the Dockerfile from the files of this folder. The command also makes SESSION_SECRET,
+# the secret of the cookies, when the server has none: see scripts/deploy.ts.
 #
-#   vd config tsugo-lp/web set -r <remote> SESSION_SECRET="$(openssl rand -hex 32)"
-#
-# To try it at another address first: APP_HOST=preview.example.com vd apply …
+# To try it at another address first: APP_HOST=preview.example.com pnpm deploy:landing …
 
 deployment "tsugo-lp" "web" {
   # Only one: the people on the page and the orders of the shop are in its memory.
@@ -37,7 +35,7 @@ deployment "tsugo-lp" "web" {
         port = 3000
       }
 
-      period            = "15s"
+      period  = "15s"
       failure_threshold = 4
     }
   }
