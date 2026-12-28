@@ -4,6 +4,3 @@ out/
 .wrangler/
 .DS_Store
 .env*
-
-# scripts/templates.ts makes these. The pictures are in the repository.
-public/previews/*/

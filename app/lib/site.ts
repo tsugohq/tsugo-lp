@@ -7,6 +7,5 @@ export const SITE = {
 
 export const LINKS = [
   { title: 'Docs', href: '/docs' },
-  { title: 'Templates', href: '/templates' },
   { title: 'GitHub', href: SITE.repository },
 ]

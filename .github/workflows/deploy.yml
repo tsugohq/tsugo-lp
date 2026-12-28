@@ -43,10 +43,16 @@ jobs:
       # Lint, the build in out/, and the types.
       - run: pnpm check
 
-      # The token needs Account > Workers Scripts: Edit, and Zone > Workers Routes: Edit on tsugo.dev and clowk.dev.
+      # It makes the image of the container with Docker, which this computer has. The token needs Account > Workers Scripts: Edit
+      # and Containers: Edit, and Zone > Workers Routes: Edit on tsugo.dev and clowk.dev.
       - name: Deploy to Cloudflare
         if: github.event_name != 'pull_request'
-        run: pnpm exec wrangler deploy
+        run: |
+          test -n "$SESSION_SECRET" || { echo "The secret SESSION_SECRET is missing"; exit 1; }
+
+          jq -n '{ SESSION_SECRET: env.SESSION_SECRET }' > "$RUNNER_TEMP/secrets.json"
+          pnpm exec wrangler deploy --secrets-file "$RUNNER_TEMP/secrets.json"
         env:
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

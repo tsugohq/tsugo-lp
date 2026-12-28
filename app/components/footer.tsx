@@ -1,29 +1,78 @@
-import { Mark } from '@/components/logo'
+import { HeadPicture } from '@/components/dog'
+import { Word } from '@/components/logo'
 import { SITE } from '@/lib/site'
 
-const LINKS = [
-  { title: 'Docs', href: '/docs' },
-  { title: 'Templates', href: '/templates' },
-  { title: 'GitHub', href: SITE.repository },
-  { title: 'npm', href: 'https://www.npmjs.com/org/tsugo' },
-  { title: 'Terms', href: '/terms' },
+const COLUMNS = [
+  {
+    title: 'Features',
+    links: [
+      { title: 'Actions in Go', href: '/docs/server/go' },
+      { title: 'WebSockets', href: '/docs/server/websockets' },
+      { title: 'Live updates', href: '/docs/turbo/live' },
+      { title: 'Encrypted cookies', href: '/docs/server/cookies' },
+      { title: 'REST API', href: '/docs/server/api' },
+      { title: 'Islands', href: '/docs/guides/islands' },
+      { title: 'Tests', href: '/docs/guides/testing' },
+    ],
+  },
+  {
+    title: 'Plugins',
+    links: [
+      { title: 'Turbo', href: '/docs/turbo' },
+      { title: 'Documentation sites', href: '/docs/guides/documentation' },
+      { title: 'Push notifications', href: '/docs/guides/push-notifications' },
+      { title: 'Jobs and cron', href: '/docs/server/workers' },
+      { title: 'Tailwind CSS', href: '/docs/guides/styles#tailwind' },
+      { title: 'All the plugins', href: '/docs/guides/plugins' },
+    ],
+  },
+  {
+    title: 'Project',
+    links: [
+      { title: 'Documentation', href: '/docs' },
+      { title: 'Install', href: '/docs/install' },
+      { title: 'Changes', href: '/docs/reference/changes' },
+      { title: 'GitHub', href: SITE.repository },
+      { title: 'npm', href: 'https://www.npmjs.com/org/tsugo' },
+      { title: 'The code of this site', href: `${SITE.repository}-lp` },
+    ],
+  },
 ]
 
 export function Footer() {
   return (
-    <footer className="border-t border-line pb-[env(safe-area-inset-bottom)]">
-      <div className="wide flex flex-col gap-6 py-10 md:flex-row md:items-center md:justify-between">
-        <p className="flex items-center gap-3 text-quiet">
-          <Mark className="size-8 shrink-0" />
+    <footer className="foot">
+      <div className="wide">
+        <div className="foot-top">
+          <div className="foot-brand">
+            <a href="/" className="foot-word" aria-label="tsugo, the first page">
+              <HeadPicture />
 
-          tsugo is open source, with the MIT license. This site is made with it.
-        </p>
+              <Word />
+            </a>
 
-        <nav className="flex flex-wrap gap-x-7" aria-label="Footer">
-          {LINKS.map(({ title, href }) => (
-            <a key={href} href={href} className="flex min-h-11 items-center font-medium text-quiet hover:text-text">{title}</a>
+            <p>A web framework with pages in React, and actions in TypeScript or Go. It is open source, and this site is made with it.</p>
+          </div>
+
+          {COLUMNS.map(({ title, links }) => (
+            <nav key={title} aria-label={title}>
+              <h2>{title}</h2>
+
+              <ul>
+                {links.map(({ title, href }) => <li key={href}><a href={href}>{title}</a></li>)}
+              </ul>
+            </nav>
           ))}
-        </nav>
+        </div>
+
+        <div className="foot-end">
+          <p>© 2026 tsugo. <a href={`${SITE.repository}/blob/main/LICENSE`}>MIT license</a></p>
+
+          <nav aria-label="Legal">
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
+          </nav>
+        </div>
       </div>
     </footer>
   )

@@ -5,13 +5,12 @@
   "type": "module",
   "packageManager": "pnpm@12.8.1",
   "scripts": {
-    "dev": "bun scripts/templates.ts && tsugo dev",
-    "build": "bun scripts/templates.ts && tsugo build",
+    "dev": "tsugo dev",
+    "build": "tsugo build",
     "start": "tsugo start",
-    "check": "eslint . && pnpm build && tsc -p .",
+    "check": "eslint . && pnpm build && tsc -p . && tsc -p cloudflare",
     "brand": "bun scripts/brand.ts",
-    "pictures": "bun scripts/templates.ts --pictures",
-    "deploy:landing": "pnpm build && wrangler deploy"
+    "deploy:landing": "tsugo build --target linux-x64 && wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/inter-tight": "^5.3.1",
@@ -20,9 +19,11 @@
     "@tsugo/docs": "0.16.0",
     "@tsugo/turbo": "0.16.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@stylistic/eslint-plugin": "^6.1.0",
     "@tsugo/cli": "0.16.0",
     "@tsugo/tailwind": "0.16.0",

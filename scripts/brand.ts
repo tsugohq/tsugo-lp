@@ -1,55 +1,61 @@
-/** Makes the logo files, the icons and the share image in public/. Run it after a change of the logo: pnpm brand */
+/** Makes the logo files, the dogs, the icons and the share image in public/. Run it after a change of the logo: pnpm brand */
 import { WebView } from 'bun'
-import { createElement } from 'react'
+import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import Crowd from '@/components/crowd.client'
-import { Face, Logo, Mark } from '@/components/logo'
+import { Head, HeadPicture, SittingDog } from '@/components/dog'
+import { Logo, Word } from '@/components/logo'
+import { FURS } from '@/lib/coats'
 
 const BROWSER = '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser'
 
-const svgOf = (html: string) => html.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
+const YELLOW = '#ffce3d'
+const INK = '#1d1822'
 
-const logo = svgOf(renderToStaticMarkup(Logo({})))
-const mark = svgOf(renderToStaticMarkup(Mark({})))
+const svgOf = (element: ReactElement) => renderToStaticMarkup(element).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
 
-/** The mark on a full square, for the systems that cut the corners. "size" is the part that ツ uses. */
-const square = (size: number) => {
+/** The head on yellow. "size" is the part of the square that it uses, and "corner" is the radius. */
+const icon = (size: number, corner: number) => {
   const move = ((1 - size) * 100) / 2
+  const head = renderToStaticMarkup(createElement(Head, { line: 3 }))
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" stroke="#fff"><rect width="100" height="100" fill="#ff5a36" stroke="none"/><g transform="translate(${move} ${move}) scale(${size})">${renderToStaticMarkup(Face())}</g></svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="${corner}" fill="${YELLOW}"/><g transform="translate(${move} ${move + 1}) scale(${size})">${head}</g></svg>`
 }
 
-await Bun.write('public/logo.svg', logo.replace('currentColor', '#17171c'))
+const logo = svgOf(createElement(Logo))
+const mark = icon(0.8, 24)
+
+await Bun.write('public/logo.svg', logo.replace('currentColor', INK))
 await Bun.write('public/logo-dark.svg', logo.replace('currentColor', '#fff'))
 await Bun.write('public/icon.svg', mark)
 
+await Bun.write('public/dogs/tsugo.svg', svgOf(createElement(HeadPicture)))
+
+for (const [name, fur] of Object.entries(FURS)) await Bun.write(`public/dogs/${name}.svg`, svgOf(createElement(HeadPicture, { fur })))
+
 const font = await Bun.file('node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2').bytes()
-const crowd = renderToStaticMarkup(createElement(Crowd))
 
 const share = `<!doctype html>
 <style>
   @font-face { font-family: Tight; font-weight: 100 900; src: url(data:font/woff2;base64,${font.toBase64()}) }
 
-  body { width: 1200px; height: 630px; margin: 0; overflow: hidden; background: #000; color: #fff; font-family: Tight; text-align: center }
+  body { position: relative; width: 1200px; height: 630px; margin: 0; overflow: hidden; background: ${YELLOW}; color: ${INK}; font-family: Tight }
 
-  .crowd { display: block; width: 930px; margin: 66px auto 0 }
+  .word { position: absolute; left: 72px; top: 64px; width: 214px }
+  .dog { position: absolute; right: 20px; bottom: -14px; width: 500px }
 
-  .crowd-ts { fill: #ff5a36; stroke: #fff }
-  .crowd-go { fill: #2f6bff; stroke: #fff }
-  .crowd-you { fill: #fff; stroke: #17171c }
-  .crowd-tile use:first-child { stroke: #000; stroke-width: .05 }
-
-  h1 { margin: 52px 0 0; font-size: 74px; font-weight: 600; line-height: 1; letter-spacing: -0.035em }
+  h1 { position: absolute; left: 72px; bottom: 66px; margin: 0; font-size: 78px; font-weight: 700; line-height: .98; letter-spacing: -.05em }
 </style>
 
-${crowd}
+${svgOf(createElement(Word, { className: 'word' }))}
 
-<h1>The web framework<br>for TypeScript and Go</h1>`
+<svg class="dog" viewBox="-12 -12 440 412">${renderToStaticMarkup(createElement(SittingDog))}</svg>
+
+<h1>The web framework<br>for TypeScript<br>and Go</h1>`
 
 await picture('public/og-image.png', share, 1200, 630)
 await picture('public/icon.png', mark, 512, 512)
-await picture('public/icon-maskable.png', square(0.8), 512, 512)
+await picture('public/icon-maskable.png', icon(0.62, 0), 512, 512)
 
 process.exit(0)
 

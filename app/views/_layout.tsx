@@ -1,8 +1,16 @@
-import type { Layout } from '@tsugo/core'
+import type { Layout, Load } from '@tsugo/core'
 
 import '@/site.css'
+import '@/styles/landing.css'
 
-export default function RootLayout({ children }: Layout) {
+import { visitOf } from '@/models/paint'
+
+export function load(ctx: Load) {
+  return { paint: visitOf(ctx).paint }
+}
+
+/** The color is on <body>, because Turbo keeps the same <html> for all the pages. */
+export default function RootLayout({ paint, children }: Layout<typeof load>) {
   return (
     <html lang="en">
       <head>
@@ -10,7 +18,7 @@ export default function RootLayout({ children }: Layout) {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       </head>
 
-      <body className="bg-page font-sans tracking-[0.005em] text-text">{children}</body>
+      <body data-paint={paint}>{children}</body>
     </html>
   )
 }

@@ -5,7 +5,7 @@ import { SITE } from '@/lib/site'
 export default function TermsPage() {
   return (
     <TextPage title="Terms">
-      <Seo title="Terms | tsugo" description="The license of tsugo, and what this site does with your data." path="/terms" />
+      <Seo title="Terms | tsugo" description="The license of tsugo, and the rules of this site." path="/terms" />
 
       <h2>The software</h2>
 
@@ -17,11 +17,13 @@ export default function TermsPage() {
       <h2>This site</h2>
 
       <p>
-        This site has no accounts, no ads and no analytics. The browser keeps two things on your device: the
-        light or dark mode that you choose in the docs, and files that make the site open faster.
+        The shop on the first page is an example. It takes no money and sends nothing. An order stays in the memory of the
+        server for a short time.
       </p>
 
-      <p>Cloudflare serves the pages. It can process your IP address to do that and to stop attacks.</p>
+      <p>Other people use the live page too, so do not send requests to it with a program. The server closes a connection that sends too much.</p>
+
+      <p>What the site keeps about you is on <a href="/privacy">the page about privacy</a>.</p>
 
       <h2>Contact</h2>
 

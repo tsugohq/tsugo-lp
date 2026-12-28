@@ -1,23 +1,32 @@
 import type { ReactNode } from 'react'
 
+import Bar from '@/components/bar.client'
 import { Footer } from '@/components/footer'
-import Header from '@/components/header.client'
+
+type TextPageProps = { title: string; children: ReactNode }
 
 /** A small page with only text, for example the terms. */
-export function TextPage({ title, children }: { title: string; children: ReactNode }) {
+export function TextPage({ title, children }: TextPageProps) {
   return (
-    <>
-      <Header />
+    <SmallPage>
+      <h1 className="h2">{title}</h1>
 
-      <main className="flex min-h-svh flex-col">
-        <div className="pt-[calc(4.5rem+env(safe-area-inset-top))]">
-          <h1 className="wide pt-14 text-4xl leading-tight font-semibold tracking-[-0.03em] sm:text-6xl">{title}</h1>
-        </div>
+      <div className="prose">{children}</div>
+    </SmallPage>
+  )
+}
 
-        <div className="wide prose grow pt-8 pb-24">{children}</div>
-      </main>
+/** The bar and the footer of the first page, around another content. */
+export function SmallPage({ children }: { children: ReactNode }) {
+  return (
+    <div className="lp">
+      <Bar />
 
-      <Footer />
-    </>
+      <div className="cq">
+        <main className="small wide">{children}</main>
+
+        <Footer />
+      </div>
+    </div>
   )
 }

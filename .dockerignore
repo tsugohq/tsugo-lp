@@ -1,0 +1,4 @@
+*
+!out/server
+!out/public
+out/public/_headers

@@ -6,13 +6,16 @@ import { turbo } from '@tsugo/turbo'
 export default defineConfig({
   name: 'tsugo',
   url: 'https://tsugo.dev',
-  output: 'static',
+  output: 'server',
   csp: true,
+
+  // Cloudflare is in front of the server.
+  ipHeader: 'cf-connecting-ip',
 
   pwa: {
     description: 'The web framework for TypeScript and Go.',
-    color: '#000000',
-    background: '#000000',
+    color: '#1d1822',
+    background: '#ffce3d',
   },
 
   plugins: [
