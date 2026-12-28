@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { Icon } from '@/components/icon'
 import { drum } from '@/lib/drum'
-import { COATS, STEPS, VOICES } from '@/lib/party'
+import { STEPS, VOICES } from '@/lib/party'
 import { padsNow, press, useParty } from '@/lib/party_line'
 import { hit } from '@/lib/sound'
 
@@ -11,9 +11,9 @@ const STEP = 245
 
 const steps = Array.from({ length: STEPS }, (_, step) => step)
 
-/** All the people on the page share the pads. Each person hears them in their own time. */
+/** Each person has their own pads, in all their windows. */
 export default function Machine() {
-  const { isOpen, you, count, pads, last } = useParty()
+  const { isOpen, pads } = useParty()
   const [isPlaying, setPlaying] = useState(false)
   const [now, setNow] = useState(-1)
 
@@ -43,14 +43,6 @@ export default function Machine() {
     }
   }, [isPlaying])
 
-  function news() {
-    if (!isOpen) return 'The page connects to the server.'
-
-    if (last) return `${last.id === you ? 'You' : 'Somebody'} ${last.isOn ? 'added' : 'removed'} one.`
-
-    return count === 1 ? 'Only you are here now. Open this page in a second window to see it work.' : `${count - 1} more here now. Press a pad, and they hear it.`
-  }
-
   return (
     <div className="machine">
       <div className="m-top">
@@ -60,7 +52,7 @@ export default function Machine() {
           {isPlaying ? 'Stop' : 'Start the beat'}
         </button>
 
-        <p aria-live="polite">{news()}</p>
+        <p aria-live="polite">{isOpen ? 'Press the pads. A second window of your browser has the same ones.' : 'The page connects to the server.'}</p>
       </div>
 
       <div className="pads">
@@ -68,16 +60,15 @@ export default function Machine() {
           <span key={name}>{name}</span>,
 
           ...steps.map(step => {
-            const pad = pads[`${voice}-${step}`]
+            const isOn = `${voice}-${step}` in pads
 
             return (
               <button
                 key={`${name} ${step}`}
                 type="button"
                 className="pad"
-                data-by={pad ? (pad.by === you ? 'you' : pad.coat) : 'none'}
                 data-now={step === now}
-                aria-pressed={Boolean(pad)}
+                aria-pressed={isOn}
                 aria-label={`${name}, step ${step + 1}`}
                 disabled={!isOpen}
                 onClick={() => press(voice, step)}
@@ -86,20 +77,6 @@ export default function Machine() {
           }),
         ])}
       </div>
-
-      <ul className="who">
-        <li>
-          <i data-by="you" />
-
-          You
-        </li>
-
-        <li>
-          {COATS.map(coat => <i key={coat} data-by={coat} />)}
-
-          The others, in the color of their dog
-        </li>
-      </ul>
     </div>
   )
 }

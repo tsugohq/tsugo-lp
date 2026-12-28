@@ -3,10 +3,12 @@ import Turbo from '@tsugo/turbo'
 import { z } from 'zod'
 
 import { Ticket } from '@/components/shop'
+import { counterOf } from '@/lib/counter'
 import { findGood } from '@/lib/goods'
 import { createLimit } from '@/lib/limit'
 import { tellReady } from '@/lib/tell_ready'
 import { createOrder } from '@/models/order'
+import { visitorOf } from '@/models/visitor'
 
 export const schema = z.object({
   good: z.string().refine(id => findGood(id), 'The shop does not sell this'),
@@ -14,15 +16,16 @@ export const schema = z.object({
 
 const isPermitted = createLimit(20, 60_000)
 
-export default function create({ input, ip }: Action<typeof schema>) {
+export default function create({ input, ip, session }: Action<typeof schema>) {
   if (!isPermitted(ip)) return new Response('Too many orders. Wait one minute.', { status: 429 })
 
-  const { order, pushed } = createOrder(input.good)
+  const visitor = visitorOf({ session })
+  const { order, pushed } = createOrder(visitor, input.good)
 
-  if (pushed) tellReady(pushed)
+  if (pushed) tellReady(visitor, pushed)
 
   Turbo.broadcast(
-    'counter',
+    counterOf(visitor),
 
     <turbo-stream action="append" target="orders">
       <template><Ticket order={order} /></template>

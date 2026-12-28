@@ -78,7 +78,7 @@ function ShopWindow() {
   )
 }
 
-/** All the people see the same counter, and each one can finish an order. */
+/** The orders of this person only: app/channels/counter.ts. */
 function CounterWindow({ orders }: { orders: Order[] }) {
   return (
     <div className="win counter">

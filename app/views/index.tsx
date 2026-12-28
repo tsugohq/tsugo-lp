@@ -19,9 +19,10 @@ import { Seo } from '@/components/seo'
 import { SITE } from '@/lib/site'
 import { listWaiting } from '@/models/order'
 import { visitOf } from '@/models/paint'
+import { visitorOf } from '@/models/visitor'
 
 export function load(ctx: Load) {
-  return { visit: visitOf(ctx), orders: listWaiting() }
+  return { visit: visitOf(ctx), orders: listWaiting(visitorOf(ctx)) }
 }
 
 export default function HomePage({ visit, orders }: Page<typeof load>) {

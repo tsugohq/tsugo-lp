@@ -37,11 +37,12 @@ export const COUNTER = `<turbo-channel name="counter" />
   {orders.map(order => <Ticket key={order.id} order={order} />)}
 </ul>`
 
-export const CREATE = `export default function create({ input }: Action<typeof schema>) {
-  const { order } = createOrder(input.good)
+export const CREATE = `export default function create({ input, session }: Action<typeof schema>) {
+  const visitor = visitorOf({ session })
+  const { order } = createOrder(visitor, input.good)
 
   Turbo.broadcast(
-    'counter',
+    \`counter:\${visitor}\`,
 
     <turbo-stream action="append" target="orders">
       <template><Ticket order={order} /></template>
@@ -51,38 +52,38 @@ export const CREATE = `export default function create({ input }: Action<typeof s
   return redirect(\`/orders/\${order.id}\`, 303)
 }`
 
-export const BEAT_TS = `const band = new Set<Connection>()
+export const BEAT_TS = `export default function beat({ session }: Action) {
+  const windows = windowsOf(session.get('visitor'))
 
-export default function beat() {
   return socket(connection => {
-    band.add(connection)
+    windows.add(connection)
 
     return {
       message(pad) {
-        for (const one of band) one.send(pad)
+        for (const one of windows) one.send(pad)
       },
 
-      close: () => band.delete(connection),
+      close: () => windows.delete(connection),
     }
   })
 }`
 
-export const BEAT_GO = `var band sync.Map
+export const BEAT_GO = `func Beat(c *tsugo.Ctx[User], _ tsugo.None) (*tsugo.Socket, error) {
+    windows := windowsOf(c.User.ID)
 
-func Beat(c *tsugo.Ctx[tsugo.None], _ tsugo.None) (*tsugo.Socket, error) {
     return tsugo.NewSocket(func(conn *tsugo.Connection) tsugo.Handlers {
-        band.Store(conn, true)
+        windows.Store(conn, true)
 
         return tsugo.Handlers{
             Message: func(pad tsugo.Message) error {
-                for one := range band.Range {
+                for one := range windows.Range {
                     _ = one.(*tsugo.Connection).Send(pad)
                 }
 
                 return nil
             },
 
-            Close: func() { band.Delete(conn) },
+            Close: func() { windows.Delete(conn) },
         }
     }), nil
 }`

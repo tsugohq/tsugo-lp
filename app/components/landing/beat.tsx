@@ -10,11 +10,11 @@ export function Beat() {
       <div className="wide duo">
         <div className="beat-main">
           <div>
-            <h2 className="h2">Make a beat with strangers</h2>
+            <h2 className="h2">Make your own beat</h2>
 
             <p className="lead">
-              An action can stay open. Each pad goes over a WebSocket to all the people on this page, and theirs come to
-              you. A small one is only this code.
+              An action can stay open. Each pad goes over a WebSocket to the server, and comes back to all your windows.
+              The session says which ones are yours. A small one is only this code.
             </p>
           </div>
 

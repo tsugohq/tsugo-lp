@@ -10,11 +10,8 @@ export const STEPS = 8
 /** "at" is the place in the page, from 0 to 1. */
 export type Person = { id: number; coat: Coat; at: number }
 
-/** Who pressed the pad. The server presses some at the start, and has the id 0. */
-export type Pad = { by: number; coat: Coat }
-
-/** The keys are the voice and the step, for example "0-4". */
-export type Pads = Record<string, Pad>
+/** The pads that are on. The keys are the voice and the step, for example "0-4". */
+export type Pads = Record<string, true>
 
 export type ToServer = { type: 'at'; at: number } | { type: 'bark' } | { type: 'pad'; key: string }
 
@@ -24,4 +21,4 @@ export type ToBrowser =
   | { type: 'out'; id: number; count: number }
   | { type: 'moves'; moves: Array<[id: number, at: number]> }
   | { type: 'barks'; ids: number[] }
-  | { type: 'pad'; key: string; pad: Pad | null; id: number; coat: Coat }
+  | { type: 'pad'; key: string; isOn: boolean }

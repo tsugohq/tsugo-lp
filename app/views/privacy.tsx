@@ -17,17 +17,22 @@ export default function PrivacyPage() {
       </p>
 
       <p>
+        The cookie <code>__Host-session</code> has a random name for your browser, and nothing about you. The shop and the drum
+        machine need it, so that your orders and your beat are only yours. It is encrypted, and it ends after 14 days
+        without a visit.
+      </p>
+
+      <p>
         Your answer is in the cookie <code>consent</code>, also for 400 days, so that the page does not ask again. It has
-        only “yes” or “no”. If you reject, there is no other cookie. To change your answer, delete the cookies of this site
+        only “yes” or “no”. If you reject, the site does not write the color. To change your answer, delete the cookies of this site
         in your browser, and the page asks again.
       </p>
 
       <h2>The live page</h2>
 
       <p>
-        While the first page is open, the other people on it can see how far you scrolled, the pads that you press, and
-        that your dog barked. In the shop, all the people see the orders. They do not see who you are, or what you search
-        in the shop.
+        While the first page is open, the other people on it can see how far you scrolled, and that your dog barked. They
+        do not see who you are, your orders, your beat or what you search in the shop.
       </p>
 
       <p>The server keeps all this only in its memory, and loses it when it starts again.</p>

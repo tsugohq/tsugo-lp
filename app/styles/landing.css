@@ -1429,24 +1429,8 @@ button.on-rail:hover img {
   background: var(--dim);
 }
 
-.beat [data-by='you'][data-by] {
+.beat .pad[aria-pressed='true'] {
   background: var(--kw);
-}
-
-.beat [data-by='sesame'][data-by] {
-  background: #c99263;
-}
-
-.beat [data-by='sakura'][data-by] {
-  background: #ff8fb0;
-}
-
-.beat [data-by='cream'][data-by] {
-  background: #f6dcb4;
-}
-
-.beat [data-by='red'][data-by] {
-  background: #ff7a45;
 }
 
 .pad:disabled {
@@ -1457,30 +1441,8 @@ button.on-rail:hover img {
   box-shadow: 0 0 0 3px var(--code);
 }
 
-.pad[data-now='true']:not([data-by='none']) {
+.pad[data-now='true'][aria-pressed='true'] {
   transform: scale(1.12);
-}
-
-.who {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: auto 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 15px;
-}
-
-.who li {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.who i {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
 }
 
 .dj {

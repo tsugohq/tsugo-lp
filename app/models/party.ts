@@ -1,9 +1,10 @@
 import type { Connection } from '@tsugo/core'
 import { z } from 'zod'
 
-import { COATS, type Pads, type Person, STEPS, type ToBrowser, type ToServer, VOICES } from '@/lib/party'
+import { COATS, type Person, STEPS, type ToBrowser, type ToServer, VOICES } from '@/lib/party'
+import { closeBeat, openBeat, pressPad } from '@/models/beat'
 
-type Guest = Person & { connection: Connection }
+type Guest = Person & { connection: Connection; visitor: string }
 
 /** Only so many dogs have space on the screen. All the others are in the number. */
 const SEEN = 24
@@ -30,9 +31,6 @@ const guests = new Map<number, Guest>()
 const moved = new Set<Guest>()
 const barked = new Set<number>()
 
-/** A first beat, so that the machine is not empty. */
-const pads: Pads = Object.fromEntries(['0-0', '0-4', '1-2', '1-6', '2-0', '2-3', '2-6'].map(key => [key, { by: 0, coat: COATS[Number(key[0]) % COATS.length]! }]))
-
 let lastId = 0
 
 export const isFull = () => guests.size >= MOST_GUESTS
@@ -40,9 +38,9 @@ export const isFull = () => guests.size >= MOST_GUESTS
 export const countGuests = () => guests.size
 
 /** Puts a person in, and gives what their messages and their end do. */
-export function join(connection: Connection) {
+export function join(connection: Connection, visitor: string) {
   const id = ++lastId
-  const guest: Guest = { id, coat: COATS[id % COATS.length]!, at: 0, connection }
+  const guest: Guest = { id, coat: COATS[id % COATS.length]!, at: 0, connection, visitor }
 
   let messages = 0
 
@@ -50,7 +48,7 @@ export function join(connection: Connection) {
     messages = 0
   }, 1000)
 
-  send(guest, { type: 'welcome', you: id, count: guests.size + 1, people: [...guests.values()].slice(-SEEN).map(personOf), pads })
+  send(guest, { type: 'welcome', you: id, count: guests.size + 1, people: [...guests.values()].slice(-SEEN).map(personOf), pads: openBeat(visitor, connection) })
   guests.set(id, guest)
   sendAll({ type: 'in', person: personOf(guest), count: guests.size }, guest)
 
@@ -67,6 +65,7 @@ export function join(connection: Connection) {
       clearInterval(second)
       guests.delete(id)
       moved.delete(guest)
+      closeBeat(visitor, connection)
       sendAll({ type: 'out', id, count: guests.size })
     },
   }
@@ -77,13 +76,7 @@ function hear(guest: Guest, asked: ToServer) {
 
   if (asked.type === 'bark') return bark(guest)
 
-  const { key } = asked
-  const { id, coat } = guest
-
-  if (pads[key]) delete pads[key]
-  else pads[key] = { by: id, coat }
-
-  sendAll({ type: 'pad', key, pad: pads[key] ?? null, id, coat })
+  pressPad(guest.visitor, asked.key)
 }
 
 function bark({ id }: Guest) {

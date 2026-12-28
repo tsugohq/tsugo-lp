@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-import type { Coat, Pads, Person, ToBrowser, ToServer } from '@/lib/party'
+import type { Pads, Person, ToBrowser, ToServer } from '@/lib/party'
 import { hit } from '@/lib/sound'
 
 /** What all the islands of the first page know about the other people. */
@@ -13,7 +13,6 @@ type State = {
 
   /** Who barked last. Each message has a new list. */
   loud: number[]
-  last?: { id: number; coat: Coat; isOn: boolean }
 }
 
 const EMPTY: State = { isOpen: false, you: 0, count: 0, people: [], pads: {}, loud: [] }
@@ -94,7 +93,7 @@ function hear(message: ToBrowser) {
   if (message.type === 'welcome') {
     const { count, pads } = message
 
-    change({ isOpen: true, you: message.you, people: message.people, count, pads, loud: [], last: undefined })
+    change({ isOpen: true, you: message.you, people: message.people, count, pads, loud: [] })
   }
 
   if (message.type === 'in') change({ people: [...people, message.person], count: message.count })
@@ -110,13 +109,13 @@ function hear(message: ToBrowser) {
   if (message.type === 'barks') change({ loud: message.ids })
 
   if (message.type === 'pad') {
-    const { key, pad, id, coat } = message
+    const { key, isOn } = message
     const pads = { ...state.pads }
 
-    if (pad) pads[key] = pad
+    if (isOn) pads[key] = true
     else delete pads[key]
 
-    change({ pads, last: { id, coat, isOn: Boolean(pad) } })
+    change({ pads })
   }
 }
 
@@ -126,7 +125,7 @@ function send(message: ToServer) {
 
 export const sendBark = () => send({ type: 'bark' })
 
-/** The answer of the server changes the pad, for this person too. */
+/** The answer of the server changes the pad, in all the windows of this person. */
 export function press(voice: number, step: number) {
   const key = `${voice}-${step}`
 
