@@ -2000,12 +2000,17 @@ button.on-rail:hover img {
 .start-line {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 14px;
   padding: 12px 12px 12px 20px;
   font-size: clamp(13px, 1.4cqi, 17px);
 }
 
-.start-line span {
+.start-line + .start-line {
+  border-top: 1px solid var(--line);
+}
+
+.start-line > span {
   min-width: 0;
   overflow-wrap: anywhere;
 }

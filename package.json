@@ -15,17 +15,17 @@
   "dependencies": {
     "@fontsource-variable/inter-tight": "^5.3.1",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
-    "@tsugo/core": "0.16.0",
-    "@tsugo/docs": "0.16.0",
-    "@tsugo/turbo": "0.16.0",
+    "@tsugo/core": "0.17.2",
+    "@tsugo/docs": "0.17.2",
+    "@tsugo/turbo": "0.17.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@stylistic/eslint-plugin": "^6.1.0",
-    "@tsugo/cli": "0.16.0",
-    "@tsugo/tailwind": "0.16.0",
+    "@tsugo/cli": "0.17.2",
+    "@tsugo/tailwind": "0.17.2",
     "@types/bun": "^1.5.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

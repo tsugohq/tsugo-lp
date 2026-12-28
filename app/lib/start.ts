@@ -1,9 +1,4 @@
-/** The programs that can start the command. */
-export const MANAGERS = [
-  { name: 'pnpm', start: 'pnpm dlx' },
-  { name: 'npm', start: 'npx' },
-  { name: 'yarn', start: 'yarn dlx' },
-  { name: 'bun', start: 'bunx' },
-]
+/** Puts the command tsugo on the computer. */
+export const INSTALL = 'npm i -g @tsugo/cli'
 
-export const commandFor = (start: string) => `${start} @tsugo/cli new my-app`
+export const NEW_APP = 'tsugo new my-app'

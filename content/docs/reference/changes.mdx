@@ -6,6 +6,13 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.17
+
+- [`npm i -g @tsugo/cli`](/docs/install) gives the command `tsugo` in each folder. In an app, it runs the version of that app.
+- `tsugo build` on Linux, most of all in Docker, does not stop any more with "TypeScript did not read .tsugo/check.ts".
+
+Nothing in your code has to change. The first one is 0.17.1: there is no 0.17.0 on npm.
+
 ## 0.16
 
 - [WebSockets](/docs/server/websockets): an action returns `socket()`, or a `*tsugo.Socket` in Go, and the hooks, the session and the parameters work as in the others.

@@ -9,21 +9,64 @@ You need [Bun](https://bun.sh) 1.4.5 or later. `tsugo` runs on it. For the packa
 
 <Steps>
 
-### Make the app
-
-<Tabs>
-  <Tab label="pnpm">
+### Install the command
 
 ```sh
-pnpm dlx @tsugo/cli new my-app
+npm i -g @tsugo/cli
 ```
 
-  </Tab>
+You do this one time. Now `tsugo` works in each folder. With Bun, it is `bun add -g @tsugo/cli`.
 
+### Make the app
+
+```sh
+tsugo new my-app
+```
+
+It writes the files in `my-app`, installs the packages and starts a Git repository. It asks no questions, and never writes over a file that exists.
+
+### Start it
+
+```sh
+cd my-app
+tsugo dev
+```
+
+Open `http://localhost:3000`.
+
+### Change the first page
+
+`app/views/index.tsx`:
+
+```tsx
+export default function HomePage() {
+  return <h1>Hello</h1>
+}
+```
+
+Save the file, and the browser shows it at once.
+
+</Steps>
+
+In an app, `tsugo` runs the version in the `package.json` of that app, and not the global one. So a new global version does not change your old apps.
+
+## Without a global command
+
+Each of these does the same as `tsugo new my-app`:
+
+<Tabs>
   <Tab label="npm">
 
 ```sh
 npx @tsugo/cli new my-app
+```
+
+  </Tab>
+
+  <Tab label="pnpm">
+
+```sh
+pnpm dlx @tsugo/cli new my-app
 ```
 
   </Tab>
@@ -45,34 +88,15 @@ bunx @tsugo/cli new my-app
   </Tab>
 </Tabs>
 
-It writes the files in `my-app`, installs the packages and starts a Git repository. It asks no questions, and never writes over a file that exists.
+The program that starts it also installs the packages. The global `tsugo` uses pnpm if you have it, and if not, Bun.
 
-### Start it
-
-```sh
-cd my-app
-pnpm dev
-```
-
-Open `http://localhost:3000`.
-
-### Change the first page
-
-`app/views/index.tsx`:
-
-```tsx
-export default function HomePage() {
-  return <h1>Hello</h1>
-}
-```
-
-Save the file, and the browser shows it at once.
-
-</Steps>
+<Callout title="pnpm gives an older version">
+  pnpm 12 waits one day before it uses a new version of a package. On the day of a release, `pnpm dlx` and `pnpm add -g` can give an older version. `npm i -g` gives the newest one.
+</Callout>
 
 ## Choose the parts
 
-Without an option, the app is a static site. Put the options after the name: `new my-app --server --tailwind`.
+Without an option, the app is a static site. Put the options after the name: `tsugo new my-app --server --tailwind`.
 
 | Option | What it adds |
 |---|---|
@@ -82,7 +106,7 @@ Without an option, the app is a static site. Put the options after the name: `ne
 | `--docs` | [Documentation pages](/docs/guides/documentation), in `content/docs` |
 | `--skip-install` | Nothing. It only writes the files |
 
-`new .` uses the folder where you are, for example a new repository from GitHub. The folder must be empty.
+`tsugo new .` uses the folder where you are, for example a new repository from GitHub. The folder must be empty.
 
 ## What is in the folder
 

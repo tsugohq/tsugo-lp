@@ -9,7 +9,7 @@ export function End() {
         <div className="end-text">
           <h2 className="h2">One command makes the app</h2>
 
-          <p className="lead">It writes the files, installs the packages and starts a Git repository. Choose the parts that you need.</p>
+          <p className="lead">Install tsugo one time. For each app, it writes the files, installs the packages and starts a Git repository.</p>
 
           <Start />
         </div>

@@ -1,4 +1,4 @@
-/** npm answers with the version that "pnpm dlx @tsugo/cli" installs now. */
+/** npm answers with the version that "npm i -g @tsugo/cli" installs now. */
 const LATEST = 'https://registry.npmjs.org/@tsugo%2fcli/latest'
 
 let version: string | undefined
