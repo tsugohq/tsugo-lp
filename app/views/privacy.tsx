@@ -9,12 +9,17 @@ export default function PrivacyPage() {
 
       <p>This site has no accounts, no ads and no analytics. It does not sell or share data about you.</p>
 
-      <h2>The cookie</h2>
+      <h2>The cookies</h2>
 
       <p>
-        The first page writes one cookie, with the name <code>paint</code>. It has two values: the color that you got, and
-        the number of your visits. It is encrypted, and it stays for 400 days. You can delete it in your browser, and the
-        site then chooses a color again.
+        The first page asks you before it writes the cookie <code>paint</code>. It has two values: the color that you got,
+        and the number of your visits. It is encrypted, and it stays for 400 days.
+      </p>
+
+      <p>
+        Your answer is in the cookie <code>consent</code>, also for 400 days, so that the page does not ask again. It has
+        only “yes” or “no”. If you reject, there is no other cookie. To change your answer, delete the cookies of this site
+        in your browser, and the page asks again.
       </p>
 
       <h2>The live page</h2>

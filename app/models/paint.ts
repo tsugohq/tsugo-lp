@@ -1,20 +1,30 @@
 import type { Load } from '@tsugo/core'
 
-export type Paint = 'green' | 'yellow'
+export const PAINTS = ['green', 'yellow'] as const
+
+export type Paint = (typeof PAINTS)[number]
 
 type Memory = { paint: Paint; visits: number }
 
 export type Visit = Memory & {
-  /** The cookie as the browser keeps it. */
-  sealed: string
+  /** The cookie as the browser keeps it. Without a "yes" there is none. */
+  sealed?: string
+
+  /** What the person said about the cookie. */
+  answer?: Answer
 }
 
+type Answer = 'yes' | 'no'
+
+type Context = Pick<Load, 'request' | 'cookies'>
+
 const COOKIE = 'paint'
+const ANSWER = 'consent'
 
 const visits = new WeakMap<Request, Visit>()
 
 /** The color of this visit. The layout and the page both ask, and each request has one answer. */
-export function visitOf(ctx: Pick<Load, 'request' | 'cookies'>): Visit {
+export function visitOf(ctx: Context): Visit {
   const known = visits.get(ctx.request)
 
   if (known) return known
@@ -26,20 +36,35 @@ export function visitOf(ctx: Pick<Load, 'request' | 'cookies'>): Visit {
   return visit
 }
 
-function open({ request, cookies }: Pick<Load, 'request' | 'cookies'>): Visit {
-  const last = cookies.encrypted.get<Memory>(COOKIE)
+function open({ request, cookies }: Context): Visit {
+  const answer = answerOf(cookies.get(ANSWER))
+  const last = answer === 'yes' ? cookies.encrypted.get<Memory>(COOKIE) : undefined
   const isHome = new URL(request.url).pathname === '/'
 
   // Only the first page changes the color. The others read it, so that a cache can keep them.
-  if (!isHome) return { paint: last?.paint ?? 'yellow', visits: last?.visits ?? 0, sealed: '' }
+  if (!isHome) return { paint: last?.paint ?? 'yellow', visits: last?.visits ?? 0, answer }
+
+  if (answer !== 'yes') return { paint: nextPaint(), visits: 1, answer }
 
   // Turbo gets a page with this header. The person did not open the site again, so the color stays.
   if (!last || !request.headers.has('x-tsugo-visit')) {
     cookies.permanent.encrypted.set(COOKIE, { paint: nextPaint(last?.paint), visits: (last?.visits ?? 0) + 1 })
   }
 
-  return { ...cookies.encrypted.get<Memory>(COOKIE)!, sealed: cookies.get(COOKIE)! }
+  return { ...cookies.encrypted.get<Memory>(COOKIE)!, sealed: cookies.get(COOKIE)!, answer }
 }
+
+/** Keeps what the person said, so that the page does not ask again. Only a "yes" writes the color. */
+export function answer({ request, cookies }: Context, answer: Answer, paint: Paint) {
+  cookies.permanent.set(ANSWER, answer)
+
+  if (answer === 'yes') cookies.permanent.encrypted.set(COOKIE, { paint, visits: 1 })
+  else cookies.delete(COOKIE)
+
+  visits.set(request, { paint, visits: 1, sealed: answer === 'yes' ? cookies.get(COOKIE) : undefined, answer })
+}
+
+const answerOf = (text?: string): Answer | undefined => (text === 'yes' || text === 'no' ? text : undefined)
 
 /** The first one is a surprise. After it, each visit gets the other color. */
 function nextPaint(last?: Paint): Paint {

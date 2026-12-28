@@ -1,11 +1,13 @@
 import type { Load, Page } from '@tsugo/core'
 
 import Bar from '@/components/bar.client'
+import { Consent } from '@/components/consent'
 import { Footer } from '@/components/footer'
 import Install from '@/components/install.client'
 import { Beat } from '@/components/landing/beat'
 import { Bill } from '@/components/landing/bill'
 import { End } from '@/components/landing/end'
+import GoTop from '@/components/landing/go_top.client'
 import { Hero } from '@/components/landing/hero'
 import { PaintSection } from '@/components/landing/paint_section'
 import Rail from '@/components/landing/rail.client'
@@ -29,7 +31,6 @@ export default function HomePage({ visit, orders, barks }: Page<typeof load>) {
       <Seo title="tsugo, the web framework for TypeScript and Go" description={SITE.description} path="/" />
 
       <Bar isLive />
-      <Rail />
 
       <div className="cq">
         <main>
@@ -45,6 +46,11 @@ export default function HomePage({ visit, orders, barks }: Page<typeof load>) {
 
         <Footer />
       </div>
+
+      <Rail />
+      <GoTop />
+
+      {!visit.answer && <Consent paint={visit.paint} />}
 
       <Install />
       <Scroll />

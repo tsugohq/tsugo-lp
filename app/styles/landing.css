@@ -337,6 +337,81 @@
   }
 }
 
+/* The question about the cookie is first. */
+.lp:has(.consent) .install {
+  display: none;
+}
+
+/* consent: asks before the server writes the cookie */
+.consent {
+  position: fixed;
+  z-index: 60;
+  left: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  max-width: 560px;
+  padding: 12px 14px 12px 20px;
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--code);
+  box-shadow: 0 0 0 2px var(--line);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.consent p {
+  margin: 0;
+}
+
+.consent a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.consent-end {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.consent-end button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--line);
+  color: var(--code);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* go-top: back to the start, next to the rail */
+.go-top {
+  position: fixed;
+  z-index: 40;
+  right: 64px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--panel);
+  color: var(--code);
+  box-shadow: 0 0 0 2px var(--line);
+  transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
+}
+
+.go-top[data-shown='false'] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(12px);
+}
+
 /* rail: where the other people are on the page */
 .rail {
   position: fixed;
@@ -353,6 +428,18 @@
   right: 0;
   width: 36px;
   transition: top 1.8s cubic-bezier(0.5, 0.1, 0.2, 1);
+}
+
+button.on-rail {
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  pointer-events: auto;
+}
+
+button.on-rail:hover img {
+  transform: scale(1.15);
 }
 
 .me {
@@ -407,6 +494,10 @@
 @media (max-width: 1100px) {
   .rail {
     display: none;
+  }
+
+  .go-top {
+    right: 20px;
   }
 }
 
@@ -2161,6 +2252,26 @@
     left: 12px;
     bottom: calc(12px + env(safe-area-inset-bottom));
     width: calc(100% - 24px);
+  }
+
+  .consent {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .go-top {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  /* The two are at the end of the screen, and there is space for one. */
+  .lp:has(.consent, .install) .go-top {
+    display: none;
   }
 
   .people {
