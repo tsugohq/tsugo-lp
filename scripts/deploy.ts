@@ -32,6 +32,6 @@ if (!SESSION_SECRET) {
   console.warn(`Made SESSION_SECRET in the config of ${APP}.`)
 }
 
-const { exited } = Bun.spawn(['vd', 'apply', '-f', '.voodu/web.voodu', ...args], { stdio: ['inherit', 'inherit', 'inherit'] })
+const { exited } = Bun.spawn(['vd', 'apply', '-f', 'web', ...args], { stdio: ['inherit', 'inherit', 'inherit'] })
 
 process.exit(await exited)
