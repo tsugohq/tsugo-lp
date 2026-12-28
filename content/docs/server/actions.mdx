@@ -23,7 +23,7 @@ export default async function contact({ input, db }: Action<typeof schema>) {
 ```
 
 - `input` has the values after the check. If they are not valid, the action does not run.
-- An object becomes JSON. You can also return a `Response`, `redirect('/thanks', 303)` or `notFound()`.
+- An object becomes JSON, with the status 200. You can also return `redirect('/thanks', 303)`, `notFound()` or a `Response`. [Responses](/docs/server/responses) shows the status, the headers and downloads.
 - `schema` can come from Zod, Valibot or ArkType. Install the one that you like: `pnpm add zod`.
 
 ## The method and the address
@@ -71,6 +71,7 @@ The function receives one object, and takes from it the names that it needs:
 | `session` | [The session](/docs/server/sessions) of the person |
 | `cookies` | [The cookies](/docs/server/cookies) of the browser |
 | `request` | The complete request |
+| `response` | [The status and the headers](/docs/server/responses) of the answer |
 
 It has also `settings`, [`http`](/docs/server/http), [`url` and `fullUrl`](/docs/server/http#the-addresses-of-a-request), the [deps](/docs/server/deps), and what the [hooks](/docs/server/hooks) give.
 

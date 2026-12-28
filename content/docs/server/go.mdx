@@ -94,6 +94,17 @@ return tsugo.None{}, tsugo.Redirect("/orders")
 
 `c.Cookies` reads and writes [the cookies](/docs/server/cookies#in-go) of the browser, also signed and encrypted.
 
+## The status and the headers
+
+```go
+c.Response.Status = http.StatusCreated
+c.Response.Header.Set("X-Total", "42")
+
+return order, nil
+```
+
+[Responses](/docs/server/responses#in-go) also shows downloads. This needs tsugo 0.14.
+
 ## HTTP requests
 
 `c.HTTP` is the same [`http`](/docs/server/http) as in TypeScript, with `Get`, `Post`, `Put`, `Patch`, `Delete` (or `Destroy`) and `Head`. The type in the call says how to read the answer:

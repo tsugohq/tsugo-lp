@@ -1,0 +1,200 @@
+---
+title: Responses
+description: Choose the status, the headers and the body of an answer.
+order: 2.1
+icon: file-text
+---
+
+An action has two ways to answer. Use the one that fits:
+
+| You want | Write |
+|---|---|
+| JSON, with another status or more headers | `response.status` and `response.headers`, and return the value |
+| A file, bytes, text or a stream | `return new Response(...)` |
+
+<Callout title="New in 0.14">
+  `response` and `c.Response` need tsugo 0.14. `new Response(...)` works in each version. See [Changes](/docs/reference/changes).
+</Callout>
+
+## A normal value
+
+```ts
+return createOrder(input)
+```
+
+This is the same as `Response.json(order, { status: 200 })`. A function that returns nothing answers 204, without a body.
+
+## The status and the headers
+
+Take `response` from the context, and return the value as before:
+
+```ts
+// app/actions/orders.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+export const schemas = {
+  create: z.object({ product: z.string() }),
+}
+
+export function create({ input, response }: Action<typeof schemas.create>) {
+  response.status = 201
+  response.headers.set('x-total', '42')
+
+  return { id: 1, product: input.product }
+}
+```
+
+- `http.post('/orders', ...)` still knows the type of `result.data`.
+- `response.headers` is the `Headers` of the web: `set`, `append`, `delete` and `get`.
+- The status is a number from 200 to 599.
+- For a cookie, use [`cookies`](/docs/server/cookies).
+
+## A complete answer
+
+`Response` is the one of the web, so all that it accepts works here:
+
+```ts
+// app/actions/reports.ts
+import type { Action } from '@tsugo/core'
+
+const logo = 'iVBORw0KGgo='
+
+export const csv = () =>
+  new Response('product,amount\ntea,2\n', {
+    headers: {
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': 'attachment; filename="orders.csv"',
+    },
+  })
+
+export const file = ({ settings }: Action) =>
+  new Response(Bun.file(`${settings.reports}/july.pdf`), {
+    headers: { 'content-disposition': 'attachment; filename="july.pdf"' },
+  })
+
+export const image = () => new Response(Buffer.from(logo, 'base64'), { headers: { 'content-type': 'image/png' } })
+
+export const compressed = () =>
+  new Response(Bun.gzipSync('a long text'), {
+    headers: { 'content-type': 'text/plain; charset=utf-8', 'content-encoding': 'gzip' },
+  })
+```
+
+- **Download:** `content-disposition` with `attachment` saves the file. With `inline`, the browser opens it.
+- **Base64:** there is no `isBase64` as in AWS Lambda. Change the text into bytes, and return the bytes.
+- **gzip:** the server compresses text and JSON itself. Write `content-encoding` only when your bytes are compressed already. To stop the compression of one answer, set `cache-control: no-transform`.
+- **Type:** `result.data` of `http` has no type for a `Response`, because nobody knows what is in it.
+
+Never put a name from the browser directly in `Bun.file`: the person could ask for another file of the server.
+
+## The two together
+
+A `Response` keeps its own status and its own headers. The other headers of `response` are added to it. This is useful for a hook:
+
+```ts
+// app/hooks/index.ts
+import type { Context } from '@tsugo/core'
+
+export const before = [
+  ({ response }: Context) => {
+    response.headers.set('x-api-version', '1')
+  },
+]
+```
+
+Each action below this hook sends the header, also when it returns a `Response`, `redirect()`, `notFound()` or `invalid()`. An error that no [`rescue`](/docs/server/hooks#change-an-error-into-an-answer) changes is a 500 without these headers.
+
+An `after` hook receives the complete answer as its second value, and can change it: `(ctx, answer) => { answer.headers.delete('x-total') }`.
+
+For headers that do not depend on the request, use [`headers` in the config](/docs/server/security).
+
+## In a page
+
+`load` has `response` too:
+
+```tsx
+// app/views/old.tsx
+import type { Load } from '@tsugo/core'
+
+export function load({ response }: Load) {
+  response.status = 410
+}
+
+export default () => <p>This page is gone.</p>
+```
+
+A static site has no server, so there the build stops.
+
+## In Go
+
+`c.Response` is for a value:
+
+```go
+// app/actions/invoices/invoices.go
+package invoices
+
+import (
+	"net/http"
+
+	"go.tsugo.dev/sdk"
+)
+
+type CreateInput struct {
+	Product string `json:"product"`
+}
+
+type Invoice struct {
+	ID      int    `json:"id"`
+	Product string `json:"product"`
+}
+
+func Create(c *tsugo.Ctx[tsugo.None], in CreateInput) (Invoice, error) {
+	c.Response.Status = http.StatusCreated
+	c.Response.Header.Set("X-Total", "42")
+
+	return Invoice{ID: 1, Product: in.Product}, nil
+}
+```
+
+`*http.Response` is the complete answer:
+
+```go
+// app/actions/exports/exports.go
+package exports
+
+import (
+	"bytes"
+	"encoding/base64"
+	"io"
+	"net/http"
+	"strings"
+
+	"go.tsugo.dev/sdk"
+)
+
+const logo = "iVBORw0KGgo="
+
+func Csv(c *tsugo.Ctx[tsugo.None], _ tsugo.None) (*http.Response, error) {
+	header := http.Header{
+		"Content-Type":        {"text/csv; charset=utf-8"},
+		"Content-Disposition": {`attachment; filename="orders.csv"`},
+	}
+
+	return &http.Response{Header: header, Body: io.NopCloser(strings.NewReader("product,amount\ntea,2\n"))}, nil
+}
+
+func Image(c *tsugo.Ctx[tsugo.None], _ tsugo.None) (*http.Response, error) {
+	data, err := base64.StdEncoding.DecodeString(logo)
+
+	if err != nil {
+		return nil, err
+	}
+
+	header := http.Header{"Content-Type": {"image/png"}}
+
+	return &http.Response{Header: header, Body: io.NopCloser(bytes.NewReader(data))}, nil
+}
+```
+
+The rules are the same: the status and the headers of `*http.Response` win, and the others of `c.Response` are added. [Streams](/docs/server/go#streams-and-sse) use the same type.

@@ -9,6 +9,7 @@ All the `@tsugo` packages have the same version, so update them together. The [c
 ## 0.14
 
 - [REST API](/docs/server/api): one file in `app/actions` can have `index`, `show`, `create`, `update` and `destroy`, in TypeScript and in Go.
+- [`response`](/docs/server/responses) changes the status and the headers of an answer, and the function still returns a normal value. In Go: `c.Response`.
 - [`rescue`](/docs/server/hooks#change-an-error-into-an-answer) changes an error into an answer.
 - [`config/errors.ts`](/docs/server/errors) sends the errors to a service such as Sentry.
 - [`url: env('APP_URL')`](/docs/server/deploy#the-address): one image for staging and for production.
@@ -16,6 +17,8 @@ All the `@tsugo` packages have the same version, so update them together. The [c
 - [Optional settings](/docs/reference/config#optional-values): `env('SENTRY_DSN', { optional: true })`.
 
 An address that does not exist now answers with JSON, if the request does not ask for `text/html`. A browser always asks for it, so a person sees the same page.
+
+`response` is now a name of tsugo: a dep or a hook of your app cannot use it.
 
 ## 0.13
 

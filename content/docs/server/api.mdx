@@ -8,7 +8,7 @@ icon: braces
 An API is made of [actions](/docs/server/actions). It can be the complete app, or live next to the pages of an app that you already have. Nothing in the config is special: only `output: 'server'`.
 
 <Callout title="New in 0.14">
-  Many functions in one file, `rescue` and `Invalid` need tsugo 0.14. See [Changes](/docs/reference/changes).
+  Many functions in one file, `response`, `rescue` and `Invalid` need tsugo 0.14. See [Changes](/docs/reference/changes).
 </Callout>
 
 This page makes an API for orders, with these files:
@@ -62,8 +62,10 @@ export const index = ({ input }: Action<typeof schemas.index, '/v1'>) => listOrd
 
 export const show = ({ params }: Action<undefined, '/v1'>) => findOrder(params.id!)
 
-export function create({ input, client }: Action<typeof schemas.create, '/v1'>) {
-  return Response.json(createOrder(client, input), { status: 201 })
+export function create({ input, client, response }: Action<typeof schemas.create, '/v1'>) {
+  response.status = 201
+
+  return createOrder(client, input)
 }
 
 export function destroy({ params }: Action<undefined, '/v1'>) {
@@ -74,6 +76,7 @@ export const cancel = ({ params }: Action<undefined, '/v1'>) => cancelOrder(para
 ```
 
 - An object or a list becomes JSON, with the status 200. A function that returns nothing answers 204.
+- `response` changes the status and the headers. [Responses](/docs/server/responses) also shows downloads.
 - `schemas` has the schema of each function that receives data. For `index` it checks the query.
 - `cancel` is not one of the five names, so it has its own line in the routes. Without the line, the build stops and shows it.
 - `Action<..., '/v1'>` also has what the hooks of `/v1` give: here, `client`.
@@ -224,7 +227,11 @@ The file has the name of its folder: `app/actions/v1/orders/orders.go`. Its func
 ```go
 package orders
 
-import "go.tsugo.dev/sdk"
+import (
+	"net/http"
+
+	"go.tsugo.dev/sdk"
+)
 
 type OrderContext struct {
 	Client string `json:"client"`
@@ -245,6 +252,8 @@ func Index(c *tsugo.Ctx[OrderContext], _ tsugo.None) ([]Order, error) {
 }
 
 func Create(c *tsugo.Ctx[OrderContext], in CreateInput) (Order, error) {
+	c.Response.Status = http.StatusCreated
+
 	return createOrder(c, c.Values.Client, in)
 }
 ```
