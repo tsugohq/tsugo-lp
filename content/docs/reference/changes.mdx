@@ -6,6 +6,25 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.15
+
+This version prepares an app for production. Nothing in your code has to change, but read the last list.
+
+- [`ip`](/docs/server/deploy#the-address-of-the-person) in the context, `request.ip`, and `c.IP` in Go: the address of the person, also behind a proxy.
+- [`SESSION_SECRET_OLD`](/docs/server/sessions#change-the-secret): change the secret, and nobody has to sign in again.
+- [The log](/docs/server/deploy#the-log): each request has an ID, in the log, in the answer and in the context. With `logs: 'json'`, each line is an object.
+- [A live refresh](/docs/turbo/live#what-stays-on-the-page) keeps the classes, the attributes and the elements that a script added.
+
+Update soon if your app has Go actions: a `HEAD` request could keep a connection and its memory until a restart. The changelog has all the corrections of the security review.
+
+What is different:
+
+- A page of `content/` with a `before` or `around` hook is not in `llms.txt` and not in [the search](/docs/guides/documentation#search) of the docs, because everybody can read those files. The build shows which pages.
+- `ip` and `requestId` are now names of tsugo: a dep or a hook of your app cannot use them.
+- A file with `.server.ts` at the end of its name stops the build if its code goes to the browser.
+- An empty value for a parameter of `http` or `c.HTTP` is an error.
+- An element that your script adds to a page stays after a live refresh. If the script adds it again on `turbo:load`, it must first look if it is there.
+
 ## 0.14
 
 **A hook is now an object.** Change each list of `before`, `after`, `around` and `rescue`:

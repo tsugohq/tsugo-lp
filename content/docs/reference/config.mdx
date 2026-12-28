@@ -30,6 +30,8 @@ export default defineConfig({
 | `csp` | The addresses that a page can use, `true` for only your own site. See [Content policy](/docs/server/security) |
 | `headers` | Headers for the answers, by address. See [Other headers](/docs/server/security#other-headers) |
 | `maxBody` | The largest body that an action accepts. The default is `'10mb'`. [One route](/docs/server/routes#the-size-of-a-body) can have its own |
+| `ipHeader` | The header with the [address of the person](/docs/server/deploy#the-address-of-the-person), for example `'cf-connecting-ip'` |
+| `logs` | `'text'`, the default, or `'json'`. See [The log](/docs/server/deploy#the-log) |
 | `plugins` | The list of plugins |
 
 ## Optional values

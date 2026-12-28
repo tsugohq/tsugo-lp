@@ -25,8 +25,8 @@ import type { Initializer, Report } from '@tsugo/core'
 export default function errors({ settings }: Initializer): Report {
   Sentry.init({ dsn: settings.sentryDsn })
 
-  return (error, { request }) => {
-    Sentry.captureException(error, { extra: { path: request && new URL(request.url).pathname } })
+  return (error, { request, requestId }) => {
+    Sentry.captureException(error, { extra: { requestId, path: request && new URL(request.url).pathname } })
 
     return Sentry.flush(2000)
   }
@@ -44,9 +44,11 @@ Without `SENTRY_DSN` the app starts, and Sentry sends nothing.
 
 The outer function runs one time, when the server starts. It receives the settings and the [deps](/docs/server/deps), as an [initializer](/docs/server/initializers). The inner one receives each error.
 
+`requestId` is also in [the log](/docs/server/deploy#the-log), so you can find the line of the request. It needs tsugo 0.15.
+
 ## Which errors arrive
 
-| Error of | `request` |
+| Error of | `request` and `requestId` |
 |---|---|
 | A page, its `load` or its hooks | Yes |
 | An action, in TypeScript or in Go | Yes |

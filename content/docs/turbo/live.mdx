@@ -121,6 +121,23 @@ Open `/messages` in two windows and send a message.
 - An element that `append` adds must have an `id`. Then it cannot show two times.
 - Call `Turbo.broadcast` after the transaction. Before that, a page that loads again reads the old data.
 
+## What stays on the page
+
+A refresh compares the new page with the last one that the server sent, and changes only what is different:
+
+| What | After a refresh |
+|---|---|
+| The text of a field, the scroll, an open `<dialog>` or `<details>` | It stays |
+| The state of an [island](/docs/guides/islands) | It stays, and the island gets its new props |
+| A class that a script added or removed | It stays, next to the new classes of the server |
+| Another attribute that a script changed, such as `aria-expanded` or `hidden` | It stays, until the server sends another value |
+| An element that a script added | It stays, until the element around it goes away |
+| A text that a script changed | The text of the server comes back |
+
+To protect all of an element, use [`data-turbo-permanent`](https://turbo.hotwired.dev/handbook/building#persisting-elements-across-page-loads) and an `id`. The classes, the attributes and the elements of a script need tsugo 0.15.
+
+A script that adds an element on `turbo:load` runs also after a refresh, so it must first look if the element is there.
+
 ## Only for one team
 
 The function in `app/channels` gets the same context as `load`. It returns the name to listen to, so each team can have its own:

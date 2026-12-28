@@ -111,6 +111,7 @@ export default defineConfig({
 - An address can match more than one line. All of them apply, and for the same header the more exact line wins.
 - A header that an action or a hook writes wins over the config.
 - An error never gets the `cache-control` of the config.
+- An answer that writes a cookie, for example the one of the session, is never `public`. A cache in front of the app would give the cookie to other people.
 - On a [subdomain](/docs/server/routes#subdomains), use the address of the folder: `/` of `admin.acme.com` is `/admin`.
 - `strict-transport-security` tells the browser to use only HTTPS, for all the time that you write. Add it when HTTPS works.
 
@@ -124,6 +125,7 @@ For a static site, the build writes the file `_headers`, which Cloudflare reads.
 - It protects pages. An action that answers with JSON does not receive the header.
 - An action or a hook can set its own `content-security-policy`, and tsugo keeps it.
 - Another site cannot show your pages in an `<iframe>`.
+- Hooks do not protect the files of `public/`. Send a private file from an action.
 - A form can go to another site, for example to a checkout page.
 - If people upload files, serve them from another host. A JavaScript file on your own site is permitted.
 - A static site with its own `public/_headers` must have the line of the policy. The build shows it.

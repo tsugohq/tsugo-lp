@@ -61,7 +61,7 @@ const cart = cookies.encrypted.get<Cart>('cart')
 | `cookies.signed` | Yes | No |
 | `cookies.encrypted` | No | No |
 
-`get` gives `undefined` if somebody changed the value, if it is too old, or if the server has another `SESSION_SECRET`.
+`get` gives `undefined` if somebody changed the value, if it is too old, or if the server has another `SESSION_SECRET`. To change the secret, see [Sessions](/docs/server/sessions#change-the-secret).
 
 ## How long it stays
 

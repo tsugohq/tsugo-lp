@@ -113,7 +113,7 @@ const MINUTE = 60_000
 let attempts = new Map<string, number>()
 let end = 0
 
-function limited({ request }: Context) {
+function limited({ request, ip }: Context) {
   if (request.method !== 'POST') return
 
   if (Date.now() > end) {
@@ -121,10 +121,9 @@ function limited({ request }: Context) {
     end = Date.now() + MINUTE
   }
 
-  const address = request.headers.get('cf-connecting-ip') ?? 'unknown'
-  const count = (attempts.get(address) ?? 0) + 1
+  const count = (attempts.get(ip) ?? 0) + 1
 
-  attempts.set(address, count)
+  attempts.set(ip, count)
 
   if (count > LIMIT) {
     return Response.json({ ok: false, errors: { password: ['Try again in one minute'] } }, { status: 429 })
@@ -134,8 +133,8 @@ function limited({ request }: Context) {
 export const before = [{ action: limited }]
 ```
 
-<Callout type="warning" title="Use the header of your proxy">
-  Cloudflare writes `cf-connecting-ip`. Another proxy has another header. If people can arrive at the server without the proxy, they can write a false one. The count is in one process, so with two servers use a database.
+<Callout type="warning" title="Behind Cloudflare">
+  Write [`ipHeader: 'cf-connecting-ip'`](/docs/server/deploy#the-address-of-the-person) in the config. Without it, all the people have the address of Cloudflare. The count is in one process, so with two servers use a database. `ip` needs tsugo 0.15.
 </Callout>
 
 ## Maintenance

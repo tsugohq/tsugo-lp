@@ -94,6 +94,10 @@ return tsugo.None{}, tsugo.Redirect("/orders")
 
 `c.Cookies` reads and writes [the cookies](/docs/server/cookies#in-go) of the browser, also signed and encrypted.
 
+## The person and the request
+
+`c.IP` is [the address of the person](/docs/server/deploy#the-address-of-the-person), and `c.RequestID` is the name of the request in [the log](/docs/server/deploy#the-log). They need tsugo 0.15.
+
 ## The status and the headers
 
 ```go
@@ -124,7 +128,7 @@ prices, err := c.HTTP.Get[[]Price]("https://api.example.com/prices", tsugo.Reque
 | Type | What you receive |
 |---|---|
 | A struct, a list or a map | The JSON, after the check of its fields and `validate` tags |
-| `string` or `[]byte` | The complete content |
+| `string` or `[]byte` | The complete content, in the memory. For a server that you do not trust, use a stream |
 | `*http.Response` | A stream. Close its `Body` |
 | `tsugo.SSE` | The events, while they arrive |
 | `tsugo.None` | Nothing: only the error is important |
@@ -139,7 +143,7 @@ prices, err := c.HTTP.Get[[]Price]("https://api.example.com/prices", tsugo.Reque
 
 ## Streams and SSE
 
-An action that gives `*http.Response` makes the complete answer: status, headers and body.
+An action that gives `*http.Response` makes the complete answer: status, headers and body. If it is the answer of another server, tsugo removes its `Set-Cookie`, so that server cannot write a cookie of your app.
 
 ```go
 func Progress(c *tsugo.Ctx[tsugo.None], _ tsugo.None) (*http.Response, error) {
@@ -199,7 +203,7 @@ Put it in the line, and the file has a normal name: `get('/orders/:id', 'orders/
 ## What to know
 
 - The Go program is one process next to the server. If it stops, the next request starts it again.
-- It receives the environment of the server, but not `SESSION_SECRET`.
+- It receives the environment of the server, but not `SESSION_SECRET` and `SESSION_SECRET_OLD`.
 - Deps are only for TypeScript. In Go, open a connection with `sync.OnceValues`, as `examples/app` does. Do not connect in `init`, because the build also runs the program.
 - `before`, `after`, `around` and `rescue` do not exist in a Go file. Use `app/hooks`.
 - A Go action cannot receive a file from a form.

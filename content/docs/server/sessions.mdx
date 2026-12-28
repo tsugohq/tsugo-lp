@@ -90,7 +90,22 @@ export function signedIn({ session, flash }: Context & Pick<Action, 'flash'>) {
 
 ## The secret
 
-A server needs `SESSION_SECRET`, with 32 characters or more. Make one with `openssl rand -hex 32`. A new secret signs all users out. `tsugo dev` makes its own.
+A server needs `SESSION_SECRET`, with 32 characters or more. Make one with `openssl rand -hex 32`. `tsugo dev` makes its own.
+
+### Change the secret
+
+Put the new value in `SESSION_SECRET`, and the old one in `SESSION_SECRET_OLD`:
+
+```sh
+SESSION_SECRET=the-new-value
+SESSION_SECRET_OLD=the-old-value
+```
+
+The new one writes, and the old one only reads, so nobody has to sign in again. After 14 days, remove `SESSION_SECRET_OLD`. This needs tsugo 0.15.
+
+- **If somebody has the old secret, do not write `SESSION_SECRET_OLD`.** All the people sign in again, and that is what you want.
+- A cookie of [`permanent.signed` or `permanent.encrypted`](/docs/server/cookies#how-long-it-stays) can be older than 14 days. When you remove the old secret, those cookies read as nothing.
+- With more than one container, do it in two steps. First give all of them the new value in `SESSION_SECRET_OLD`, so that each one can read it. Then change the place of the two values.
 
 ## What to know
 

@@ -31,7 +31,7 @@ It shows where a view runs:
 
 The end is not in the address: the first three are `/report`, so only one of them can exist. `.server` is optional. `_layout.server.tsx` and `_404.server.tsx` work too.
 
-If an island imports a `.server.tsx` file, directly or through another file, `tsugo dev` and `tsugo build` stop. So its code never goes to the browser.
+If an island imports a `.server.tsx` or `.server.ts` file, directly or through another file, `tsugo dev` and `tsugo build` stop. So its code never goes to the browser.
 
 These names are for `app/views`. In other folders, such as `app/components`, a file needs no special name: write [`'use client'`](/docs/guides/islands) at the top of a live component.
 
