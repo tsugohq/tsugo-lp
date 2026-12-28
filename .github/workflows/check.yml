@@ -1,0 +1,36 @@
+# Checks the site. The deploy is .voodu/web.voodu.
+name: Check
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # The version is in "packageManager" of package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - run: pnpm install --frozen-lockfile
+
+      # Lint, the build in out/, and the types.
+      - run: pnpm check

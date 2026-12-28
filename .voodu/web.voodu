@@ -1,0 +1,77 @@
+# The site: pages, docs, and the live parts of the first page (WebSocket).
+#
+#   vd apply -f .voodu/web.voodu -r <remote>
+#
+# The server builds the Dockerfile from the files of this folder. Before the first deploy, write the
+# secret of the cookies:
+#
+#   vd config tsugo-lp/web set -r <remote> SESSION_SECRET="$(openssl rand -hex 32)"
+#
+# To try it at another address first: APP_HOST=preview.example.com vd apply …
+
+deployment "tsugo-lp" "web" {
+  # Only one: the people on the page and the orders of the shop are in its memory.
+  replicas = 1
+
+  build {
+    context    = "."
+    dockerfile = "Dockerfile"
+  }
+
+  health_check = "/up"
+
+  probes {
+    startup {
+      http_get {
+        path = "/up"
+        port = 3000
+      }
+
+      period            = "2s"
+      failure_threshold = 30
+    }
+
+    liveness {
+      http_get {
+        path = "/up"
+        port = 3000
+      }
+
+      period            = "15s"
+      failure_threshold = 4
+    }
+  }
+
+  resources {
+    limits {
+      cpu    = "0.5"
+      memory = "256Mi"
+    }
+  }
+
+  logs {
+    max_size  = "10m"
+    max_files = 3
+  }
+}
+
+ingress "tsugo-lp" "web" {
+  host    = "${APP_HOST:-tsugo.dev}"
+  service = "web"
+  port    = 3000
+
+  tls {
+    email = "ssl@tsugo.dev"
+  }
+}
+
+# The Go module go.tsugo.dev/sdk: app/views/sdk.tsx.
+ingress "tsugo-lp" "go" {
+  host    = "${GO_HOST:-go.tsugo.dev}"
+  service = "web"
+  port    = 3000
+
+  tls {
+    email = "ssl@tsugo.dev"
+  }
+}

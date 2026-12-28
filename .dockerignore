@@ -1,4 +1,9 @@
-*
-!out/server
-!out/public
-out/public/_headers
+.git
+.github
+.voodu
+README.md
+**/node_modules
+**/.tsugo
+**/out
+**/.env*
+**/.DS_Store

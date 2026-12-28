@@ -8,9 +8,9 @@
     "dev": "tsugo dev",
     "build": "tsugo build",
     "start": "tsugo start",
-    "check": "eslint . && pnpm build && tsc -p . && tsc -p cloudflare",
+    "check": "eslint . && pnpm build && tsc -p .",
     "brand": "bun scripts/brand.ts",
-    "deploy:landing": "tsugo build --target linux-x64 && wrangler deploy"
+    "deploy:landing": "vd apply -f .voodu/web.voodu"
   },
   "dependencies": {
     "@fontsource-variable/inter-tight": "^5.3.1",
@@ -23,7 +23,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261223.1",
     "@stylistic/eslint-plugin": "^6.1.0",
     "@tsugo/cli": "0.16.0",
     "@tsugo/tailwind": "0.16.0",
@@ -35,7 +34,6 @@
     "tailwindcss": "^4.3.5",
     "typescript": "npm:@typescript/typescript6",
     "typescript-eslint": "^8.77.0",
-    "typescript7": "npm:typescript@7.1.2",
-    "wrangler": "^4.173.1"
+    "typescript7": "npm:typescript@7.1.2"
   }
 }
