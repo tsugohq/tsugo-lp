@@ -49,6 +49,8 @@ export default dep({
   async start({ settings }) {
     const client = connect(settings.ndbUrl)
 
+    await client.health()
+
     const notes = client.collection('notes', {
       time: 'at',
       fields: {
@@ -57,8 +59,6 @@ export default dep({
       },
     })
 
-    await notes.ready()
-
     return { client, notes }
   },
 
@@ -66,7 +66,9 @@ export default dep({
 })
 ```
 
-The dep has the collections, so each one is declared one time. `ready` sends the definition, and there are no migrations.
+`connect` does not open a connection. `health` does, so the server does not start with a wrong address or a wrong token. If Ndb is still starting, it waits for 10 seconds or less.
+
+The first call to a collection sends its definition, and there are no migrations. The [client for TypeScript](https://ndb.clowk.in/clients/typescript) has all the types and options.
 
 ```ts
 // app/models/note.ts
@@ -118,6 +120,8 @@ NDB_URL=unix:///run/ndb/ndb.sock?db=notes
 Ndb can also carry the live updates of Turbo between containers. See [More than one server](/docs/turbo/servers).
 
 ## In Go
+
+This is the [client for Go](https://ndb.clowk.in/clients/go):
 
 ```sh
 go get github.com/thadeu/ndb/sdk/go
