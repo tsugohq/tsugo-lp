@@ -1,0 +1,126 @@
+---
+title: Clerk
+description: Sign-in with the pages of Clerk, and the person in the session.
+order: 2
+icon: key-round
+---
+
+[Clerk](https://clerk.com) has the sign-in pages. The person goes there, comes back, and the app keeps the person in its session. No JavaScript of Clerk runs in the browser, so the [content policy](/docs/server/security/headers) does not change.
+
+This page has the files that are different from the app of [Authentication](/docs/server/authentication).
+
+```sh
+pnpm add @clerk/backend
+```
+
+In the Clerk Dashboard, copy the two keys from **API keys**, and the address of the sign-in page from **Account Portal**:
+
+```sh
+# .env
+CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
+CLERK_SIGN_IN_URL=https://your-app.accounts.dev/sign-in
+```
+
+In production, the address is on your domain, such as `https://accounts.example.com/sign-in`.
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+
+export default defineConfig({
+  name: 'Notes',
+  url: env('APP_URL'),
+  output: 'server',
+  csp: true,
+
+  settings: {
+    clerkKey: env('CLERK_PUBLISHABLE_KEY'),
+    clerkSecret: env('CLERK_SECRET_KEY'),
+    clerkSignIn: env('CLERK_SIGN_IN_URL'),
+  },
+})
+```
+
+```ts
+// app/session.d.ts
+declare namespace Tsugo {
+  interface Session {
+    user: { id: string; email: string; name: string; avatar: string }
+    returnTo: string
+    clerkSession: string
+  }
+}
+```
+
+```ts
+// app/deps/clerk.ts
+import { createClerkClient } from '@clerk/backend'
+import { dep } from '@tsugo/core'
+
+export default dep({
+  start: ({ settings }) =>
+    createClerkClient({ publishableKey: settings.clerkKey, secretKey: settings.clerkSecret }),
+})
+```
+
+```ts
+// app/actions/auth.ts
+import { type Action, redirect } from '@tsugo/core'
+
+export function signIn({ settings, url }: Action) {
+  const page = new URL(settings.clerkSignIn)
+
+  page.searchParams.set('redirect_url', `${url}/auth/callback`)
+
+  return redirect(page.href)
+}
+
+export async function callback({ clerk, session, flash, request, url, fullUrl }: Action) {
+  const state = await clerk.authenticateRequest(new Request(fullUrl, request), { authorizedParties: [url] })
+
+  // Clerk needs one more step in the browser, and comes back to this action.
+  if (state.headers.has('location')) return new Response(null, { status: 307, headers: state.headers })
+
+  if (!state.isAuthenticated) {
+    flash.error('The sign-in did not finish. Try again.')
+
+    return redirect('/')
+  }
+
+  const { userId, sessionId } = state.toAuth()
+  const person = await clerk.users.getUser(userId)
+  const returnTo = session.get('returnTo') ?? '/notes'
+
+  session.clear()
+
+  session.set('clerkSession', sessionId)
+  session.set('user', {
+    id: person.id,
+    email: person.primaryEmailAddress?.emailAddress ?? '',
+    name: person.fullName ?? '',
+    avatar: person.imageUrl,
+  })
+
+  return redirect(returnTo)
+}
+
+export async function signOut({ clerk, session }: Action) {
+  const id = session.get('clerkSession')
+
+  session.clear()
+
+  if (id) await clerk.sessions.revokeSession(id)
+
+  return redirect('/', 303)
+}
+```
+
+- `redirect_url` tells Clerk where to go back.
+- `authorizedParties` refuses a token that Clerk made for another site.
+- The token of Clerk lasts 60 seconds. When it is old or missing, Clerk asks for one more step in the browser, and that is the 307. The app needs the token only in this action, and uses its own session after it.
+- `revokeSession` ends the session in Clerk too. Without it, the next click on "Sign in" enters with no question.
+
+<Callout title="What we tested">
+  We tested this page with `@clerk/backend` 3.41 and a local server in the place of Clerk, and not with a real account. Try the complete sign-in with your keys before you use it.
+</Callout>

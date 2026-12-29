@@ -1,0 +1,22 @@
+---
+title: Security
+description: What tsugo does for you, and what you decide.
+order: 13
+icon: shield
+---
+
+| Risk | What tsugo does | What you do |
+|---|---|---|
+| Another site sends a form to your app | Refuses it with 403 | Open only what must be open, with [`origin`](/docs/server/actions#calls-from-other-sites) |
+| Somebody reads or changes the session | Encrypts the cookie | Keep [`SESSION_SECRET`](/docs/server/security/sessions#the-secret) secret |
+| A script of another person runs in your page | React writes text as text | Turn on the [content policy](/docs/server/security/headers) |
+| Data that you do not expect | Stops the request with 422 | Write a [`schema`](/docs/server/actions) in each action |
+| Another site puts your page in an `<iframe>` | Sends `x-frame-options` | Nothing |
+| Many attempts to guess a password | Nothing | Add [a limit](/docs/server/examples#a-limit-for-sign-in-attempts) |
+| A person opens the data of another | Nothing | Protect the area with [a hook](/docs/server/hooks), and look for the owner in each query |
+
+## The pages
+
+<Pages />
+
+To know who the person is, see [Authentication](/docs/server/authentication).

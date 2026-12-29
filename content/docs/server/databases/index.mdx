@@ -1,24 +1,28 @@
 ---
 title: Databases
-description: PostgreSQL or MySQL, with the library that you like.
-order: 6.1
+description: SQL or documents, with the library that you like.
+order: 11
 icon: database
 ---
 
 tsugo has no database library of its own. The connection is a [dep](/docs/server/deps), and the rest of the app does not know which library makes it.
 
-| | PostgreSQL | MySQL | Migrations | Good for |
-|---|---|---|---|---|
-| [Drizzle](/docs/server/databases/drizzle) | Yes | Yes | When the server starts | Queries that look like SQL, and little memory |
-| [Prisma](/docs/server/databases/prisma) | Yes | Yes | One command before the deploy | A schema file, and queries with objects |
-| [Supabase](/docs/server/databases/supabase) | Yes | No | The ones of Supabase | A database with sign-in included |
-| [Go](#in-go) | Yes | Yes | The ones of Drizzle or Prisma | Actions in Go |
+| | Database | Migrations | Good for |
+|---|---|---|---|
+| [Drizzle](/docs/server/databases/drizzle) | PostgreSQL, MySQL | When the server starts | Queries that look like SQL, and little memory |
+| [Prisma](/docs/server/databases/prisma) | PostgreSQL, MySQL | One command before the deploy | A schema file, and queries with objects |
+| [Supabase](/docs/server/databases/supabase) | PostgreSQL | The ones of Supabase | A database with sign-in included |
+| [SQLite](/docs/server/databases/sqlite) | One file | When the server starts | An app with one container, and no database server |
+| [MongoDB](/docs/server/databases/mongodb) | Documents | None | Documents with different fields |
+| [ndb](/docs/server/databases/ndb) | Documents, in NDJSON files | None | Events, logs, and changes that another program follows |
+
+All of them also work [in Go](#in-go).
 
 In Docker, the small app of these pages uses about 30 MB of memory with Drizzle, and about 60 MB with Prisma.
 
 ## The parts that are always the same
 
-With Drizzle and with Prisma, only the dep, the schema and `app/models/note.ts` are different. The config says that the address of the database is necessary:
+For each library, only the dep, the schema and `app/models/note.ts` are different. The config says that the address of the database is necessary:
 
 ```ts
 // tsugo.config.ts

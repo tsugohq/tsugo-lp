@@ -1,7 +1,7 @@
 ---
 title: Deps
 description: Connections to things outside the app, such as a database.
-order: 6
+order: 5
 icon: plug
 ---
 
@@ -57,7 +57,7 @@ export async function createOrder(db: Tsugo.Deps['db'], product: string) {
 | File | Where the deps are |
 |---|---|
 | An action, a hook, `load` | The first argument: `({ db })` |
-| [An initializer](/docs/server/initializers) and a [worker](/docs/server/workers) | The first argument |
+| [An initializer](/docs/server/initializers) and a [worker](/docs/server/workers/anway) | The first argument |
 | `app/models`, `app/lib` | An argument that the caller gives |
 | A component | It has none. `load` gives the data as props |
 
@@ -65,7 +65,7 @@ This way, each function shows what it uses, and a test can give another value.
 
 To start something that no action calls, such as a timer, use an [initializer](/docs/server/initializers).
 
-tsugo has no database library of its own. [Databases](/docs/server/databases) has complete examples for PostgreSQL and MySQL, with Drizzle, Prisma, Supabase and Go.
+tsugo has no database library of its own. [Databases](/docs/server/databases) has complete examples for PostgreSQL, MySQL, SQLite, MongoDB and ndb.
 
 ## Try it in a prompt
 

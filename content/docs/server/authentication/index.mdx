@@ -1,0 +1,128 @@
+---
+title: Authentication
+description: Who the person is, with the service that you like.
+order: 12
+icon: users
+---
+
+tsugo has the [session](/docs/server/security/sessions) and the [hooks](/docs/server/hooks). The service does the sign-in, and the app keeps who the person is.
+
+| | Package | What the app needs |
+|---|---|---|
+| [Clowk](/docs/server/authentication/clowk) | `@clowk/core` | A publishable key |
+| [Clerk](/docs/server/authentication/clerk) | `@clerk/backend` | A publishable key and a secret key |
+| [Auth0](/docs/server/authentication/auth0) | `openid-client` | A client ID and a client secret |
+| [Supabase](/docs/server/databases/supabase) | `@supabase/ssr` | Its database has sign-in included |
+
+The page of Auth0 uses only OpenID Connect, so it is also a start for Keycloak, Okta, Google and others.
+
+## The parts that are always the same
+
+`@clowk/core` has its own routes, hook and session, so its page is complete. Clerk and Auth0 use these files. Only the dep and `app/actions/auth.ts` are different.
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ get, post }) => {
+  get('/auth/sign_in', 'auth/signIn')
+  get('/auth/callback', 'auth/callback')
+  post('/auth/sign_out', 'auth/signOut')
+})
+```
+
+Sign-out is a `post`, because a browser can open a `get` link before the click.
+
+```ts
+// app/lib/hooks.ts
+import { type Context, redirect } from '@tsugo/core'
+
+export function signedIn({ session, request, fullUrl }: Context) {
+  const user = session.get('user')
+
+  if (user) return { user }
+
+  if (request.method === 'GET') {
+    const { pathname, search } = new URL(fullUrl)
+
+    session.set('returnTo', pathname + search)
+  }
+
+  return redirect('/auth/sign_in')
+}
+```
+
+It keeps the address that the person wanted, and the sign-in goes back to it. The address comes from the request and not from a parameter, so a link cannot send the person to another site.
+
+This file protects `/notes` and all below it:
+
+```ts
+// app/hooks/notes.ts
+import { signedIn } from '@/lib/hooks'
+
+export const before = [{ action: signedIn }]
+```
+
+The page receives `user` from the hook:
+
+```tsx
+// app/views/notes.tsx
+import type { Load, Page } from '@tsugo/core'
+
+export function load({ user }: Load<'/notes'>) {
+  return { user }
+}
+
+export default function Notes({ user }: Page<typeof load>) {
+  return (
+    <main>
+      <h1>Notes of {user.name}</h1>
+
+      <form method="post" action="/auth/sign_out" data-turbo="false">
+        <button>Sign out</button>
+      </form>
+    </main>
+  )
+}
+```
+
+`data-turbo="false"` is necessary in each link and form of the sign-in, because the answer goes to another site:
+
+```tsx
+<a href="/auth/sign_in" data-turbo="false">Sign in</a>
+```
+
+When a sign-in does not finish, the person goes to `/` with a message in [`flash.error`](/docs/server/security/sessions#a-message-for-the-next-page). Show it in the layout.
+
+## In Go
+
+A hook follows the address, so it protects the Go actions too. The struct asks for the `user` of the hook:
+
+```go
+// app/actions/notes/owner.go
+package notes
+
+import "go.tsugo.dev/sdk"
+
+type OwnerContext struct {
+	User struct {
+		ID    string `json:"id"`
+		Email string `json:"email"`
+	} `json:"user"`
+}
+
+type OwnerOutput struct {
+	ID    string `json:"id"`
+	Email string `json:"email"`
+}
+
+func Owner(c *tsugo.Ctx[OwnerContext], _ tsugo.None) (OwnerOutput, error) {
+	return OwnerOutput{ID: c.Values.User.ID, Email: c.Values.User.Email}, nil
+}
+```
+
+## What to know
+
+- The session of the app lasts 14 days after the last visit. If you block a person in the service, the app does not know it. For an app that needs this, check the person in the hook.
+- Keep only small values in the session. To save more, find or make the account in your database in `callback`, and keep its ID.
+- Use the ID to find the account, and not the email. A person can change the email.

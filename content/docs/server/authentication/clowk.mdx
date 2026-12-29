@@ -1,7 +1,7 @@
 ---
 title: Clowk
 description: Sign-in with Clowk, and the data of the person in the session.
-order: 6.45
+order: 1
 icon: users
 ---
 
@@ -102,7 +102,7 @@ export async function signOut(ctx: Action) {
 }
 ```
 
-`callback` checks the state and the token, writes the session, and goes back to the page that the person wanted. If something is wrong, it goes to `/` with a message in [`flash.error`](/docs/server/sessions#a-message-for-the-next-page).
+`callback` checks the state and the token, writes the session, and goes back to the page that the person wanted. If something is wrong, it goes to `/` with a message in [`flash.error`](/docs/server/security/sessions#a-message-for-the-next-page).
 
 Sign-out is a `post`, because a browser can open a `get` link before the click.
 
@@ -208,7 +208,7 @@ A second call in the same request costs nothing.
 
 ## The session
 
-At the sign-in, `callback` saves the data of the person in the [session](/docs/server/sessions) of tsugo, under `clowk`. `currentClowk` reads it from there. Declare the type, and you can read it too:
+At the sign-in, `callback` saves the data of the person in the [session](/docs/server/security/sessions) of tsugo, under `clowk`. `currentClowk` reads it from there. Declare the type, and you can read it too:
 
 ```ts
 // app/session.d.ts

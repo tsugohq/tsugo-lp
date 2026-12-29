@@ -78,7 +78,7 @@ export function supabaseFor({ request, cookies, settings }: Context) {
 }
 ```
 
-[`cookies.set`](/docs/server/cookies) makes cookies that JavaScript in the browser cannot read. This is safer, but a Supabase client in the browser does not see the session.
+[`cookies.set`](/docs/server/security/cookies) makes cookies that JavaScript in the browser cannot read. This is safer, but a Supabase client in the browser does not see the session.
 
 ```ts
 // app/hooks/index.ts

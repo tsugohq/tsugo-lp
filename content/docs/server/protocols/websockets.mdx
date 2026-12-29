@@ -1,7 +1,7 @@
 ---
 title: WebSockets
 description: An action that keeps the connection open, and sends and receives at any time.
-order: 2.6
+order: 3
 icon: plug
 ---
 
@@ -377,7 +377,7 @@ export default function voice({ settings }: Action) {
 }
 ```
 
-The address comes from [the config](/docs/reference/config): `settings: { voiceUrl: env('VOICE_URL') }`, for example `ws://127.0.0.1:8001/ws`. For the normal requests of the same server, use [`http`](/docs/server/http).
+The address comes from [the config](/docs/reference/config): `settings: { voiceUrl: env('VOICE_URL') }`, for example `ws://127.0.0.1:8001/ws`. For the normal requests of the same server, use [`http`](/docs/server/protocols/http).
 
 ## Limits
 
@@ -389,7 +389,7 @@ The address comes from [the config](/docs/reference/config): `settings: { voiceU
 
 - A request that is not a WebSocket gets the status 426.
 - The cookies and the session can change only in the action, before the connection opens. In `message` you can only read them.
-- An error in one of the functions closes only its connection, with the code 1011. The log and [`config/errors.ts`](/docs/server/errors) get it.
+- An error in one of the functions closes only its connection, with the code 1011. The log and [`config/errors.ts`](/docs/server/operations/errors) get it.
 - When the server stops, all the connections close with the code 1001. `close` can still use the [deps](/docs/server/deps).
 - `tsugo dev` also closes them when you save a file.
 - Caddy lets a WebSocket pass without configuration. See [the live updates](/docs/turbo/live) for nginx.

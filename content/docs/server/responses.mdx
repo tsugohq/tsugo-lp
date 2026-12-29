@@ -1,7 +1,7 @@
 ---
 title: Responses
 description: Choose the status, the headers and the body of an answer.
-order: 2.1
+order: 2
 icon: file-text
 ---
 
@@ -48,7 +48,7 @@ export function create({ input, response }: Action<typeof schemas.create>) {
 - `http.post('/orders', ...)` still knows the type of `result.data`.
 - `response.headers` is the `Headers` of the web: `set`, `append`, `delete` and `get`.
 - The status is a number from 200 to 599.
-- For a cookie, use [`cookies`](/docs/server/cookies).
+- For a cookie, use [`cookies`](/docs/server/security/cookies).
 
 ## A complete answer
 
@@ -109,7 +109,7 @@ Each action below this hook sends the header, also when it returns a `Response`,
 
 An `after` hook receives the complete answer as its second value, and can change it: `(ctx, answer) => { answer.headers.delete('x-total') }`.
 
-For headers that do not depend on the request, use [`headers` in the config](/docs/server/security).
+For headers that do not depend on the request, use [`headers` in the config](/docs/server/security/headers).
 
 ## In a page
 

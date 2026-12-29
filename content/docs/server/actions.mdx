@@ -1,7 +1,7 @@
 ---
 title: Actions
 description: A file in app/actions receives data and answers.
-order: 2
+order: 1
 icon: send
 ---
 
@@ -57,7 +57,7 @@ export const create = ({ db, input }: Action<typeof schemas.create>) => createOr
 
 `resources('orders')` in the routes makes `GET /orders` and `POST /orders`. For another name, such as `cancel`, write a line: `post('/orders/:id/cancel', 'orders/cancel')`. A function without a line stops the build.
 
-`before`, `after`, `around` and `rescue` of the file are for all its functions, or [only for some](/docs/server/hooks#only-for-some-functions): `{ action: loadOrder, only: ['show'] }`. [REST API](/docs/server/api) has a complete example. This needs tsugo 0.14.
+`before`, `after`, `around` and `rescue` of the file are for all its functions, or [only for some](/docs/server/hooks#only-for-some-functions): `{ action: loadOrder, only: ['show'] }`. [REST API](/docs/server/protocols/api) has a complete example. This needs tsugo 0.14.
 
 ## How the data arrives
 
@@ -68,14 +68,14 @@ The function receives one object, and takes from it the names that it needs:
 | `input` | What the browser sent, after the check of `schema` |
 | `params` | The parameters of the address: `/orders/:id` gives `params.id` |
 | `query` | The part after `?`, as `URLSearchParams` |
-| `session` | [The session](/docs/server/sessions) of the person |
-| `cookies` | [The cookies](/docs/server/cookies) of the browser |
+| `session` | [The session](/docs/server/security/sessions) of the person |
+| `cookies` | [The cookies](/docs/server/security/cookies) of the browser |
 | `request` | The complete request |
 | `response` | [The status and the headers](/docs/server/responses) of the answer |
-| `ip` | [The IP address](/docs/server/deploy#the-address-of-the-person) of the person |
-| `requestId` | The name of the request in [the log](/docs/server/deploy#the-log) |
+| `ip` | [The IP address](/docs/server/operations/deploy#the-address-of-the-person) of the person |
+| `requestId` | The name of the request in [the log](/docs/server/operations/deploy#the-log) |
 
-It has also `settings`, [`http`](/docs/server/http), [`url` and `fullUrl`](/docs/server/http#the-addresses-of-a-request), the [deps](/docs/server/deps), and what the [hooks](/docs/server/hooks) give.
+It has also `settings`, [`http`](/docs/server/protocols/http), [`url` and `fullUrl`](/docs/server/protocols/http#the-addresses-of-a-request), the [deps](/docs/server/deps), and what the [hooks](/docs/server/hooks) give.
 
 tsugo reads `input` from the correct place: the query for `GET`, and the JSON or the form for the other methods.
 
@@ -119,7 +119,7 @@ import { http } from '@tsugo/core/http'
 const result = await http.post('/contact', { body: { email } })
 ```
 
-This is for an island. `load`, hooks and other actions have `http` in their context. See [HTTP requests](/docs/server/http), also for other servers, streams and SSE.
+This is for an island. `load`, hooks and other actions have `http` in their context. See [HTTP requests](/docs/server/protocols/http), also for other servers, streams and SSE.
 
 ## Calls from other sites
 

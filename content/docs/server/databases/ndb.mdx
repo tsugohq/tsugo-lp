@@ -1,0 +1,168 @@
+---
+title: ndb
+description: Documents in NDJSON files, with search and live changes.
+order: 6
+icon: terminal
+---
+
+[ndb](https://ndb.clowk.in) is one small server that keeps documents in NDJSON files. It finds them with filters such as `$gte` and `$in`, and an app can follow the changes. This page has the files that are different from the app of [Databases](/docs/server/databases).
+
+```sh
+pnpm add @thadeu/ndb
+```
+
+In the config of [Databases](/docs/server/databases), change the line of the settings:
+
+```ts
+// tsugo.config.ts
+settings: { ndbUrl: env('NDB_URL') },
+```
+
+```yaml
+# compose.yaml
+services:
+  ndb:
+    image: ghcr.io/thadeu/ndb:1.45.0
+    environment:
+      NDB_TCP: 0.0.0.0:7070
+      NDB_TOKEN: dev
+    ports: ['127.0.0.1:7070:7070']
+    volumes: ['ndb:/var/lib/ndb']
+
+volumes:
+  ndb:
+```
+
+```sh
+# .env
+NDB_URL=tcp://:dev@127.0.0.1:7070/notes
+```
+
+`dev` is the token, and `notes` is the database.
+
+```ts
+// app/deps/db.ts
+import { connect } from '@thadeu/ndb'
+import { dep } from '@tsugo/core'
+
+export default dep({
+  async start({ settings }) {
+    const client = connect(settings.ndbUrl)
+
+    const notes = client.collection('notes', {
+      time: 'at',
+      fields: {
+        text: { type: 'string' },
+        at: { type: 'date' },
+      },
+    })
+
+    await notes.ready()
+
+    return { client, notes }
+  },
+
+  stop: db => db.client.close(),
+})
+```
+
+The dep has the collections, so each one is declared one time. `ready` sends the definition, and there are no migrations.
+
+```ts
+// app/models/note.ts
+type Db = Tsugo.Deps['db']
+
+export async function listNotes({ notes }: Db) {
+  const list = await notes.sort({ _id: -1 }).limit(50)
+
+  return list.map(({ _id, text }) => ({ id: _id, text }))
+}
+
+export async function createNote({ notes }: Db, text: string) {
+  await notes.insert({ text, at: new Date() })
+}
+```
+
+ndb makes an `_id` that grows with the time, so this order gives the new notes first.
+
+## Search
+
+Mark a field with `index: true` if you search for it:
+
+```ts
+db.notes.query({ at: { $gte: 'now-7d' } }).sort({ at: -1 }).limit(50)
+```
+
+The [documentation of ndb](https://ndb.clowk.in) has all the filters, the aggregations and the live changes.
+
+## Deploy
+
+Run one container of ndb, with a volume and a long token. If the app is on the same machine, the two containers can share a unix socket, and then ndb needs no port:
+
+```sh
+NDB_URL=unix:///run/ndb/ndb.sock?db=notes
+```
+
+ndb can also carry the live updates of Turbo between containers. See [More than one server](/docs/turbo/servers).
+
+## In Go
+
+```sh
+go get github.com/thadeu/ndb/sdk/go
+```
+
+```go
+// app/models/note/note.go
+// Package note keeps the notes in ndb.
+package note
+
+import (
+	"context"
+	"os"
+	"sync"
+	"time"
+
+	ndb "github.com/thadeu/ndb/sdk/go"
+)
+
+type Note struct {
+	ID   string    `json:"id" ndb:"_id"`
+	Text string    `json:"text" ndb:"text"`
+	At   time.Time `json:"at" ndb:"at,time"`
+}
+
+// One client for the life of the program. It connects with the first query.
+var notes = sync.OnceValues(func() (*ndb.Coll[Note], error) {
+	db, err := ndb.Connect(os.Getenv("NDB_URL"))
+
+	if err != nil {
+		return nil, err
+	}
+
+	return ndb.Collection[Note](db, "notes")
+})
+
+func List(ctx context.Context) ([]Note, error) {
+	coll, err := notes()
+
+	if err != nil {
+		return nil, err
+	}
+
+	return coll.Query().Sort(ndb.Desc("_id")).Limit(50).All(ctx)
+}
+
+func Create(ctx context.Context, text string) error {
+	coll, err := notes()
+
+	if err != nil {
+		return err
+	}
+
+	_, err = coll.Insert(ctx, Note{Text: text, At: time.Now().UTC()})
+
+	return err
+}
+```
+
+The actions are the ones of [Databases](/docs/server/databases#in-go). In the page, the `id` is text.

@@ -1,0 +1,172 @@
+---
+title: MongoDB
+description: Documents, with the official driver.
+order: 5
+icon: layers
+---
+
+This page uses the [official driver](https://www.mongodb.com/docs/drivers/node/current/), and has the files that are different from the app of [Databases](/docs/server/databases). There are no tables and no migrations.
+
+```sh
+pnpm add mongodb
+```
+
+In the config of [Databases](/docs/server/databases), change the line of the settings:
+
+```ts
+// tsugo.config.ts
+settings: { mongoUrl: env('MONGO_URL') },
+```
+
+```yaml
+# compose.yaml
+services:
+  mongo:
+    image: mongo:8
+    ports: ['127.0.0.1:27017:27017']
+```
+
+```sh
+# .env
+MONGO_URL=mongodb://127.0.0.1:27017/notes
+```
+
+The name after the `/` is the database. Without it, the driver uses the one with the name `test`.
+
+```ts
+// app/deps/db.ts
+import { dep } from '@tsugo/core'
+import { MongoClient } from 'mongodb'
+
+export default dep({
+  async start({ settings }) {
+    const client = new MongoClient(settings.mongoUrl)
+
+    await client.connect()
+
+    return client.db()
+  },
+
+  stop: db => db.client.close(),
+})
+```
+
+`connect` waits for the database, so the server does not start with a wrong address.
+
+```ts
+// app/models/note.ts
+type Db = Tsugo.Deps['db']
+
+interface Note {
+  text: string
+  createdAt: Date
+}
+
+const notes = (db: Db) => db.collection<Note>('notes')
+
+export async function listNotes(db: Db) {
+  const list = await notes(db).find().sort({ _id: -1 }).limit(50).toArray()
+
+  return list.map(({ _id, text }) => ({ id: _id.toHexString(), text }))
+}
+
+export async function createNote(db: Db, text: string) {
+  await notes(db).insertOne({ text, createdAt: new Date() })
+}
+```
+
+The `_id` is an object. The model changes it to text, because a page and a JSON answer need text.
+
+## Indexes
+
+Make them in an [initializer](/docs/server/initializers). If an index exists, MongoDB does nothing:
+
+```ts
+// config/initializers/indexes.ts
+import type { Initializer } from '@tsugo/core'
+
+export default async function indexes({ db }: Initializer) {
+  await db.collection('notes').createIndex({ createdAt: -1 })
+}
+```
+
+The start waits for a new index. For a large collection, make the index before the deploy.
+
+## What to know
+
+- **Always check the input with a schema.** MongoDB reads an object such as `{ "$ne": null }` as an operator. With `z.string()`, only text arrives at the query.
+- The type `Note` helps in the code, but MongoDB does not check it. An old document can have no `createdAt`.
+- A transaction needs a replica set. One container without that option does not have it.
+
+## In Go
+
+```sh
+go get go.mongodb.org/mongo-driver/v2/mongo
+```
+
+```go
+// app/models/note/note.go
+// Package note keeps the notes in MongoDB.
+package note
+
+import (
+	"context"
+	"os"
+	"sync"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+)
+
+type Note struct {
+	ID        bson.ObjectID `json:"id" bson:"_id,omitempty"`
+	Text      string        `json:"text" bson:"text"`
+	CreatedAt time.Time     `json:"createdAt" bson:"createdAt"`
+}
+
+// One client for the life of the program. It connects with the first query.
+var notes = sync.OnceValues(func() (*mongo.Collection, error) {
+	client, err := mongo.Connect(options.Client().ApplyURI(os.Getenv("MONGO_URL")))
+
+	if err != nil {
+		return nil, err
+	}
+
+	return client.Database("notes").Collection("notes"), nil
+})
+
+func List(ctx context.Context) ([]Note, error) {
+	coll, err := notes()
+
+	if err != nil {
+		return nil, err
+	}
+
+	cursor, err := coll.Find(ctx, bson.D{}, options.Find().SetSort(bson.D{{Key: "_id", Value: -1}}).SetLimit(50))
+
+	if err != nil {
+		return nil, err
+	}
+
+	list := []Note{}
+	err = cursor.All(ctx, &list)
+
+	return list, err
+}
+
+func Create(ctx context.Context, text string) error {
+	coll, err := notes()
+
+	if err != nil {
+		return err
+	}
+
+	_, err = coll.InsertOne(ctx, Note{Text: text, CreatedAt: time.Now()})
+
+	return err
+}
+```
+
+The Go driver does not take the name of the database from the address, so the code has it. The actions are the ones of [Databases](/docs/server/databases#in-go). In the page, the `id` is text.

@@ -1,0 +1,206 @@
+---
+title: SQLite
+description: The database is one file, next to the app.
+order: 4
+icon: file-text
+---
+
+With SQLite there is no database server. The data is in one file, and Bun has the driver. This page uses [Drizzle](https://orm.drizzle.team/docs/connect-bun-sqlite), and has the files that are different from the app of [Databases](/docs/server/databases).
+
+SQLite is good for an app with one container. If you need two or more, use [PostgreSQL or MySQL](/docs/server/databases/drizzle).
+
+```sh
+pnpm add drizzle-orm
+pnpm add -D drizzle-kit
+```
+
+In the config of [Databases](/docs/server/databases), change the line of the settings:
+
+```ts
+// tsugo.config.ts
+settings: { databaseFile: env('DATABASE_FILE') },
+```
+
+```sh
+# .env
+DATABASE_FILE=db/notes.sqlite
+```
+
+```ts
+// app/models/schema.ts
+import { sql } from 'drizzle-orm'
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+
+export const notes = sqliteTable('notes', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  text: text().notNull(),
+  createdAt: integer({ mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
+})
+```
+
+```ts
+// app/deps/db.ts
+import { Database } from 'bun:sqlite'
+import { dep } from '@tsugo/core'
+import { drizzle } from 'drizzle-orm/bun-sqlite'
+import { migrate } from 'drizzle-orm/bun-sqlite/migrator'
+
+export default dep({
+  start({ settings }) {
+    const client = new Database(settings.databaseFile)
+
+    client.run('pragma journal_mode = wal')
+    client.run('pragma busy_timeout = 5000')
+    client.run('pragma foreign_keys = on')
+
+    const db = drizzle({ client, casing: 'snake_case' })
+
+    migrate(db, { migrationsFolder: 'db/migrations' })
+
+    return db
+  },
+
+  stop: db => db.$client.close(),
+})
+```
+
+| Line | Why |
+|---|---|
+| `journal_mode = wal` | The app can read while it writes |
+| `busy_timeout = 5000` | A write waits for the other one, for 5 seconds or less, and does not fail immediately |
+| `foreign_keys = on` | SQLite does not check them without this line |
+
+`app/models/note.ts` is the same as with [PostgreSQL](/docs/server/databases/drizzle#postgresql).
+
+```ts
+// drizzle.config.ts
+import { defineConfig } from 'drizzle-kit'
+
+export default defineConfig({
+  dialect: 'sqlite',
+  schema: './app/models/schema.ts',
+  out: './db/migrations',
+  casing: 'snake_case',
+})
+```
+
+## The migrations
+
+```sh
+pnpm drizzle-kit generate --name notes
+```
+
+The dep runs the new files when the server starts, as with the [other databases](/docs/server/databases/drizzle#the-migrations). If pnpm stops the installation of `drizzle-kit`, see [this part](/docs/server/databases/drizzle#if-pnpm-stops-the-installation).
+
+Keep the migrations in git, but not the data. Add this line to `.gitignore` and to `.dockerignore`:
+
+```sh
+db/*.sqlite*
+```
+
+## Deploy
+
+The file must be in a volume. Without one, a new container starts with no data. These lines go in the `Dockerfile` of a new app:
+
+```dockerfile
+# In the stage "build", after `RUN pnpm build`
+RUN mkdir /data
+
+# At the end, after the line that copies /app/out
+COPY --from=build /app/db ./db
+COPY --from=build --chown=nonroot:nonroot /data /data
+```
+
+```yaml
+# compose.yaml
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_FILE: /data/notes.sqlite
+    volumes: ['data:/data']
+
+volumes:
+  data:
+```
+
+- The app does not run as root, so the folder needs its owner before the first start.
+- Use a disk of the same machine. SQLite does not work well on a network disk.
+- Do not copy the file while the app runs, because the last writes are in `notes.sqlite-wal`. For a backup, use `vacuum into '/data/backup.sqlite'`.
+
+## In Go
+
+The Go program opens the same file. This driver has no C code:
+
+```sh
+go get modernc.org/sqlite
+```
+
+```go
+// app/models/note/note.go
+// Package note keeps the notes in SQLite.
+package note
+
+import (
+	"context"
+	"database/sql"
+	"os"
+	"sync"
+
+	_ "modernc.org/sqlite"
+)
+
+type Note struct {
+	ID   int64  `json:"id"`
+	Text string `json:"text"`
+}
+
+// One pool for the life of the program. It opens the file with the first query.
+var pool = sync.OnceValues(func() (*sql.DB, error) {
+	return sql.Open("sqlite", "file:"+os.Getenv("DATABASE_FILE")+"?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
+})
+
+func List(ctx context.Context) ([]Note, error) {
+	db, err := pool()
+
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := db.QueryContext(ctx, "select id, text from notes order by id desc limit 50")
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	notes := []Note{}
+
+	for rows.Next() {
+		var n Note
+
+		if err := rows.Scan(&n.ID, &n.Text); err != nil {
+			return nil, err
+		}
+
+		notes = append(notes, n)
+	}
+
+	return notes, rows.Err()
+}
+
+func Create(ctx context.Context, text string) error {
+	db, err := pool()
+
+	if err != nil {
+		return err
+	}
+
+	_, err = db.ExecContext(ctx, "insert into notes (text) values (?)", text)
+
+	return err
+}
+```
+
+The actions are the ones of [Databases](/docs/server/databases#in-go). TypeScript makes the tables, and Go only uses them.

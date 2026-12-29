@@ -1,11 +1,11 @@
 ---
-title: Workers with BullMQ
+title: BullMQ
 description: The same app/workers, with BullMQ and Redis.
-order: 6.8
+order: 2
 icon: layers
 ---
 
-If you use [BullMQ](https://docs.bullmq.io), you can keep it. tsugo has no package for it, so your app has a small plugin of two files. The functions in `app/workers` and the [commands of the program](/docs/server/workers#run) are the same as with [Anway](/docs/server/workers).
+If you use [BullMQ](https://docs.bullmq.io), you can keep it. tsugo has no package for it, so your app has a small plugin of two files. The functions in `app/workers` and the [commands of the program](/docs/server/workers/anway#run) are the same as with [Anway](/docs/server/workers/anway).
 
 | | With Anway | With BullMQ |
 |---|---|---|
@@ -235,4 +235,4 @@ An entry that you remove from the code stays in Redis. Remove it one time in `ts
 
 ## Stop
 
-At a stop, the program waits for the jobs that run, for 40 seconds or less. Docker waits only 10 seconds, so set `stop_grace_period`, as in [Workers](/docs/server/workers#run).
+At a stop, the program waits for the jobs that run, for 40 seconds or less. Docker waits only 10 seconds, so set `stop_grace_period`, as in [Workers](/docs/server/workers/anway#run).

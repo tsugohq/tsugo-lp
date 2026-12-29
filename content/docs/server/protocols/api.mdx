@@ -1,7 +1,7 @@
 ---
 title: REST API
 description: Routes that answer with JSON, with an API key, a limit and your own errors.
-order: 2.2
+order: 2
 icon: braces
 ---
 
@@ -165,7 +165,7 @@ The limit counts in one process. With two servers, count in Redis or in the data
 - Each `action` receives the error and the context, and returns a `Response`, or nothing for an error that it does not know.
 - `Invalid` is what tsugo makes when the data does not fit the schema, or when an action returns `invalid({ ... })`. `error.errors` has the messages by field.
 - The `rescue` of an action file is before the one of `app/hooks/v1.ts`, and that one is before `app/hooks/index.ts`.
-- What nobody changes is a 500. It is in the log, and goes to [your service for errors](/docs/server/errors).
+- What nobody changes is a 500. It is in the log, and goes to [your service for errors](/docs/server/operations/errors).
 
 Without `rescue`, all the errors have the format `{ "ok": false, "errors": {} }`.
 

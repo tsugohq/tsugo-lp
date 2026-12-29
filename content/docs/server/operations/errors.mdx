@@ -1,7 +1,7 @@
 ---
 title: Errors
 description: Send each error of the server to a service such as Sentry.
-order: 6.9
+order: 2
 icon: bug
 ---
 
@@ -44,7 +44,7 @@ Without `SENTRY_DSN` the app starts, and Sentry sends nothing.
 
 The outer function runs one time, when the server starts. It receives the settings and the [deps](/docs/server/deps), as an [initializer](/docs/server/initializers). The inner one receives each error.
 
-`requestId` is also in [the log](/docs/server/deploy#the-log), so you can find the line of the request. It needs tsugo 0.15.
+`requestId` is also in [the log](/docs/server/operations/deploy#the-log), so you can find the line of the request. It needs tsugo 0.15.
 
 ## Which errors arrive
 
@@ -52,10 +52,10 @@ The outer function runs one time, when the server starts. It receives the settin
 |---|---|
 | A page, its `load` or its hooks | Yes |
 | An action, in TypeScript or in Go | Yes |
-| A function of [`app/workers`](/docs/server/workers) | No |
+| A function of [`app/workers`](/docs/server/workers/anway) | No |
 | A live connection of a plugin | No |
 
-These do not arrive, because they are normal answers: data that is not valid, a 404, a request that is too large, and an error that [`rescue`](/docs/server/api#your-own-errors) changed.
+These do not arrive, because they are normal answers: data that is not valid, a 404, a request that is too large, and an error that [`rescue`](/docs/server/protocols/api#your-own-errors) changed.
 
 ## What to know
 

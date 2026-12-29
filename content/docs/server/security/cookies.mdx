@@ -1,7 +1,7 @@
 ---
 title: Cookies
 description: Read and write the cookies of the browser, as text, signed or encrypted.
-order: 5.2
+order: 2
 icon: tag
 ---
 
@@ -61,7 +61,7 @@ const cart = cookies.encrypted.get<Cart>('cart')
 | `cookies.signed` | Yes | No |
 | `cookies.encrypted` | No | No |
 
-`get` gives `undefined` if somebody changed the value, if it is too old, or if the server has another `SESSION_SECRET`. To change the secret, see [Sessions](/docs/server/sessions#change-the-secret).
+`get` gives `undefined` if somebody changed the value, if it is too old, or if the server has another `SESSION_SECRET`. To change the secret, see [Sessions](/docs/server/security/sessions#change-the-secret).
 
 ## How long it stays
 
@@ -135,6 +135,6 @@ The two languages read the same cookies. The secret stays in TypeScript, so Go a
 
 ## What to know
 
-- To know who the person is, use the [session](/docs/server/sessions). `cookies` does not show the cookie of the session, and cannot write it.
+- To know who the person is, use the [session](/docs/server/security/sessions). `cookies` does not show the cookie of the session, and cannot write it.
 - A cookie has space for 4 KB, and a longer one is an error. Keep only an ID, and the rest in the database.
 - A static site has no server, so it has no `cookies`.

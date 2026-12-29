@@ -1,7 +1,7 @@
 ---
 title: Request examples
 description: Read the request, stop it, or change the answer. Copy an example and change it.
-order: 9
+order: 8
 icon: puzzle
 ---
 
@@ -134,7 +134,7 @@ export const before = [{ action: limited }]
 ```
 
 <Callout type="warning" title="Behind Cloudflare">
-  Write [`ipHeader: 'cf-connecting-ip'`](/docs/server/deploy#the-address-of-the-person) in the config. Without it, all the people have the address of Cloudflare. The count is in one process, so with two servers use a database. `ip` needs tsugo 0.15.
+  Write [`ipHeader: 'cf-connecting-ip'`](/docs/server/operations/deploy#the-address-of-the-person) in the config. Without it, all the people have the address of Cloudflare. The count is in one process, so with two servers use a database. `ip` needs tsugo 0.15.
 </Callout>
 
 ## A limit of WebSockets
@@ -173,7 +173,7 @@ export default function feed({ ip }: Context) {
 }
 ```
 
-After a sign-in, count the ID of the person, and not the address: all the people in one office can have the same address. [WebSockets](/docs/server/websockets) has the other parts. This needs tsugo 0.16.
+After a sign-in, count the ID of the person, and not the address: all the people in one office can have the same address. [WebSockets](/docs/server/protocols/websockets) has the other parts. This needs tsugo 0.16.
 
 ## Maintenance
 

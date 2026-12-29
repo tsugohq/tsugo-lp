@@ -43,7 +43,7 @@ test('shows the orders', async () => {
 })
 ```
 
-- `app.http` is the [`http`](/docs/server/http) of an action. It runs actions in TypeScript and Go.
+- `app.http` is the [`http`](/docs/server/protocols/http) of an action. It runs actions in TypeScript and Go.
 - `app.get` opens a page, and gives a `Response`. It does not follow a redirect.
 - Each `await tsugo()` is a new person, without a session. It keeps its cookies.
 - All the test files use one app, and so the same database.

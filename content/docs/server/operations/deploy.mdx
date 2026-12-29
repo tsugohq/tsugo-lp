@@ -1,7 +1,7 @@
 ---
 title: Deploy
 description: One executable in a small Docker image.
-order: 8
+order: 1
 icon: rocket
 ---
 
@@ -32,7 +32,7 @@ A new app with `--server` or `--go` has the complete `Dockerfile`, for your pack
 | Name | Use |
 |---|---|
 | `SESSION_SECRET` | Necessary. 32 characters or more |
-| `SESSION_SECRET_OLD` | The value before, only [while you change it](/docs/server/sessions#change-the-secret) |
+| `SESSION_SECRET_OLD` | The value before, only [while you change it](/docs/server/security/sessions#change-the-secret) |
 | `APP_URL` | The public address, if the config has [`url: env('APP_URL')`](#the-address) |
 | `PORT` | The port. The default is 3000 |
 | `HOST` | The address to listen on. The default is `0.0.0.0` |
@@ -55,7 +55,7 @@ The server then makes `robots.txt`, `sitemap.xml` and `llms.txt` with this addre
 
 ## Workers
 
-The same image can run the [workers](/docs/server/workers#run): `./server workers` in a second container, or `./server all` in only one.
+The same image can run the [workers](/docs/server/workers/anway#run): `./server workers` in a second container, or `./server all` in only one.
 
 ## The log
 
@@ -79,7 +79,7 @@ If a program reads your logs, such as Loki or Datadog, write `logs: 'json'` in `
 
 ## Errors
 
-[One file](/docs/server/errors) sends each error to a service such as Sentry.
+[One file](/docs/server/operations/errors) sends each error to a service such as Sentry.
 
 ## Is the server ready?
 

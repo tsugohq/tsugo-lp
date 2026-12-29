@@ -3,9 +3,9 @@ import { WORD } from '@/components/logo'
 
 const LINES = [
   { title: 'Hooks', text: 'Code before, after or around an area', page: 'server/hooks' },
-  { title: 'Sessions', text: 'An encrypted cookie, with no table', page: 'server/sessions' },
+  { title: 'Sessions', text: 'An encrypted cookie, with no table', page: 'server/security/sessions' },
   { title: 'Dependencies', text: 'One database for all the actions', page: 'server/deps' },
-  { title: 'REST API', text: 'One file for a resource', page: 'server/api' },
+  { title: 'REST API', text: 'One file for a resource', page: 'server/protocols/api' },
   { title: 'Workers', text: 'Jobs, topics and cron', page: 'server/workers' },
   { title: 'Push notifications', text: 'From TypeScript or from Go', page: 'guides/push-notifications' },
   { title: 'Documentation', text: 'A folder of Markdown becomes a site', page: 'guides/documentation' },

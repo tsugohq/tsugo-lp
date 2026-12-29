@@ -41,7 +41,7 @@ post('/report', 'report')
 
 ## Many actions in one file
 
-A file with the name of its folder can have all the actions of one thing. `app/actions/orders/orders.go` has `func Index`, `func Show` and `func Create`, and the routes call them `orders/index`, `orders/show` and `orders/create`. See [REST API](/docs/server/api#the-same-in-go).
+A file with the name of its folder can have all the actions of one thing. `app/actions/orders/orders.go` has `func Index`, `func Show` and `func Create`, and the routes call them `orders/index`, `orders/show` and `orders/create`. See [REST API](/docs/server/protocols/api#the-same-in-go).
 
 ## Before the first file
 
@@ -88,15 +88,15 @@ c.Flash.Notice("Order saved")
 return tsugo.None{}, tsugo.Redirect("/orders")
 ```
 
-`c.Flash` has `Notice`, `Warning` and `Error`. The page reads them in [`load`](/docs/server/sessions#a-message-for-the-next-page).
+`c.Flash` has `Notice`, `Warning` and `Error`. The page reads them in [`load`](/docs/server/security/sessions#a-message-for-the-next-page).
 
 ## Cookies
 
-`c.Cookies` reads and writes [the cookies](/docs/server/cookies#in-go) of the browser, also signed and encrypted.
+`c.Cookies` reads and writes [the cookies](/docs/server/security/cookies#in-go) of the browser, also signed and encrypted.
 
 ## The person and the request
 
-`c.IP` is [the address of the person](/docs/server/deploy#the-address-of-the-person), and `c.RequestID` is the name of the request in [the log](/docs/server/deploy#the-log). They need tsugo 0.15.
+`c.IP` is [the address of the person](/docs/server/operations/deploy#the-address-of-the-person), and `c.RequestID` is the name of the request in [the log](/docs/server/operations/deploy#the-log). They need tsugo 0.15.
 
 ## The status and the headers
 
@@ -111,7 +111,7 @@ return order, nil
 
 ## HTTP requests
 
-`c.HTTP` is the same [`http`](/docs/server/http) as in TypeScript, with `Get`, `Post`, `Put`, `Patch`, `Delete` (or `Destroy`) and `Head`. The type in the call says how to read the answer:
+`c.HTTP` is the same [`http`](/docs/server/protocols/http) as in TypeScript, with `Get`, `Post`, `Put`, `Patch`, `Delete` (or `Destroy`) and `Head`. The type in the call says how to read the answer:
 
 ```go
 // An action of the app, in Go or in TypeScript
@@ -189,7 +189,7 @@ for event, err := range events {
 
 ## WebSockets
 
-An action that returns a `*tsugo.Socket` keeps the connection open, and sends and receives at any time. See [WebSockets](/docs/server/websockets#in-go). This needs tsugo 0.16.
+An action that returns a `*tsugo.Socket` keeps the connection open, and sends and receives at any time. See [WebSockets](/docs/server/protocols/websockets#in-go). This needs tsugo 0.16.
 
 ## Answers that are not a value
 

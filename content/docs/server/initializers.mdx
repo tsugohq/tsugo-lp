@@ -1,7 +1,7 @@
 ---
 title: Initializers
 description: Code that runs one time, when the server starts.
-order: 6.5
+order: 6
 icon: play
 ---
 
@@ -66,7 +66,7 @@ export default async function prices({ db }: Initializer) {
 
 ## Good to know
 
-- **Three containers run it three times.** If a job must run only one time, use a lock in the database, or a [cron](/docs/server/workers#cron).
+- **Three containers run it three times.** If a job must run only one time, use a lock in the database, or a [cron](/docs/server/workers/anway#cron).
 - **Catch the errors of a timer**, as `watch.ts` does. After the start, tsugo does not see them.
 - They run in `tsugo dev`, `tsugo start`, your tests, and the build of a static site. They do not run in `tsugo console`, or in the build of an app with a server.
 - They are TypeScript files. An app with Go actions can use them too.

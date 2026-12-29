@@ -32,8 +32,8 @@ Nothing in your code has to change. The first one is 0.17.1: there is no 0.17.0 
 
 ## 0.16
 
-- [WebSockets](/docs/server/websockets): an action returns `socket()`, or a `*tsugo.Socket` in Go, and the hooks, the session and the parameters work as in the others.
-- [`maxMessage`](/docs/server/websockets#limits): the largest message that it accepts.
+- [WebSockets](/docs/server/protocols/websockets): an action returns `socket()`, or a `*tsugo.Socket` in Go, and the hooks, the session and the parameters work as in the others.
+- [`maxMessage`](/docs/server/protocols/websockets#limits): the largest message that it accepts.
 
 Nothing in your code has to change.
 
@@ -41,9 +41,9 @@ Nothing in your code has to change.
 
 This version prepares an app for production. Nothing in your code has to change, but read the last list. The first one is 0.15.1: there is no 0.15.0 on npm.
 
-- [`ip`](/docs/server/deploy#the-address-of-the-person) in the context, `request.ip`, and `c.IP` in Go: the address of the person, also behind a proxy.
-- [`SESSION_SECRET_OLD`](/docs/server/sessions#change-the-secret): change the secret, and nobody has to sign in again.
-- [The log](/docs/server/deploy#the-log): each request has an ID, in the log, in the answer and in the context. With `logs: 'json'`, each line is an object.
+- [`ip`](/docs/server/operations/deploy#the-address-of-the-person) in the context, `request.ip`, and `c.IP` in Go: the address of the person, also behind a proxy.
+- [`SESSION_SECRET_OLD`](/docs/server/security/sessions#change-the-secret): change the secret, and nobody has to sign in again.
+- [The log](/docs/server/operations/deploy#the-log): each request has an ID, in the log, in the answer and in the context. With `logs: 'json'`, each line is an object.
 - [A live refresh](/docs/turbo/live#what-stays-on-the-page) keeps the classes, the attributes and the elements that a script added.
 
 Update soon if your app has Go actions: a `HEAD` request could keep a connection and its memory until a restart. The changelog has all the corrections of the security review.
@@ -71,11 +71,11 @@ export const before = [{ action: signedIn }]
 The build stops at an old list, and shows the new line.
 
 - [`only`, `except`, `if` and `unless`](/docs/server/hooks#only-for-some-functions) say when a hook runs, as in Rails.
-- [REST API](/docs/server/api): one file in `app/actions` can have `index`, `show`, `create`, `update` and `destroy`, in TypeScript and in Go.
+- [REST API](/docs/server/protocols/api): one file in `app/actions` can have `index`, `show`, `create`, `update` and `destroy`, in TypeScript and in Go.
 - [`response`](/docs/server/responses) changes the status and the headers of an answer, and the function still returns a normal value. In Go: `c.Response`.
 - [`rescue`](/docs/server/hooks#change-an-error-into-an-answer) changes an error into an answer.
-- [`config/errors.ts`](/docs/server/errors) sends the errors to a service such as Sentry.
-- [`url: env('APP_URL')`](/docs/server/deploy#the-address): one image for staging and for production.
+- [`config/errors.ts`](/docs/server/operations/errors) sends the errors to a service such as Sentry.
+- [`url: env('APP_URL')`](/docs/server/operations/deploy#the-address): one image for staging and for production.
 - [`maxBody`](/docs/server/routes#the-size-of-a-body): the largest body, for the app or for one route.
 - [Optional settings](/docs/reference/config#optional-values): `env('SENTRY_DSN', { optional: true })`.
 
@@ -85,9 +85,9 @@ An address that does not exist now answers with JSON, if the request does not as
 
 ## 0.13
 
-- [`cookies`](/docs/server/cookies): read, write and delete, also signed, encrypted and permanent. In Go, `c.Cookies`.
+- [`cookies`](/docs/server/security/cookies): read, write and delete, also signed, encrypted and permanent. In Go, `c.Cookies`.
 - [`app/views/_500.tsx`](/docs/guides/pages#the-page-for-an-error): your own page for an error.
-- [`headers`](/docs/server/security#other-headers) in the config, by address.
+- [`headers`](/docs/server/security/headers#other-headers) in the config, by address.
 - [Fonts](/docs/guides/styles#fonts) are always files of their own, so the CSS is smaller.
 - More than 256 slow Go actions at the same time do not stop the others.
 
@@ -95,7 +95,7 @@ An address that does not exist now answers with JSON, if the request does not as
 
 ## 0.12
 
-- [Workers](/docs/server/workers): `@tsugo/anway` runs jobs in the background, topics and cron, in `app/workers`. An app can also use [BullMQ](/docs/server/bullmq).
+- [Workers](/docs/server/workers/anway): `@tsugo/anway` runs jobs in the background, topics and cron, in `app/workers`. An app can also use [BullMQ](/docs/server/workers/bullmq).
 - The built program has commands: `./server`, `./server workers` and `./server all`.
 - [Live updates](/docs/turbo/live#the-connection) use one WebSocket for each tab. An app changes nothing.
 
@@ -117,8 +117,8 @@ An address that does not exist now answers with JSON, if the request does not as
 ## 0.9
 
 - [`@tsugo/push-notifications`](/docs/guides/push-notifications): a hook for the browser, and `push.send` for TypeScript and Go.
-- [`flash`](/docs/server/sessions#a-message-for-the-next-page): a message after an action, which the next page shows one time. In Go, `c.Flash`.
-- [`csp`](/docs/server/security): the browser runs and loads only what your app permits. New apps have it on.
+- [`flash`](/docs/server/security/sessions#a-message-for-the-next-page): a message after an action, which the next page shows one time. In Go, `c.Flash`.
+- [`csp`](/docs/server/security/headers): the browser runs and loads only what your app permits. New apps have it on.
 - A [plugin](/docs/guides/plugins) can add code to the service worker.
 
 ## 0.8
@@ -126,13 +126,13 @@ An address that does not exist now answers with JSON, if the request does not as
 - [Tests](/docs/guides/testing): `tsugo new` makes an app with its tests, `tsugo test setup` adds them to an app that exists, and `await tsugo()` starts the real app in Vitest.
 - [Search and sharing](/docs/guides/seo): automatic tags, and one image for all the shared links.
 - `tsugo build` and `tsugo start` read `.env.production`, and `tsugo dev` reads `.env.development`: [environment files](/docs/reference/config#environment-files).
-- `GET /up`, compression and ETag: [Deploy](/docs/server/deploy).
+- `GET /up`, compression and ETag: [Deploy](/docs/server/operations/deploy).
 
 ## 0.7
 
-- [`http`](/docs/server/http) in place of `call`: `http.get`, `http.post`, `http.put`, `http.patch` and `http.delete`. It also sends requests to other servers, and reads streams and SSE.
+- [`http`](/docs/server/protocols/http) in place of `call`: `http.get`, `http.post`, `http.put`, `http.patch` and `http.delete`. It also sends requests to other servers, and reads streams and SSE.
 - [`c.HTTP`](/docs/server/go#http-requests) for Go actions, and `*http.Response` to [send a stream](/docs/server/go#streams-and-sse).
-- [`fullUrl`](/docs/server/http#the-addresses-of-a-request): the public address of the request.
+- [`fullUrl`](/docs/server/protocols/http#the-addresses-of-a-request): the public address of the request.
 - The build stops when a [live page](/docs/guides/pages#live-pages) asks for a prop.
 - 0.7.1: [`'use client'`](/docs/guides/islands) makes a component live, with any file name. A wrong name in an import shows the nearest correct one.
 
