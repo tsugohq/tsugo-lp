@@ -1,5 +1,6 @@
 import { defineConfig } from '@tsugo/core'
 import { docs } from '@tsugo/docs'
+import { openapi } from '@tsugo/openapi'
 import { tailwind } from '@tsugo/tailwind'
 import { turbo } from '@tsugo/turbo'
 
@@ -26,10 +27,16 @@ export default defineConfig({
       align: 'left',
       layout: 'app/docs/layout.tsx',
       template: 'sidebar',
-      brand: { name: 'tsugo', logo: '/logo.svg', logoDark: '/logo-dark.svg', version: 'v0.20' },
+      brand: { name: 'tsugo', logo: '/logo.svg', logoDark: '/logo-dark.svg', version: 'v0.21' },
       action: { title: 'GitHub', href: 'https://github.com/tsugohq/tsugo' },
       edit: 'https://github.com/tsugohq/tsugo-lp/edit/main',
       filter: true,
+    }),
+
+    openapi({
+      path: '/docs/api',
+      page: { icon: 'webhook', order: 7, section: 'Look up', badge: 'Example' },
+      languages: ['javascript', 'go', 'python', 'ruby', 'rust', 'php'],
     }),
   ],
 })

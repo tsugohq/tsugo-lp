@@ -19,6 +19,7 @@ You need Bun 1.4.5, Node 24 and pnpm.
   Each person has their own orders and beat: `app/models/visitor.ts`. The data is only in memory, so this site has only
   one server. That is a choice for a demo, and not a limit of tsugo:
   https://tsugo.dev/docs/server/deploy/scale has the parts for many.
+- `openapi.yml` describes the API of the site, and `@tsugo/openapi` makes the pages at `/docs/api`. Change it with the actions.
 - `app/models/paint.ts` chooses the color of a visit (green, yellow or black), and keeps it in an encrypted cookie.
 - `app/views/sdk.tsx` tells the Go tool where the module `go.tsugo.dev/sdk` is, and `app/views/go.tsx` does the same for
   its first name, `tsugo.clowk.dev/go`. Do not remove them.

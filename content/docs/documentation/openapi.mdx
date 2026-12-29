@@ -36,6 +36,45 @@ The page of an operation has its parameters, its body and its responses. Next to
 
 In `tsugo dev`, a change in the file changes the pages.
 
+## See an example
+
+[The API of this site](/docs/api) is made with the plugin, from [the file `openapi.yml`](https://github.com/tsugohq/tsugo-lp/blob/main/openapi.yml) in its repository. It has the shop and the drum machine of the first page, two WebSockets, and the files of the documentation.
+
+This is one operation of that file, and [its page](/docs/api/shop/create-order):
+
+```yaml
+paths:
+  /orders:
+    post:
+      tags: [shop]
+      operationId: createOrder
+      summary: Make an order
+      description: Puts an order on the counter of this visitor, and goes to its page.
+      security: [{}, { session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewOrder' }
+      responses:
+        '303': { description: The order is on the counter. }
+        '422':
+          description: The shop does not sell this.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Errors' }
+```
+
+And this is all that the configuration has:
+
+```ts
+openapi({
+  path: '/docs/api',
+  page: { icon: 'webhook', order: 7, section: 'Look up', badge: 'Example' },
+  languages: ['javascript', 'go', 'python', 'ruby', 'rust', 'php'],
+})
+```
+
 ## Options
 
 | Name | Use |

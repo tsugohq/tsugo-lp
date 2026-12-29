@@ -1,0 +1,357 @@
+# The reference at https://tsugo.dev/docs/api comes from this file. The code is in app/actions and config/routes.ts.
+openapi: 3.1.0
+
+info:
+  title: API of this site
+  version: 1.0.0
+  description: |
+    The addresses behind tsugo.dev: its shop, its drum machine, and its documentation.
+
+    This is a real example of [`@tsugo/openapi`](/docs/documentation/openapi). The site makes these pages from one file, [`openapi.yml`](https://github.com/tsugohq/tsugo-lp/blob/main/openapi.yml).
+
+    ## Who you are
+
+    There is no account. The first order, or the first page, gives your browser the cookie `__Host-session`. The shop and the drum machine use it to know what is yours, and nobody else sees it.
+
+    ## Errors
+
+    An answer with an error has the names of the fields, and what is wrong with each one:
+
+    ```json
+    { "ok": false, "errors": { "good": ["The shop does not sell this"] } }
+    ```
+
+    ## Limits
+
+    Each address on the internet can send 20 orders in a minute, and open the drum machine 60 times. After that, the answer is `429`. The server keeps the orders and the beats only in its memory, so a new version of the site deletes them.
+
+servers:
+  - url: https://tsugo.dev
+
+tags:
+  - name: shop
+    x-displayName: Shop
+    description: |
+      The corner shop of the first page, in TypeScript. No money, and no onigiri.
+  - name: beat
+    x-displayName: Drum machine
+    description: |
+      The drum machine of the first page, in Go.
+  - name: visitors
+    x-displayName: Visitors
+    description: |
+      The other dogs on the first page, and the cookie of the color.
+  - name: documentation
+    x-displayName: Documentation
+    description: |
+      The files of the documentation, for a search or for a language model.
+  - name: server
+    x-displayName: Server
+
+paths:
+  /orders:
+    post:
+      tags: [shop]
+      operationId: createOrder
+      summary: Make an order
+      description: |
+        Puts an order on the counter of this visitor, and goes to its page.
+
+        The counter has space for four orders. A new one makes the oldest one ready.
+
+        A form of HTML can also send it, as `application/x-www-form-urlencoded`. The code is in [`create.tsx`](https://github.com/tsugohq/tsugo-lp/blob/main/app/actions/orders/create.tsx).
+      security: [{}, { session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewOrder' }
+      responses:
+        '303':
+          description: The order is on the counter.
+          headers:
+            Location:
+              description: The page of the order.
+              schema: { type: string, examples: [/orders/1] }
+            Set-Cookie:
+              description: The session, if the visitor is new.
+              schema: { type: string }
+        '403': { $ref: '#/components/responses/OtherSite' }
+        '422':
+          description: The shop does not sell this.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Errors' }
+              example: { ok: false, errors: { good: [The shop does not sell this] } }
+        '429':
+          description: More than 20 orders in one minute.
+          content:
+            text/plain:
+              example: Too many orders. Wait one minute.
+
+  /orders/{id}/finish:
+    post:
+      tags: [shop]
+      operationId: finishOrder
+      summary: Finish an order
+      description: |
+        Makes an order ready. Its ticket leaves the counter in all the open windows of this visitor.
+
+        An order that is ready, or that is not of this visitor, stays as it is, and the answer is the same.
+      security: [{ session: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The number of the order.
+          schema: { type: integer, minimum: 1 }
+          example: 1
+        - name: X-Tsugo-Visit
+          in: header
+          description: Turbo sends it. Then the answer is `204`, because the page already changes over the WebSocket.
+          schema: { type: string }
+      responses:
+        '204': { description: Done. The request came from Turbo. }
+        '303':
+          description: Done.
+          headers:
+            Location:
+              description: The shop on the first page.
+              schema: { type: string, examples: ['/#shop'] }
+        '403': { $ref: '#/components/responses/OtherSite' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /beat:
+    get:
+      tags: [beat]
+      operationId: openBeat
+      summary: Play together
+      description: |
+        A [WebSocket](/docs/server/protocols/websockets). All the windows of one visitor have the same beat.
+
+        The server sends the complete beat when the line opens, and after each change: a list of 8 steps for each of the 4 voices.
+
+        Send `[voice, step]` to change one pad, for example `[0, 3]`. The voices are drum, wood, bell and bark. The code is in [`index.go`](https://github.com/tsugohq/tsugo-lp/blob/main/app/actions/beat/index.go).
+      security: [{}, { session: [] }]
+      responses:
+        '101': { description: The line is open. }
+        '426': { $ref: '#/components/responses/NeedsWebSocket' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /beat/wav:
+    get:
+      tags: [beat]
+      operationId: downloadBeat
+      summary: Download the beat
+      description: The beat of this visitor, as a sound. The server has it while a window of the visitor shows the drum machine.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: The file `my-beat.wav`.
+          content:
+            audio/wav: {}
+        '404': { description: No window of this visitor shows the drum machine. }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /party:
+    get:
+      tags: [visitors]
+      operationId: joinParty
+      summary: Meet the other visitors
+      description: |
+        A [WebSocket](/docs/server/protocols/websockets) with the dogs of the other people on the first page.
+
+        Send one of these. More than 30 messages in one second close the line.
+
+        | Message | Meaning |
+        |---|---|
+        | `{ "type": "at", "at": 0.4 }` | Your place in the page, from 0 to 1 |
+        | `{ "type": "bark" }` | Woof |
+
+        The server sends these:
+
+        | `type` | It has |
+        |---|---|
+        | `welcome` | Your number in `you`, the `count` of people, and the `people` that you can see |
+        | `in` | A new `person`, and the new `count` |
+        | `out` | The `id` of a person who left, and the new `count` |
+        | `moves` | `moves`, a list of `[id, at]` |
+        | `barks` | `ids`, the people who barked |
+      responses:
+        '101': { description: You are in. }
+        '426': { $ref: '#/components/responses/NeedsWebSocket' }
+        '503':
+          description: The page has 2,000 people.
+          content:
+            text/plain:
+              example: The page has too many people now
+
+  /cookies:
+    post:
+      tags: [visitors]
+      operationId: answerCookies
+      summary: Answer the question about the cookie
+      description: |
+        With `yes`, the site keeps the color of the first page in an encrypted cookie. With `no`, it deletes it.
+
+        The answer is a list of [`<turbo-stream>`](/docs/turbo/forms), which changes the page without a reload.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CookieAnswer' }
+      responses:
+        '200':
+          description: The parts of the page that change.
+          content:
+            text/vnd.turbo-stream.html:
+              example: <turbo-stream action="remove" target="consent"></turbo-stream>
+        '403': { $ref: '#/components/responses/OtherSite' }
+        '422':
+          description: One of the values is not in the list.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Errors' }
+              example: { ok: false, errors: { answer: ['Invalid option: expected one of "yes"|"no"'] } }
+
+  /docs/search.json:
+    get:
+      tags: [documentation]
+      operationId: getSearch
+      summary: Get the index of the search
+      description: One line for each heading of the documentation. The search of this page uses it.
+      responses:
+        '200':
+          description: Each line has the address, the title of the page, the heading, and the text.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: array, items: { type: string } }
+              example:
+                - [/docs/install, Install, '', 'Make an app with one command, and see it in the browser.']
+
+  /docs/{page}.md:
+    get:
+      tags: [documentation]
+      operationId: getPage
+      summary: Get a page as Markdown
+      description: Each page of the documentation has this address too, also those in folders.
+      parameters:
+        - name: page
+          in: path
+          required: true
+          description: The address of the page, after `/docs/`.
+          schema: { type: string }
+          example: install
+      responses:
+        '200':
+          description: The text of the page.
+          content:
+            text/markdown:
+              example: |
+                # Install
+
+                Make an app with one command, and see it in the browser.
+        '404':
+          description: There is no such page. A browser gets a page, and a program gets this.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Errors' }
+              example: { ok: false, errors: {} }
+
+  /llms.txt:
+    get:
+      tags: [documentation]
+      operationId: getPagesForModels
+      summary: List the pages for a language model
+      description: All the pages, with their addresses in Markdown. `/llms-full.txt` has their complete text in one file.
+      responses:
+        '200':
+          description: The list.
+          content:
+            text/plain:
+              example: |
+                # tsugo
+
+                ## Pages
+
+                - [Introduction](https://tsugo.dev/docs.md): One framework for sites, documentation and apps, in TypeScript and Go.
+
+  /up:
+    get:
+      tags: [server]
+      operationId: getUp
+      summary: Ask if the server is up
+      description: Each tsugo server has it. A new version of the site gets visitors only after this answer.
+      responses:
+        '200':
+          description: The server is up. The text is `ok`.
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+      description: The site makes it. It is encrypted.
+
+  responses:
+    OtherSite:
+      description: A browser sent it from another site.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Errors' }
+          example: { ok: false, errors: { input: [The request came from another site] } }
+    NotFound:
+      description: The address is not valid, for example because `id` is not a number.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Errors' }
+          example: { ok: false, errors: {} }
+    NeedsWebSocket:
+      description: The request is not one for a WebSocket.
+      content:
+        text/plain:
+          example: This address needs a WebSocket
+    TooManyRequests:
+      description: More than 60 requests in one minute.
+      content:
+        text/plain:
+          example: Too many requests. Wait one minute.
+
+  schemas:
+    NewOrder:
+      type: object
+      required: [good]
+      properties:
+        good:
+          type: string
+          description: What you want.
+          enum: [onigiri, ramen, tea, melonpan, dango, umbrella]
+          example: tea
+
+    CookieAnswer:
+      type: object
+      required: [answer, paint]
+      properties:
+        answer:
+          type: string
+          description: May the site keep the cookie?
+          enum: ['yes', 'no']
+          example: 'yes'
+        paint:
+          type: string
+          description: The color of the page now.
+          enum: [green, yellow, black]
+          example: green
+
+    Errors:
+      type: object
+      required: [ok, errors]
+      properties:
+        ok: { type: boolean, const: false }
+        errors:
+          type: object
+          description: The names of the fields, with what is wrong.
+          additionalProperties: { type: array, items: { type: string } }
