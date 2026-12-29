@@ -6,7 +6,6 @@ import { Ticket } from '@/components/shop'
 import { counterOf } from '@/lib/counter'
 import { findGood } from '@/lib/goods'
 import { createLimit } from '@/lib/limit'
-import { refuse } from '@/lib/refuse'
 import { tellReady } from '@/lib/tell_ready'
 import { createOrder } from '@/models/order'
 import { visitorOf } from '@/models/visitor'
@@ -18,7 +17,7 @@ export const schema = z.object({
 const isPermitted = createLimit(20, 60_000)
 
 export default function create({ input, ip, session }: Action<typeof schema>) {
-  if (!isPermitted(ip)) return refuse(429, 'Too many orders. Wait one minute.')
+  if (!isPermitted(ip)) return new Response('Too many orders. Wait one minute.', { status: 429 })
 
   const visitor = visitorOf({ session })
   const { order, pushed } = createOrder(visitor, input.good)
