@@ -1,0 +1,28 @@
+---
+title: Themes
+description: Four themes, light and dark, and your own colors.
+order: 5
+icon: palette
+---
+
+| Theme | Colors |
+|---|---|
+| `stone` | The default. Warm gray and orange |
+| `violet` | Violet, on a very dark violet |
+| `navy` | Green on dark blue, with square corners |
+| `paper` | Black, white and pink |
+
+Each theme has a light and a dark version. `mode: 'system'` follows the device, and shows a button that changes it. `mode: 'light'` and `mode: 'dark'` have no button.
+
+## Change the colors
+
+The CSS of the app always wins:
+
+```css
+.tsugo-docs {
+  --docs-accent: light-dark(#0369a1, #38bdf8);
+  --docs-radius: 0;
+}
+```
+
+The other names are `--docs-page`, `--docs-side`, `--docs-fill`, `--docs-raise`, `--docs-line`, `--docs-text`, `--docs-soft`, `--docs-on-accent`, `--docs-font`, `--docs-mono` and `--docs-width`.

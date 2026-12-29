@@ -5,7 +5,13 @@ order: 1
 icon: download
 ---
 
-You need [Bun](https://bun.sh) 1.4.5 or later. `tsugo` runs on it. For the packages, use the program that you like.
+You need [Bun](https://bun.sh) 1.4.5 or later. `tsugo` runs on it. If you have Node, this installs it:
+
+```sh
+npm i -g bun
+```
+
+For the packages, use the program that you like.
 
 <Steps>
 
@@ -103,7 +109,7 @@ Without an option, the app is a static site. Put the options after the name: `ts
 | `--server` | A [server](/docs/server), with one action, a session, [Turbo](/docs/turbo) and a `Dockerfile` |
 | `--go` | A server with one action in [Go](/docs/server/languages/go) |
 | `--tailwind` | [Tailwind CSS](/docs/guides/styles) |
-| `--docs` | [Documentation pages](/docs/guides/documentation), in `content/docs` |
+| `--docs` | [Documentation pages](/docs/documentation), in `content/docs` |
 | `--skip-install` | Nothing. It only writes the files |
 
 `tsugo new .` uses the folder where you are, for example a new repository from GitHub. The folder must be empty.

@@ -5,21 +5,142 @@ order: 7
 icon: file-text
 ---
 
-`content/docs/install.mdx` is the page `/docs/install`. A page of `content/` uses the layouts of `app/views` that have the same address.
+A file in `content/` is a page, without any code:
+
+| File | Address |
+|---|---|
+| `content/index.md` | `/` |
+| `content/about.md` | `/about` |
+| `content/blog/index.mdx` | `/blog` |
+| `content/blog/first-year.mdx` | `/blog/first-year` |
+
+A page of `content/` and a page of `app/views` cannot have the same address: the build stops. Use `content/` for text, and [`app/views`](/docs/guides/pages) for a page that needs code.
+
+## Markdown or MDX
+
+| | `.md` | `.mdx` |
+|---|---|---|
+| Text, tables, images and code | Yes | Yes |
+| Components, and live parts | No | Yes |
+| `{1 + 1}` | Shows `{1 + 1}` | Shows `2` |
+| An HTML tag, such as `<b>` | Only its text stays | It works as in JSX: `<br />`, `className` |
+
+Start with `.md`. When a page needs a component, change the end of its name to `.mdx`. The address stays the same.
 
 ## Values at the top
 
+```md
+---
+title: Our first year
+description: What we learned, with numbers.
+image: /blog/first-year.png
+draft: true
+---
+
+The text starts here.
+```
+
 | Name | Use |
 |---|---|
-| `title` | The title. Without it, the first `#` heading is the title |
-| `description` | A short text for search engines |
-| `order` | The position in the menu |
-| `icon` | The icon in the [documentation](/docs/guides/documentation#icons) |
-| `badge` and `section` | A small word and a heading in [its menu](/docs/guides/documentation#the-menu) |
+| `title` | The title. Without it, the first `#` heading is the title. A page with neither stops the build |
+| `description` | A short text for search engines and for a shared link |
+| `image` | [The image](/docs/guides/seo#the-image) of a shared link |
+| `draft` | With `true`, the page is only [in development](#drafts) |
+| `order` | The position in a list and in the menu of the documentation. A page without it comes after the others |
+| `icon`, `badge` and `section` | For [the menu of the documentation](/docs/documentation/menu) |
 
-You can add other values. They are in `page.data`.
+The format is YAML. You can add other values, such as `date` or `tags`. They are in `page.data`, for a [layout](#the-layout) or a [list](#a-list-of-pages).
 
-## A list of posts
+## What you can write
+
+All of Markdown works, and also these parts of GitHub:
+
+````md
+## A heading
+
+| Name | Price |
+|---|---|
+| Coffee | 3 |
+
+- [x] A finished task
+- [ ] A task
+
+~~Old text~~, a footnote[^1], and an address: https://example.com
+
+```ts
+const total = 3
+```
+
+[^1]: The note is at the end of the page.
+````
+
+- **A heading has an address.** `## A heading` is `#a-heading`, so you can link to it: `/about#a-heading`.
+- **Code has colors**, from the build. The browser needs no JavaScript for them. They follow the light or dark mode if your CSS has `color-scheme: light dark`. Write the language after the three marks: `ts`, `tsx`, `go`, `sh`, `json` and [all the others](https://shiki.style/languages). Code with an unknown language has no colors.
+- **A link to another page** is its address, without the end of the file: `[Install](/docs/install)`.
+
+The text has no style of its own. Your CSS gives it one, for example with the class of [the layout](#the-layout).
+
+## Images
+
+Put the file in `public/`, and write its address:
+
+```md
+![The team in the new office](/blog/office.jpg)
+```
+
+`public/blog/office.jpg` is `/blog/office.jpg`. The text in the brackets is for a person who cannot see the image.
+
+## Components
+
+An `.mdx` file can import a component of your app:
+
+```mdx
+---
+title: Our prices
+---
+
+import Prices from '@/components/prices'
+import Calculator from '@/components/calculator.client'
+
+This is the text of the page.
+
+<Prices />
+
+<Calculator start={10} />
+```
+
+- `Prices` runs in the build or on the server, and the browser gets only HTML.
+- `Calculator` is an [island](/docs/guides/islands), so it is live in the browser. The rest of the page stays HTML.
+- Leave an empty line before and after Markdown that is inside a component.
+
+With [`docs()`](/docs/documentation), some components work in all the files [without an import](/docs/documentation/components).
+
+## The layout
+
+A page of `content/` uses the [layouts](/docs/guides/layouts) of `app/views` with the same address. So `app/views/blog/_layout.tsx` goes around all the files of `content/blog`. Its `load` receives the page:
+
+```tsx
+// app/views/blog/_layout.tsx
+import type { Layout, Load } from '@tsugo/core'
+
+export const load = ({ page }: Load) => ({ date: page?.data.date as string | undefined })
+
+export default function BlogLayout({ children, date }: Layout<typeof load>) {
+  return (
+    <article className="post">
+      {date && <time dateTime={date}>{date}</time>}
+
+      {children}
+    </article>
+  )
+}
+```
+
+`page` is not there for a page of `app/views` in the same folder, such as the list of the posts.
+
+The page starts with an `<h1>` that has its title. If your text has its own `#` heading, only that one is there.
+
+## A list of pages
 
 `load` receives all the content:
 
@@ -28,3 +149,39 @@ export function load({ content }: Load) {
   return { posts: content.filter(({ path }) => path.startsWith('/blog/')) }
 }
 ```
+
+Each page has these values:
+
+| Name | What it is |
+|---|---|
+| `path` | The address |
+| `title`, `description`, `order` | From the top of the file. `order` can be `null` |
+| `data` | All the values at the top, also yours |
+| `sections` | The headings, each with its `id`, `title`, `depth` and `text` |
+| `file` | The file, for example `content/blog/first-year.mdx` |
+
+For one page for each tag, [`paths`](/docs/guides/pages#pages-with-a-parameter) receives the same list. [A blog](/docs/guides/blog) has the complete example.
+
+## Drafts
+
+```md
+---
+title: Next year
+draft: true
+---
+```
+
+`tsugo dev` shows the page, and also `load` has it. The build leaves it out completely: it has no address, and it is not in the lists, the sitemap, the search or the files for AI. Remove the line to put it on the site.
+
+It needs tsugo 0.20.
+
+<Callout type="warning" title="A draft is not a secret">
+  If your repository is public, everybody can read the file there.
+</Callout>
+
+## What the build makes from it
+
+- The [tags](/docs/guides/seo) for search engines and for a shared link, and the line in `sitemap.xml`.
+- [`llms.txt` and `llms-full.txt`](/docs/documentation/ai), which an AI reads.
+
+A page with a [`before` or `around` hook](/docs/server/hooks) is not in the files for AI, because everybody can read those.

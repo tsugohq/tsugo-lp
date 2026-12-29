@@ -1,0 +1,53 @@
+---
+title: Your own layout
+description: Replace the template with your own pieces.
+order: 7
+icon: layers
+---
+
+```ts
+docs({ layout: 'app/docs/layout.tsx' })
+```
+
+The templates have only public pieces, so you can start from a copy of one, or write your own:
+
+```tsx
+import '@tsugo/docs/docs.css'
+
+import { Crumbs, Frame, type load, Menu, NextLinks, Overview, PageActions, Search, SmallContents, Title } from '@tsugo/docs/parts'
+import type { Layout } from '@tsugo/core'
+
+export { load } from '@tsugo/docs/parts'
+
+export default function MyLayout({ children, ...docs }: Layout<typeof load>) {
+  return (
+    <Frame {...docs} className="my-docs">
+      <Search {...docs} />
+
+      <Menu {...docs} groups={docs.menu} folds />
+
+      <main className="docs-body">
+        <Crumbs {...docs} />
+
+        <Title {...docs} />
+
+        <PageActions {...docs} />
+
+        <SmallContents {...docs} />
+
+        {children}
+
+        <Overview {...docs} />
+
+        <NextLinks {...docs} />
+      </main>
+    </Frame>
+  )
+}
+```
+
+`PageActions` has the links to copy, to see and to edit the page. `SmallContents` is `On this page` for a small screen. `Overview` shows the cards of a folder without text, so keep it after `{children}`.
+
+`load` also gives the plain data, `menu`, `trail`, `tabs`, `page`, `previous` and `next`, if you want to write a piece yourself. In the menu, the `items` of a folder are its pages and its folders.
+
+To change only one page, import the template and give it other values. [The first page](https://github.com/tsugohq/tsugo-lp/blob/main/app/docs/layout.tsx) of this site does that.

@@ -1,0 +1,39 @@
+---
+title: For AI
+description: Each page as Markdown, and one file with all of them.
+order: 4
+icon: braces
+---
+
+Many people read your documentation through an AI. HTML is large and has a menu on each page, so tsugo also makes texts:
+
+| Address | What it has |
+|---|---|
+| [`/llms.txt`](/llms.txt) | The list of all the pages, with their descriptions |
+| [`/llms-full.txt`](/llms-full.txt) | The text of all the pages in one file |
+| [`/docs/install.md`](/docs/install.md) | The text of one page |
+
+The first two are for all the [content](/docs/guides/content), also without `docs()`. They need no configuration. If you want to write one yourself, put a file with its name in `public/`.
+
+`llms-full.txt` needs tsugo 0.20. From that version, the list in `llms.txt` goes to the `.md` files.
+
+## One page
+
+Below the title of each page there are links to copy its Markdown and to see it. In the page of a folder, the cards are a list of links.
+
+`markdown: false` makes no `.md` files, and removes the links.
+
+## What is not in them
+
+Everybody can read these files. So a page with a [`before` or `around` hook](/docs/server/hooks) is in none of them, and the build shows which pages. A [draft](/docs/guides/content#drafts) is not there either.
+
+## Give it to your AI
+
+A short text is enough, in the chat or in the `AGENTS.md` of a project:
+
+```text
+Read https://example.com/llms.txt before you write code for this library.
+Open the page of each part that you use, and do not guess the names.
+```
+
+An AI with space for a long text can read `llms-full.txt` in one step. For the others, the list and one page at a time are better.

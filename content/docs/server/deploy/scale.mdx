@@ -1,0 +1,290 @@
+---
+title: From one server to many
+description: What changes with a second container, and a WebSocket room that works in all of them.
+order: 8
+icon: chart-column
+---
+
+Start with one container. One is enough for a long time, and it is easier. With a second one, a deploy or a crash of one does not stop the app.
+
+The rule is short: **what is in the memory or on the disk of one container, the others do not see.**
+
+| Part | With many containers |
+|---|---|
+| [Sessions](/docs/server/security/sessions) and cookies | Use the same `SESSION_SECRET` in all of them. The session is in the cookie of the person, so any container can answer |
+| [Live updates](/docs/turbo/servers) of Turbo | Add `config/turbo.ts`, one file |
+| [WebSockets](/docs/server/protocols/websockets) of your own | Send the messages through Redis, as [below](#a-room-in-many-containers) |
+| A `Map` or a variable in a module | Each container has its own. Put the data in the database or in Redis |
+| [A limit](/docs/server/examples#a-limit-for-sign-in-attempts) that counts in memory | Each container counts alone, so with 3 of them the limit is 3 times larger. Count in Redis |
+| SQLite, and files of people | They are on one disk. Use a database with a server, and a storage such as S3 |
+| [Workers](/docs/server/workers) | Each message goes to one container. Run them in their own: `./server workers` |
+| [Initializers](/docs/server/initializers) | They run in each container, at each start |
+| Work at a fixed time | Use the [cron](/docs/server/workers/anway#cron) of the server of jobs. A timer runs in each container |
+
+## The steps
+
+1. **One container**, with the pages and the workers: `./server all`.
+2. **The workers in a second one.** A heavy job then does not stop the pages. It is the same image with another command: `./server workers`.
+3. **Two or more for the pages.** Before that, look at the table above. [Docker Swarm](/docs/server/deploy/docker-swarm), [Kubernetes](/docs/server/deploy/kubernetes) and [Voodu](/docs/server/deploy/voodu) divide the requests, and wait for [`/up`](/docs/server/operations/log#is-the-server-ready).
+4. **More of only one part.** Some more containers for the pages, or for one [worker](/docs/server/workers).
+
+In a deploy, the old and the new version work at the same time for some seconds. So a change in the database must be good for both: add a column first, and remove the old one in a later deploy.
+
+## A room in many containers
+
+[The room](/docs/server/protocols/websockets#example-a-room) of the WebSockets keeps its people in a `Map`. With two containers, a person in one does not hear a person in the other.
+
+A connection cannot go to Redis, because it lives in one program. The **message** goes there: each container sends it to Redis, receives all of them, and gives each one to its own people.
+
+<Tabs>
+  <Tab label="TypeScript">
+
+```sh
+pnpm add ioredis
+```
+
+```ts
+// app/deps/rooms.ts
+import { type Connection, dep } from '@tsugo/core'
+import Redis from 'ioredis'
+
+type Text = { id: string; text: string }
+
+export default dep({
+  async start({ settings }) {
+    const publisher = new Redis(settings.redisUrl)
+
+    // A connection that listens can do nothing else.
+    const subscriber = publisher.duplicate()
+
+    /** Only the people of this container. */
+    const rooms = new Map<string, Set<Connection>>()
+
+    for (const client of [publisher, subscriber]) client.on('error', error => console.error(error))
+
+    subscriber.on('message', (_, message) => {
+      const { id, text } = JSON.parse(message) as Text
+
+      for (const person of rooms.get(id) ?? []) person.send(text)
+    })
+
+    await subscriber.subscribe('shop:rooms')
+
+    return {
+      join(id: string, person: Connection) {
+        const people = rooms.get(id) ?? new Set()
+
+        rooms.set(id, people.add(person))
+      },
+
+      leave(id: string, person: Connection) {
+        const people = rooms.get(id)
+
+        people?.delete(person)
+
+        if (!people?.size) rooms.delete(id)
+      },
+
+      send: (id: string, text: string) => publisher.publish('shop:rooms', JSON.stringify({ id, text } satisfies Text)),
+
+      close() {
+        subscriber.disconnect()
+        publisher.disconnect()
+      },
+    }
+  },
+
+  stop: rooms => rooms.close(),
+})
+```
+
+```ts
+// app/actions/rooms/[id]/ws.ts, at /rooms/:id/ws
+import { type Action, socket } from '@tsugo/core'
+
+type Signed = { user: { name: string } }
+
+export default function ws({ params, user, rooms }: Action & Signed) {
+  const id = params.id!
+
+  return socket(connection => {
+    rooms.join(id, connection)
+
+    return {
+      message: async text => void (await rooms.send(id, `${user.name}: ${text}`)),
+      close: () => rooms.leave(id, connection),
+    }
+  })
+}
+```
+
+Add the address to the config: `settings: { redisUrl: env('REDIS_URL') }`.
+
+  </Tab>
+
+  <Tab label="Go">
+
+```sh
+go get github.com/redis/go-redis/v9
+```
+
+```go
+// app/models/rooms.go
+package models
+
+import (
+	"context"
+	"encoding/json"
+	"os"
+	"sync"
+
+	"github.com/redis/go-redis/v9"
+	"go.tsugo.dev/sdk"
+)
+
+const channel = "shop:rooms"
+
+type roomText struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
+}
+
+// Rooms has only the people of this container.
+type Rooms struct {
+	client *redis.Client
+	lock   sync.Mutex
+	people map[string]map[*tsugo.Connection]bool
+}
+
+// OpenRooms connects one time, with the first person.
+var OpenRooms = sync.OnceValues(func() (*Rooms, error) {
+	options, err := redis.ParseURL(os.Getenv("REDIS_URL"))
+
+	if err != nil {
+		return nil, err
+	}
+
+	rooms := &Rooms{client: redis.NewClient(options), people: map[string]map[*tsugo.Connection]bool{}}
+
+	go rooms.listen()
+
+	return rooms, nil
+})
+
+// listen connects again alone, if Redis stops.
+func (r *Rooms) listen() {
+	for message := range r.client.Subscribe(context.Background(), channel).Channel() {
+		var text roomText
+
+		if json.Unmarshal([]byte(message.Payload), &text) != nil {
+			continue
+		}
+
+		r.lock.Lock()
+
+		for person := range r.people[text.ID] {
+			_ = person.Send(tsugo.Message{Text: text.Text})
+		}
+
+		r.lock.Unlock()
+	}
+}
+
+func (r *Rooms) Join(id string, person *tsugo.Connection) {
+	r.lock.Lock()
+
+	defer r.lock.Unlock()
+
+	if r.people[id] == nil {
+		r.people[id] = map[*tsugo.Connection]bool{}
+	}
+
+	r.people[id][person] = true
+}
+
+func (r *Rooms) Leave(id string, person *tsugo.Connection) {
+	r.lock.Lock()
+
+	defer r.lock.Unlock()
+
+	delete(r.people[id], person)
+
+	if len(r.people[id]) == 0 {
+		delete(r.people, id)
+	}
+}
+
+func (r *Rooms) Send(ctx context.Context, id, text string) error {
+	message, err := json.Marshal(roomText{ID: id, Text: text})
+
+	if err != nil {
+		return err
+	}
+
+	return r.client.Publish(ctx, channel, message).Err()
+}
+```
+
+```go
+// app/actions/rooms/id_/ws.go, at /rooms/:id/ws
+package id_
+
+import (
+	"example.com/shop/app/models"
+	"go.tsugo.dev/sdk"
+)
+
+type WsContext struct {
+	User struct {
+		Name string `json:"name"`
+	} `json:"user"`
+
+	Params struct {
+		ID string `json:"id"`
+	} `json:"params"`
+}
+
+func Ws(c *tsugo.Ctx[WsContext], _ tsugo.None) (*tsugo.Socket, error) {
+	id, name := c.Values.Params.ID, c.Values.User.Name
+
+	rooms, err := models.OpenRooms()
+
+	if err != nil {
+		return nil, err
+	}
+
+	return tsugo.NewSocket(func(person *tsugo.Connection) tsugo.Handlers {
+		rooms.Join(id, person)
+
+		return tsugo.Handlers{
+			Message: func(message tsugo.Message) error { return rooms.Send(c, id, name+": "+message.Text) },
+			Close:   func() { rooms.Leave(id, person) },
+		}
+	}), nil
+}
+```
+
+`example.com/shop` is the name in your `go.mod`.
+
+  </Tab>
+</Tabs>
+
+The page, the island and the hook of [the room](/docs/server/protocols/websockets#example-a-room) stay the same.
+
+- `shop:rooms` is the name of the channel. Two apps on one Redis need two names.
+- Redis does not keep these messages. If they are important, save each one in the database first, and let the page read the last ones when it opens.
+- All the containers receive the messages of all the rooms. With very many of them, use one channel for each room.
+- If Redis stops, the open pages stay connected, and both libraries connect again alone. A message in that time is lost.
+
+## Try it on your computer
+
+Two copies of the program with one Redis are enough. Open the page at the two addresses:
+
+```sh
+docker run --rm -p 6379:6379 redis:8
+
+PORT=3001 REDIS_URL=redis://localhost:6379 ./out/server
+PORT=3002 REDIS_URL=redis://localhost:6379 ./out/server
+```
+
+Both need the same `SESSION_SECRET`.

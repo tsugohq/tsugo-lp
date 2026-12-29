@@ -57,6 +57,7 @@ The Go module comes with the npm package, so the two sides always have the same 
 - The answer for data that is not valid is the same, with all the errors.
 - The build stops if the hooks do not give what the context asks for.
 - `http.get('/report', { query: { month } })` knows the types, because the build reads them from Go.
+- `validate:"oneof=light dark"` in the input is `'light' | 'dark'` in TypeScript, so a call with another value stops the build. It needs tsugo 0.20.
 
 ## The context
 

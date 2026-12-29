@@ -21,7 +21,7 @@ const COLUMNS = [
     title: 'Plugins',
     links: [
       { title: 'Turbo', href: '/docs/turbo' },
-      { title: 'Documentation sites', href: '/docs/guides/documentation' },
+      { title: 'Documentation sites', href: '/docs/documentation' },
       { title: 'Push notifications', href: '/docs/guides/push-notifications' },
       { title: 'Jobs and cron', href: '/docs/server/workers/anway' },
       { title: 'Tailwind CSS', href: '/docs/guides/styles#tailwind' },

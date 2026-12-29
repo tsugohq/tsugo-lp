@@ -1,0 +1,49 @@
+---
+title: Components
+description: Callouts, steps, cards and tabs, without an import.
+order: 6
+icon: puzzle
+---
+
+`.mdx` files can use these without an import: `Callout`, `Steps`, `Cards`, `Card`, `Pages`, `Tabs`, `Tab` and `Icon`.
+
+```mdx
+<Cards>
+  <Card title="Install" icon="download" href="/docs/install">Start here.</Card>
+</Cards>
+```
+
+| Name | What it shows |
+|---|---|
+| `Callout` | A note. `type` is `info`, `warning` or `danger`, and it can have a `title` |
+| `Steps` | Each `###` heading in it is a step with a number |
+| `Cards` and `Card` | Links with a title, an icon and a short text |
+| `Pages` | A card for each page of the folder |
+| `Tabs` and `Tab` | The same thing in more than one way. Each `Tab` has a `label` |
+| `Icon` | [An icon](/docs/documentation/menu#icons) in the text: `<Icon name="rocket" />` |
+
+Leave an empty line before and after Markdown that is in a component:
+
+```mdx
+<Callout type="warning" title="Before you start">
+
+You need **Bun** 1.4.5 or later.
+
+</Callout>
+```
+
+For a component of your app, write [an import](/docs/guides/content#components).
+
+## Replace a component
+
+```ts
+docs({ components: 'app/docs/components.tsx' })
+```
+
+A component with the same name replaces ours. This one changes all the callouts:
+
+```tsx
+export function Callout({ title, children }) {
+  return <blockquote>{title}: {children}</blockquote>
+}
+```

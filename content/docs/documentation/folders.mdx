@@ -1,0 +1,27 @@
+---
+title: Pages of a folder
+description: The cards that tsugo makes for a folder, or your own text.
+order: 2
+icon: folder
+---
+
+A folder needs no `index.mdx`. Without one, `/docs/server` shows the name of the folder and a card for each page, with its icon and its description. A new page is there after the build, so nobody has to keep a list.
+
+| `index.mdx` | What the page shows |
+|---|---|
+| No file | The name of the folder, and the cards |
+| Only values at the top | Your title and description, and the cards |
+| With text | Only your text. `<Pages />` puts the cards in it |
+
+```mdx
+---
+title: Server
+description: Actions, sessions and a database.
+---
+
+Set `output: 'server'` in the config.
+
+<Pages />
+```
+
+[Operations](/docs/server/operations) on this site has only values, and [Server](/docs/server) has a text with `<Pages />`. `overview: false` makes no page for a folder without a file.

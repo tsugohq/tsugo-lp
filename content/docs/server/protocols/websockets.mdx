@@ -209,7 +209,7 @@ export default function Room({ id }: { id: string }) {
 }
 ```
 
-The list of people is in the memory of one server. With more than one container, send the messages through Redis or another service that all of them can read.
+The list of people is in the memory of one server. For more than one container, [this room](/docs/server/deploy/scale#a-room-in-many-containers) sends the messages through Redis.
 
 ## In Go
 

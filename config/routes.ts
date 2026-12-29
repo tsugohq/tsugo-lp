@@ -21,4 +21,5 @@ export default routes(({ post, redirect }) => {
   }
 
   redirect('/docs/server/operations/deploy', '/docs/server/deploy')
+  redirect('/docs/guides/documentation', '/docs/documentation')
 })

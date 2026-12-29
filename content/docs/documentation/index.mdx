@@ -1,0 +1,72 @@
+---
+title: Documentation
+description: A folder of Markdown becomes a site like this one, and you can change any part of it.
+order: 5
+icon: file-text
+section: Build
+---
+
+This site is made with `docs()`. It gives two templates, four themes, a search and components for the pages of `content/docs`. Each part is a piece that you can change, replace or leave out.
+
+```sh
+pnpm add @tsugo/docs
+```
+
+```ts
+import { docs } from '@tsugo/docs'
+import { defineConfig } from '@tsugo/core'
+
+export default defineConfig({
+  name: 'Acme',
+  url: 'https://acme.com',
+
+  plugins: [
+    docs({
+      template: 'topbar',
+      theme: 'paper',
+      brand: { name: 'Acme', logo: '/logo.svg', version: 'v1.2' },
+      links: [{ title: 'Blog', href: '/blog' }],
+      action: { title: 'Sign in', href: '/login' },
+      edit: 'https://github.com/acme/site/edit/main',
+      filter: true,
+    }),
+  ],
+})
+```
+
+For a new site, `tsugo new my-docs --docs` makes all of this. The files are normal [content](/docs/guides/content): `content/docs/install.mdx` is `/docs/install`.
+
+## Templates
+
+| Template | What it is |
+|---|---|
+| `sidebar` | The default. All the pages at the left, in folders that open and close |
+| `topbar` | A bar at the top, and one tab for each first folder |
+
+On a phone, the menu of both is a drawer. A template fills the window, so put the header of your site in the layout of the other pages, and not in the first `_layout.tsx`.
+
+## All the options
+
+| Name | Use |
+|---|---|
+| `path` | The address. The default is `/docs` |
+| `template` | `'sidebar'` or `'topbar'` |
+| `theme` and `mode` | [The colors](/docs/documentation/themes), light and dark |
+| `brand` | `name`, `logo`, `logoDark` for the dark mode, and `version` |
+| `links` | A list of links to the rest of your site: `title` and `href` |
+| `action` | One link that is more visible, for example to sign in |
+| `edit` | The address of the folder of the app on GitHub, for example `https://github.com/acme/site/edit/main`. Each page then has a link to its file |
+| `filter` | With `true`, [a field above the menu](/docs/documentation/menu#a-field-above-the-menu) |
+| `icons` | With `'all'`, [an icon](/docs/documentation/menu#icons) on each line of the menu |
+| `align` | The place of the text on a wide screen. With `'center'`, the default, it is in the middle, and `On this page` is at the right side of the window. With `'left'`, the text is next to the menu, and `On this page` is next to the text |
+| `breadcrumb` | With `false`, the place of the page, `Docs / Guides / Pages`, is not above its title |
+| `overview` | With `false`, a folder without a file has [no page](/docs/documentation/folders) |
+| `markdown` | With `false`, there are no [`.md` files](/docs/documentation/ai) |
+| `note` | A small text in the menu, for example the version of the build |
+| `labels` | The words of the interface, for another language: `{ search: 'Buscar' }` |
+| `components` | [Your own components](/docs/documentation/components#replace-a-component) |
+| `layout` | [Your own layout](/docs/documentation/layout) |
+
+## All the pages
+
+<Pages />

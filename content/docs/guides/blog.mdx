@@ -1,0 +1,197 @@
+---
+title: A blog
+description: Posts in Markdown, with a list, tags and a layout. No database and no server.
+order: 8
+icon: message-square
+badge: New
+---
+
+A blog needs [content](/docs/guides/content), one list and one layout. This page has all the files.
+
+```text
+content/blog/
+  first-year.md            /blog/first-year
+app/
+  models/post.ts           What a post has
+  views/blog/
+    index.tsx              /blog
+    _layout.tsx            Around each post
+  views/tags/
+    [tag].tsx              /tags/go
+```
+
+Start with `tsugo new my-blog`. It makes a static site, so the build gives a folder of files that works on [any server of files](/docs/server/deploy/static).
+
+## A post
+
+```md
+---
+title: Our first year
+description: What we learned, with numbers.
+date: 2026-12-01
+tags: [team, go]
+image: /blog/first-year.png
+---
+
+We started with one server.
+```
+
+`title`, `description` and `image` are for tsugo, and `date` and `tags` are yours. With `draft: true`, the post is only [in development](/docs/guides/content#drafts).
+
+## What a post has
+
+One file reads the values of the posts. A post with a wrong date stops the build, and does not go out without one:
+
+```sh
+pnpm add zod
+```
+
+```ts
+// app/models/post.ts
+import type { ContentPage } from '@tsugo/core'
+import { z } from 'zod'
+
+const Values = z.object({
+  date: z.iso.date(),
+  tags: z.array(z.string()).default([]),
+})
+
+/** The posts, with the newest first. */
+export function postsOf(content: ContentPage[]) {
+  return content
+    .filter(({ path }) => path.startsWith('/blog/'))
+    .map(postOf)
+    .sort((a, b) => b.date.localeCompare(a.date))
+}
+
+export function postOf({ path, file, title, description, data }: ContentPage) {
+  const { success, data: values, error } = Values.safeParse(data)
+
+  if (!success) throw new Error(`${file}: ${z.prettifyError(error)}`)
+
+  return { path, title, description, ...values }
+}
+
+export const showDate = (date: string) =>
+  new Date(date).toLocaleDateString('en', { dateStyle: 'long', timeZone: 'UTC' })
+```
+
+## The list
+
+```tsx
+// app/views/blog/index.tsx
+import type { Load, Page } from '@tsugo/core'
+
+import { postsOf, showDate } from '@/models/post'
+
+export const load = ({ content }: Load) => ({ posts: postsOf(content) })
+
+export default function Blog({ posts }: Page<typeof load>) {
+  return (
+    <main>
+      <title>Blog</title>
+      <meta name="description" content="What we make, and what we learn." />
+
+      <h1>Blog</h1>
+
+      <ul>
+        {posts.map(({ path, title, description, date }) => (
+          <li key={path}>
+            <a href={path}>{title}</a>
+
+            <time dateTime={date}>{showDate(date)}</time>
+
+            <p>{description}</p>
+          </li>
+        ))}
+      </ul>
+    </main>
+  )
+}
+```
+
+`load` gives `posts` to the HTML and not to the browser, so a long list costs no JavaScript.
+
+## Around each post
+
+This layout also goes around the list, where `page` is not there:
+
+```tsx
+// app/views/blog/_layout.tsx
+import type { Layout, Load } from '@tsugo/core'
+
+import { postOf, showDate } from '@/models/post'
+
+export const load = ({ page }: Load) => ({ post: page && postOf(page) })
+
+export default function BlogLayout({ children, post }: Layout<typeof load>) {
+  if (!post) return children
+
+  return (
+    <main>
+      <meta property="og:type" content="article" />
+      <meta property="article:published_time" content={post.date} />
+
+      <article>
+        <time dateTime={post.date}>{showDate(post.date)}</time>
+
+        {children}
+
+        <ul>
+          {post.tags.map(tag => <li key={tag}><a href={`/tags/${tag}`}>{tag}</a></li>)}
+        </ul>
+      </article>
+    </main>
+  )
+}
+```
+
+React puts the two `<meta>` in the `<head>`. tsugo makes [the other tags](/docs/guides/seo), and keeps yours: without the first one, the type is `website`.
+
+## A page for each tag
+
+A static build must know all the pages. `paths` receives the content, and gives the list:
+
+```tsx
+// app/views/tags/[tag].tsx
+import type { Load, Page, Paths } from '@tsugo/core'
+
+import { postsOf } from '@/models/post'
+
+export function paths({ content }: Pick<Load, 'content'>): Paths {
+  const tags = new Set(postsOf(content).flatMap(post => post.tags))
+
+  return [...tags].map(tag => ({ tag }))
+}
+
+export function load({ content, params }: Load) {
+  const tag = params.tag!
+
+  return { tag, posts: postsOf(content).filter(post => post.tags.includes(tag)) }
+}
+
+export default function TagPage({ tag, posts }: Page<typeof load>) {
+  return (
+    <main>
+      <title>{`Posts about ${tag}`}</title>
+
+      <h1>{tag}</h1>
+
+      <ul>
+        {posts.map(({ path, title }) => <li key={path}><a href={path}>{title}</a></li>)}
+      </ul>
+    </main>
+  )
+}
+```
+
+A new tag in a post makes a new page. `content` in `paths` needs tsugo 0.20.
+
+A tag is a part of the address, so it cannot have a `/`. For a category, do the same with another value, for example `category: news`.
+
+## Go on
+
+- [Styles](/docs/guides/styles) for the text, and Tailwind if you like it.
+- [The image](/docs/guides/seo#the-image) of a shared link.
+- [Components](/docs/guides/content#components) in a post: use `.mdx`.
+- [Static build](/docs/server/deploy/static) to put it on Cloudflare or on your own server.

@@ -8,7 +8,7 @@ const LINES = [
   { title: 'REST API', text: 'One file for a resource', page: 'server/protocols/api' },
   { title: 'Workers', text: 'Jobs, topics and cron', page: 'server/workers' },
   { title: 'Push notifications', text: 'From TypeScript or from Go', page: 'guides/push-notifications' },
-  { title: 'Documentation', text: 'A folder of Markdown becomes a site', page: 'guides/documentation' },
+  { title: 'Documentation', text: 'A folder of Markdown becomes a site', page: 'documentation' },
   { title: 'PWA', text: 'One icon makes all the others', page: 'guides/pwa' },
   { title: 'Security', text: 'CSRF, content policy, cookies', page: 'server/security' },
   { title: 'Tests', text: 'Each test uses the real app', page: 'guides/testing' },

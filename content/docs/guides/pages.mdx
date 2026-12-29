@@ -71,6 +71,20 @@ export function paths() {
 }
 ```
 
+The list can come from the [content](/docs/guides/content), for example one page for each tag:
+
+```tsx
+import type { Load, Paths } from '@tsugo/core'
+
+export function paths({ content }: Pick<Load, 'content'>): Paths {
+  const tags = new Set(content.flatMap(({ data }) => (data.tags ?? []) as string[]))
+
+  return [...tags].map(tag => ({ tag }))
+}
+```
+
+`content` needs tsugo 0.20. [A blog](/docs/guides/blog) uses it.
+
 ## The 404 page
 
 Create `app/views/_404.tsx`. Without it, tsugo shows a simple page.

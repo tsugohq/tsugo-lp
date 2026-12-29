@@ -1,0 +1,56 @@
+---
+title: Menu
+description: The folders make it, and four values change it.
+order: 1
+icon: list
+---
+
+The folders of `content/docs` make the menu, in three levels:
+
+```text
+content/docs/
+  index.mdx              Getting started
+  server/
+    index.mdx            Server
+    actions.mdx            Actions
+    databases/
+      index.mdx            Databases
+      drizzle.mdx            Drizzle
+```
+
+These values at the top of a file change it:
+
+```md
+---
+title: Server
+order: 3
+icon: server
+section: Build
+---
+```
+
+| Name | Use |
+|---|---|
+| `order` | The position in its folder |
+| `icon` | [An icon](#icons) |
+| `badge` | A small word next to the page, for example `New` |
+| `section` | Only in the `index.mdx` of a first folder: a heading above it. Folders with the same section are together |
+
+## Icons
+
+A page asks for its icon at the top of the file. The icon of `index.mdx` is also the icon of the folder:
+
+```md
+---
+title: Install
+icon: rocket
+---
+```
+
+The menu shows only the icons of the first folders, and the cards show all of them. `icons: 'all'` shows them on each line of the menu.
+
+The name is one of the [Lucide](https://lucide.dev/icons) set. We have a part of it, and a wrong name stops the build with the list. For your own drawing, use a file of `public/`: `icon: /cart.svg`.
+
+## A field above the menu
+
+`filter: true` adds a field above the menu, which hides the lines that do not match. The key `/` goes to it. In the template `sidebar`, [the search](/docs/documentation/search) then moves to the right, so that the two fields are not together.
