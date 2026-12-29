@@ -4,3 +4,121 @@ description: Work that runs in the background, away from the request.
 order: 14
 icon: layers
 ---
+
+An action must answer quickly. Slow work, such as an email, goes to a server of messages, and a function in `app/workers` receives it. The same program can run the [pages, the workers, or both](/docs/server/workers/anway#run).
+
+| | Good for | Tries again | Cron |
+|---|---|---|---|
+| [Anway](/docs/server/workers/anway) | Jobs. tsugo has a package for it | Yes | Yes |
+| [BullMQ](/docs/server/workers/bullmq) | Jobs, if you have Redis | Yes | Yes |
+| [RabbitMQ](/docs/server/workers/rabbitmq) | Jobs and messages between programs | Yes, with a few lines | No |
+| [Kafka](/docs/server/workers/kafka) | Data that other programs write, in order | Yes, with a few lines | No |
+| [Redis Streams](/docs/server/workers/redis) | Messages between programs, with no other server | Yes, with a few lines | No |
+
+If you have none of them, start with Anway or BullMQ.
+
+## The parts that are always the same
+
+RabbitMQ, Kafka and Redis Streams use a small plugin of your app, with two files. The first one tells tsugo which folder has the functions:
+
+```ts
+// app/lib/workers.ts
+import { join } from 'node:path'
+
+import type { Initializer, Plugin } from '@tsugo/core'
+
+/** What perform receives. T is the data of the message. */
+export type Worker<T> = Initializer & { data: T }
+
+/** Calls the function of app/workers with this name. */
+export type Run = (name: string, data: unknown) => Promise<void>
+
+/** Starts to receive. "done" is for a loop: if it has an error, the program stops. */
+export type Receive = (run: Run) => Promise<{ stop: () => Promise<unknown>; done?: Promise<unknown> }>
+
+export const workers = (): Plugin => ({
+  name: 'workers',
+
+  tasks: {
+    folder: 'workers',
+    file: join(import.meta.dir, 'workers_tasks.ts'),
+    config: 'config/workers.ts',
+  },
+})
+```
+
+The second one runs them. The path of a file is the name of its message, so `app/workers/email/welcome.ts` gets `email.welcome`:
+
+```ts
+// app/lib/workers_tasks.ts
+import type { PluginTasks } from '@tsugo/core/plugin'
+
+import type { Receive, Run } from '@/lib/workers'
+
+type Perform = (ctx: object) => unknown
+
+export const start: PluginTasks['start'] = async ({ tasks, context, config, only, onError }) => {
+  if (!config) throw new Error('There is no config/workers.ts')
+
+  const receivers = (await config()) as Record<string, Receive>
+  const names = Object.keys(receivers).filter(name => !only || name === only)
+
+  if (!names.length) throw new Error(`There is no worker "${only}". Use one of these: ${Object.keys(receivers).join(', ')}`)
+
+  const functions = new Map(tasks.map(({ name, module }) => [name.replaceAll('/', '.'), module.default as Perform]))
+
+  const run: Run = async (name, data) => {
+    try {
+      const perform = functions.get(name)
+
+      if (!perform) throw new Error(`No file in app/workers gets "${name}"`)
+
+      await perform({ ...context, data })
+    } catch (error) {
+      console.error(name, error)
+      onError?.(error)
+
+      throw error
+    }
+  }
+
+  const running = await Promise.all(names.map(name => receivers[name]!(run)))
+  const stopped = Promise.withResolvers<void>()
+
+  return {
+    about: `✓ app/workers: ${[...functions.keys()].join(', ')}, on ${names.join(', ')}`,
+    done: Promise.all(running.map(({ done }) => done ?? stopped.promise)).then(() => {}),
+
+    async stop() {
+      await Promise.all(running.map(({ stop }) => stop()))
+
+      stopped.resolve()
+    },
+  }
+}
+```
+
+```ts
+// tsugo.config.ts
+import { workers } from '@/lib/workers'
+
+plugins: [workers()],
+```
+
+`config/workers.ts` has the connections. Each page shows its own, and one app can have more than one kind:
+
+```ts
+// config/workers.ts
+export default (ctx: Initializer): Record<string, Receive> => ({
+  mailers: run => { /* calls run('email.welcome', data) for each message */ },
+})
+```
+
+- `./server workers mailers` runs only that one.
+- An error of a function goes to the log and to [`config/errors.ts`](/docs/server/operations/errors).
+- **A function can receive a message more than one time.** The second time must not send a second email, so look in the database first.
+- At a stop, the program waits for the functions that run, for 40 seconds or less. Docker waits only 10 seconds, so set [`stop_grace_period`](/docs/server/workers/anway#run).
+
+## The pages
+
+<Pages />

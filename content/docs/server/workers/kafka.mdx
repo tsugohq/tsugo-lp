@@ -1,0 +1,227 @@
+---
+title: Kafka
+description: Read the data that other programs write, and write your own.
+order: 4
+icon: chart-column
+---
+
+This page uses the plugin of [Workers](/docs/server/workers#the-parts-that-are-always-the-same), and has the files that are different. You need only the addresses of your Kafka.
+
+```sh
+pnpm add @platformatic/kafka
+```
+
+```sh
+# .env
+KAFKA_BROKERS=kafka-1.example.com:9092,kafka-2.example.com:9092
+```
+
+```ts
+// tsugo.config.ts
+import { kafka } from '@/lib/kafka_plugin'
+import { workers } from '@/lib/workers'
+
+settings: { kafkaBrokers: env('KAFKA_BROKERS') },
+plugins: [workers(), kafka()],
+```
+
+`kafka()` is a second small plugin. The client reads a file next to its code, and the program of tsugo is only one file:
+
+```ts
+// app/lib/kafka_plugin.ts
+import { dirname } from 'node:path'
+
+import type { Plugin } from '@tsugo/core'
+
+const WASM = '@platformatic/wasm-utils'
+
+/** The client of Kafka reads a file next to its code. This uses its other version, which has the file inside. */
+export const kafka = (): Plugin => ({
+  name: 'kafka',
+
+  bundler: [
+    {
+      name: 'kafka-wasm',
+
+      setup(build) {
+        build.onResolve({ filter: new RegExp(`^${WASM}$`) }, ({ importer }) => ({
+          path: Bun.resolveSync(`${WASM}/bundled`, dirname(importer)),
+        }))
+      },
+    },
+  ],
+})
+```
+
+## The connection
+
+```ts
+// app/lib/kafka.ts
+import { jsonDeserializer, jsonSerializer, stringDeserializer, stringSerializer } from '@platformatic/kafka'
+
+/** The address of Kafka, for the producer and for the consumers. */
+export const kafkaOptions = (settings: Tsugo.Settings) => ({
+  clientId: 'shop',
+  bootstrapBrokers: settings.kafkaBrokers.split(','),
+})
+
+/** The key and the headers are texts, and the value is JSON. */
+export const serializers = {
+  key: stringSerializer,
+  value: jsonSerializer<unknown>,
+  headerKey: stringSerializer,
+  headerValue: stringSerializer,
+}
+
+export const deserializers = {
+  key: stringDeserializer,
+  value: jsonDeserializer<unknown>,
+  headerKey: stringDeserializer,
+  headerValue: stringDeserializer,
+}
+```
+
+If your Kafka has TLS and a password, add them to `kafkaOptions`:
+
+```ts
+tls: {},
+sasl: { mechanism: 'SCRAM-SHA-512', username: settings.kafkaUser, password: settings.kafkaPassword },
+```
+
+## Read a topic
+
+The topic is the name of the file: `users.created` goes to `app/workers/users/created.ts`.
+
+```ts
+// app/workers/users/created.ts
+import { z } from 'zod'
+
+import type { Worker } from '@/lib/workers'
+
+const User = z.object({ id: z.string() })
+
+export default async function perform({ data, db }: Worker<unknown>) {
+  await saveUser(db, User.parse(data))
+}
+```
+
+Another program writes the data, so check it with a schema.
+
+```ts
+// config/workers.ts
+import { Consumer } from '@platformatic/kafka'
+import type { Initializer } from '@tsugo/core'
+
+import { deserializers, kafkaOptions } from '@/lib/kafka'
+import type { Receive, Run } from '@/lib/workers'
+
+const TOPICS = ['users.created']
+const RETRIES = 3
+
+export default ({ kafka, settings }: Initializer): Record<string, Receive> => ({
+  async events(run) {
+    const consumer = new Consumer({ ...kafkaOptions(settings), groupId: 'shop', deserializers })
+
+    const stream = await consumer.consume({
+      topics: TOPICS,
+      mode: 'committed',
+      fallbackMode: 'earliest',
+      autocommit: false,
+
+      // A message that is not JSON would stop the program at each start.
+      onDeserializationError({ topic, partition, offset }) {
+        console.error(`${topic} ${partition}/${offset} is not JSON`)
+
+        return 'skip'
+      },
+    })
+
+    const read = async () => {
+      for await (const { topic, key, value, commit } of stream) {
+        try {
+          await retry(run, topic, value)
+        } catch {
+          await kafka.send({ messages: [{ topic: `${topic}.failed`, key, value }] })
+        }
+
+        await commit()
+      }
+    }
+
+    const done = read()
+
+    return {
+      done,
+
+      async stop() {
+        await stream.close()
+        await done
+        await consumer.close()
+      },
+    }
+  },
+})
+
+/** Kafka does not send a message again. This waits 1 second, then 2 and 4. */
+async function retry(run: Run, topic: string, value: unknown, attempt = 0): Promise<void> {
+  try {
+    await run(topic, value)
+  } catch (error) {
+    if (attempt === RETRIES) throw error
+
+    await Bun.sleep(1000 * 2 ** attempt)
+
+    return retry(run, topic, value, attempt + 1)
+  }
+}
+```
+
+- `groupId` is the name of your app in Kafka. Kafka keeps the place where each group stopped, and the next start continues from there.
+- `earliest` is for the first start: the group reads the topic from its beginning. For only the new messages, write `latest`.
+- `commit` comes after the function, so a message is not lost if the program stops in the middle.
+- A message that failed 4 times goes to the topic `users.created.failed`. Make this topic before, if your Kafka does not make topics alone.
+- The loop has one message at a time, so the order stays. A message that fails stops the next ones for 7 seconds.
+- For more speed, start more containers. Kafka divides the partitions between them, so a topic with 3 partitions can have 3 containers at work.
+
+## Write to a topic
+
+```ts
+// app/deps/kafka.ts
+import { Producer } from '@platformatic/kafka'
+import { dep } from '@tsugo/core'
+
+import { kafkaOptions, serializers } from '@/lib/kafka'
+
+export default dep({
+  async start({ settings }) {
+    const producer = new Producer({ ...kafkaOptions(settings), serializers })
+
+    await producer.metadata({ topics: [] })
+
+    return producer
+  },
+
+  stop: producer => producer.close(),
+})
+```
+
+```ts
+// app/actions/signup.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+export const schema = z.object({ id: z.string() })
+
+export default async function signup({ input, kafka }: Action<typeof schema>) {
+  await kafka.send({
+    messages: [{ topic: 'users.created', key: input.id, value: { id: input.id } }],
+  })
+}
+```
+
+Messages with the same `key` stay in order.
+
+## What to know
+
+- We tested this page with Kafka 4.1 in a container, without TLS and without a password.
+- Kafka has no cron, and it cannot delay a message. For jobs, use [Anway](/docs/server/workers/anway) or [BullMQ](/docs/server/workers/bullmq).

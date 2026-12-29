@@ -1,0 +1,178 @@
+---
+title: Redis Streams
+description: Messages between programs, with the Redis that you have.
+order: 5
+icon: database
+---
+
+For jobs with Redis, use [BullMQ](/docs/server/workers/bullmq): it has cron, delays and priorities. A [stream](https://redis.io/docs/latest/develop/data-types/streams/) is for messages between programs, also in other languages, and it needs no package: Bun has the client.
+
+This page uses the plugin of [Workers](/docs/server/workers#the-parts-that-are-always-the-same), and has the files that are different.
+
+```sh
+# .env
+REDIS_URL=redis://:password@redis.example.com:6379
+```
+
+With TLS, the address starts with `rediss://`.
+
+```ts
+// tsugo.config.ts
+settings: { redisUrl: env('REDIS_URL') },
+plugins: [workers()],
+```
+
+```ts
+// app/deps/redis.ts
+import { dep } from '@tsugo/core'
+import { RedisClient } from 'bun'
+
+export default dep({
+  async start({ settings }) {
+    const redis = new RedisClient(settings.redisUrl)
+
+    await redis.connect()
+
+    return redis
+  },
+
+  stop: redis => redis.close(),
+})
+```
+
+The same dep is also good for a cache: `await redis.set('key', 'value', 'EX', 60)` and `await redis.get('key')`.
+
+## The stream
+
+This file writes and reads:
+
+```ts
+// app/lib/stream.ts
+import { hostname } from 'node:os'
+
+import type { RedisClient } from 'bun'
+
+import type { Receive, Run } from '@/lib/workers'
+
+/** The ID of a message, and its fields: name, value, name, value. */
+type Message = [id: string, fields: string[]]
+
+/** The stream keeps about this number of messages. */
+const MAX_LENGTH = '100000'
+
+/** Milliseconds. A message without an end comes back after this time, so it is also the limit of a function. */
+const RETRY_AFTER = 60_000
+const RETRIES = 5
+
+export async function publish(redis: RedisClient, stream: string, name: string, data: unknown) {
+  await redis.send('XADD', [stream, 'MAXLEN', '~', MAX_LENGTH, '*', 'name', name, 'data', JSON.stringify(data)])
+}
+
+/** Receives the messages of a stream. Many programs with the same group share them. */
+export function receive(redis: RedisClient, stream: string, group: string): Receive {
+  return async run => {
+    // XREADGROUP keeps its connection busy while it waits.
+    const reader = await redis.duplicate()
+    const me = hostname()
+    let isOpen = true
+
+    await redis.send('XGROUP', ['CREATE', stream, group, '0', 'MKSTREAM']).catch(ignoreExisting)
+
+    const loop = async () => {
+      while (isOpen) {
+        const [, old] = (await redis.send('XAUTOCLAIM', [stream, group, me, `${RETRY_AFTER}`, '0', 'COUNT', '10'])) as [string, Message[]]
+        const fresh = (await reader.send('XREADGROUP', ['GROUP', group, me, 'COUNT', '10', 'BLOCK', '2000', 'STREAMS', stream, '>'])) as Record<string, Message[]> | null
+
+        await Promise.all([...old, ...(fresh?.[stream] ?? [])].map(message => handle(redis, stream, group, message, run)))
+      }
+    }
+
+    const done = loop()
+
+    return {
+      done,
+
+      async stop() {
+        isOpen = false
+
+        await done
+        reader.close()
+      },
+    }
+  }
+}
+
+async function handle(redis: RedisClient, stream: string, group: string, [id, fields]: Message, run: Run) {
+  const { name = '', data = 'null' } = Object.fromEntries(Array.from({ length: fields.length / 2 }, (_, at) => [fields[at * 2], fields[at * 2 + 1]]))
+
+  try {
+    await run(name, JSON.parse(data))
+  } catch {
+    const [[, , , times]] = (await redis.send('XPENDING', [stream, group, id, id, '1'])) as [[string, string, number, number]]
+
+    // Without XACK, the message comes back.
+    if (times <= RETRIES) return
+
+    await redis.send('XADD', [`${stream}.failed`, '*', ...fields])
+  }
+
+  await redis.send('XACK', [stream, group, id])
+}
+
+function ignoreExisting(error: Error) {
+  if (!error.message.includes('BUSYGROUP')) throw error
+}
+```
+
+- Redis gives a message to only one program of the group, and waits for `XACK`.
+- If a function fails, or if a container stops in the middle, the message comes back after one minute. A function must need less time than that, or a second container starts it too.
+- A message that failed 6 times goes to the stream `shop.failed`.
+
+## Send a message
+
+```ts
+// app/actions/signup.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+import { publish } from '@/lib/stream'
+
+export const schema = z.object({ id: z.string() })
+
+export default async function signup({ input, redis }: Action<typeof schema>) {
+  await publish(redis, 'shop', 'users.created', { id: input.id })
+}
+```
+
+Another program can write the same message: `XADD shop * name users.created data '{"id":"7"}'`.
+
+## Receive a message
+
+```ts
+// config/workers.ts
+import type { Initializer } from '@tsugo/core'
+
+import { receive } from '@/lib/stream'
+import type { Receive } from '@/lib/workers'
+
+export default ({ redis }: Initializer): Record<string, Receive> => ({
+  events: receive(redis, 'shop', 'mailer'),
+})
+```
+
+```ts
+// app/workers/users/created.ts
+import type { Worker } from '@/lib/workers'
+
+export default async function perform({ data, mailer }: Worker<{ id: string }>) {
+  await mailer.send(data.id, 'Welcome')
+}
+```
+
+`shop` is the stream, and `mailer` is the group. Each group receives all the messages, so a second app uses another name.
+
+## What to know
+
+- We tested this page with Redis 8 in a container, without TLS.
+- Redis keeps the data in memory. Turn on `appendonly yes`, or a crash of Redis can lose the last messages.
+- The stream keeps about 100,000 messages. A group that stops for a long time can lose the oldest ones.

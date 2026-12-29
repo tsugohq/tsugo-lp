@@ -1,0 +1,169 @@
+---
+title: RabbitMQ
+description: Send and receive messages of a RabbitMQ that you have.
+order: 3
+icon: mail
+---
+
+This page uses the plugin of [Workers](/docs/server/workers#the-parts-that-are-always-the-same), and has the files that are different. You need only the address of your server.
+
+```sh
+pnpm add rabbitmq-client
+```
+
+```sh
+# .env
+RABBIT_URL=amqp://user:password@rabbit.example.com:5672/shop
+```
+
+`shop` at the end is the virtual host. With TLS, the address starts with `amqps://`.
+
+```ts
+// tsugo.config.ts
+settings: { rabbitUrl: env('RABBIT_URL') },
+plugins: [workers()],
+```
+
+## The connection
+
+```ts
+// app/deps/rabbit.ts
+import { dep } from '@tsugo/core'
+import { Connection } from 'rabbitmq-client'
+
+export default dep({
+  async start({ settings }) {
+    const connection = new Connection(settings.rabbitUrl)
+
+    connection.on('error', error => console.error(error))
+
+    await connection.onConnect(10_000)
+
+    const publisher = connection.createPublisher({
+      confirm: true,
+      maxAttempts: 3,
+      exchanges: [{ exchange: 'shop', type: 'topic', durable: true }],
+    })
+
+    return { connection, publisher }
+  },
+
+  async stop({ connection, publisher }) {
+    await publisher.close()
+    await connection.close()
+  },
+})
+```
+
+If RabbitMQ does not answer in 10 seconds, the server does not start. After that, the client connects again alone.
+
+## Send a message
+
+```ts
+// app/jobs/welcome.ts
+export type Welcome = { userId: string }
+
+export const welcome = (data: Welcome) => [{ exchange: 'shop', routingKey: 'email.welcome', durable: true }, data] as const
+```
+
+```ts
+// app/actions/signup.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+import { welcome } from '@/jobs/welcome'
+
+export const schema = z.object({ id: z.string() })
+
+export default async function signup({ input, rabbit }: Action<typeof schema>) {
+  await rabbit.publisher.send(...welcome({ userId: input.id }))
+}
+```
+
+`send` waits for the confirmation of RabbitMQ. With `durable`, the message is also on its disk.
+
+## Receive a message
+
+The routing key is the name of the file: `email.welcome` goes to `app/workers/email/welcome.ts`.
+
+```ts
+// app/workers/email/welcome.ts
+import type { Welcome } from '@/jobs/welcome'
+import type { Worker } from '@/lib/workers'
+
+export default async function perform({ data, mailer }: Worker<Welcome>) {
+  await mailer.send(data.userId, 'Welcome')
+}
+```
+
+```ts
+// config/workers.ts
+import type { Initializer } from '@tsugo/core'
+
+import type { Receive } from '@/lib/workers'
+
+const RETRIES = 5
+
+export default ({ rabbit }: Initializer): Record<string, Receive> => ({
+  async mailers(run) {
+    await rabbit.connection.queueDeclare({ queue: 'mailers.failed', durable: true })
+
+    const consumer = rabbit.connection.createConsumer(
+      {
+        queue: 'mailers',
+        concurrency: 20,
+        qos: { prefetchCount: 20 },
+        exchanges: [{ exchange: 'shop', type: 'topic', durable: true }],
+        queueBindings: [{ exchange: 'shop', routingKey: 'email.*' }],
+
+        queueOptions: {
+          durable: true,
+
+          arguments: {
+            'x-queue-type': 'quorum',
+            'x-delivery-limit': RETRIES,
+            'x-dead-letter-exchange': '',
+            'x-dead-letter-routing-key': 'mailers.failed',
+          },
+        },
+      },
+      message => run(message.routingKey, message.body).catch(async error => {
+        const attempt = Number(message.headers?.['x-delivery-count'] ?? 0)
+
+        // RabbitMQ gives the message back immediately. This waits 1 second, then 2, 4, 8 and 16.
+        if (attempt < RETRIES) await Bun.sleep(1000 * 2 ** attempt)
+
+        throw error
+      }),
+    )
+
+    consumer.on('error', error => console.error(error))
+
+    return { stop: () => consumer.close() }
+  },
+})
+```
+
+| Line | Why |
+|---|---|
+| `routingKey: 'email.*'` | The queue gets all the messages that start with `email.` |
+| `concurrency`, `prefetchCount` | 20 messages at the same time in each container |
+| `quorum`, `x-delivery-limit` | RabbitMQ counts the attempts, and stops after the last one |
+| `x-dead-letter-routing-key` | A message that failed 6 times goes to `mailers.failed`, and you can look at it |
+
+A message that waits for a new attempt uses one of the 20 places.
+
+## A queue of another program
+
+If the queue exists, use it as it is, with no `exchanges` and no `queueBindings`:
+
+```ts
+{ queue: 'orders', queueOptions: { passive: true }, concurrency: 20 }
+```
+
+Without `passive`, RabbitMQ refuses a queue that has other options. If the messages have other routing keys, choose the file yourself: `run('orders.imported', message.body)`. The body is an object if the program sends it as `application/json`, and bytes if not.
+
+## What to know
+
+- We tested this page with RabbitMQ 4 in a container, without TLS.
+- RabbitMQ has no cron. For work at a fixed time, use [Anway](/docs/server/workers/anway#cron) or [BullMQ](/docs/server/workers/bullmq#cron).
