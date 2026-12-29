@@ -23,6 +23,7 @@ export default defineConfig({
     tailwind(),
 
     docs({
+      align: 'left',
       template: 'sidebar',
       brand: { name: 'tsugo', logo: '/logo.svg', logoDark: '/logo-dark.svg', version: 'v0.18' },
       action: { title: 'GitHub', href: 'https://github.com/tsugohq/tsugo' },
