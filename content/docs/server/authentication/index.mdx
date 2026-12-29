@@ -1,15 +1,16 @@
 ---
 title: Authentication
-description: Who the person is, with the service that you like.
+description: Who the person is, with a service or in your own database.
 order: 12
 icon: users
 ---
 
-tsugo has the [session](/docs/server/security/sessions) and the [hooks](/docs/server/hooks). The service does the sign-in, and the app keeps who the person is.
+tsugo has the [session](/docs/server/security/sessions) and the [hooks](/docs/server/hooks). A service does the sign-in, or a library does it in your own database, and the app keeps who the person is.
 
 | | Package | What the app needs |
 |---|---|---|
 | [Clowk](/docs/server/authentication/clowk) | `@clowk/core` | A publishable key |
+| [Better Auth](/docs/server/authentication/better-auth) | `better-auth` | A database, and no service |
 | [Clerk](/docs/server/authentication/clerk) | `@clerk/backend` | A publishable key and a secret key |
 | [Auth0](/docs/server/authentication/auth0) | `openid-client` | A client ID and a client secret |
 | [Supabase](/docs/server/databases/supabase) | `@supabase/ssr` | Its database has sign-in included |
@@ -18,7 +19,7 @@ The page of Auth0 uses only OpenID Connect, so it is also a start for Keycloak, 
 
 ## The parts that are always the same
 
-`@clowk/core` has its own routes, hook and session, so its page is complete. Clerk and Auth0 use these files. Only the dep and `app/actions/auth.ts` are different.
+Clowk and Better Auth have their own session, so their pages are complete. Clerk and Auth0 use these files. Only the dep and `app/actions/auth.ts` are different.
 
 ```ts
 // config/routes.ts
@@ -123,6 +124,6 @@ func Owner(c *tsugo.Ctx[OwnerContext], _ tsugo.None) (OwnerOutput, error) {
 
 ## What to know
 
-- The session of the app lasts 14 days after the last visit. If you block a person in the service, the app does not know it. For an app that needs this, check the person in the hook.
+- The session of the app lasts 14 days after the last visit. If you block a person in the service, the app does not know it. For an app that needs this, check the person in the hook, or use Better Auth, which has the sessions in your database.
 - Keep only small values in the session. To save more, find or make the account in your database in `callback`, and keep its ID.
 - Use the ID to find the account, and not the email. A person can change the email.

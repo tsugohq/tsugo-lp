@@ -1,0 +1,342 @@
+---
+title: Better Auth
+description: Accounts and passwords in your own database, with no service.
+order: 2
+icon: shield
+---
+
+[Better Auth](https://better-auth.com) is a library, and not a service. It runs in your app, and keeps the people, the passwords and the sessions in your database. It has its own session, so this page is complete.
+
+This page uses PostgreSQL with [Drizzle](/docs/server/databases/drizzle). The dep `db`, `drizzle-kit` and the migrations are the ones of that page.
+
+```sh
+pnpm add better-auth
+```
+
+```sh
+# .env
+APP_URL=http://localhost:3000
+BETTER_AUTH_SECRET=...
+```
+
+Make the secret with `openssl rand -base64 32`. It is different from `SESSION_SECRET`.
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+
+export default defineConfig({
+  name: 'Notes',
+  url: env('APP_URL'),
+  output: 'server',
+  csp: true,
+
+  settings: {
+    appUrl: env('APP_URL'),
+    databaseUrl: env('DATABASE_URL'),
+    authSecret: env('BETTER_AUTH_SECRET'),
+  },
+})
+```
+
+## The options
+
+```ts
+// app/lib/auth.ts
+import type { Context } from '@tsugo/core'
+import type { BetterAuthOptions } from 'better-auth'
+
+export const options = {
+  emailAndPassword: { enabled: true },
+  advanced: { ipAddress: { ipAddressHeaders: ['x-client-ip'] } },
+} satisfies BetterAuthOptions
+
+/** The headers of the request, with the address of the person that tsugo knows. */
+export function headersOf({ request, ip }: Pick<Context, 'request' | 'ip'>) {
+  const headers = new Headers(request.headers)
+
+  headers.set('x-client-ip', ip)
+
+  return headers
+}
+
+/** Better Auth writes its cookies in "from", and the answer of tsugo sends them. */
+export function sendCookies(response: Context['response'], from: Headers) {
+  for (const cookie of from.getSetCookie()) response.headers.append('set-cookie', cookie)
+}
+```
+
+Better Auth uses the address of the person for its limits. By default it reads `x-forwarded-for`, which a person can write. `headersOf` gives it the [`ip` of tsugo](/docs/server/operations/deploy#the-address-of-the-person).
+
+## The tables
+
+This file is only for the command that writes the tables:
+
+```ts
+// auth.ts
+import { betterAuth } from 'better-auth'
+
+import { options } from '@/lib/auth'
+
+/** Only for the command that writes the tables. */
+export const auth = betterAuth(options)
+```
+
+```sh
+pnpm dlx auth@latest generate --adapter drizzle --dialect postgresql --output app/models/auth.ts
+```
+
+Add the new file to the schema of `drizzle.config.ts`, and make the migration:
+
+```ts
+// drizzle.config.ts
+schema: ['./app/models/schema.ts', './app/models/auth.ts'],
+```
+
+```sh
+pnpm drizzle-kit generate --name auth
+```
+
+If you add a plugin of Better Auth to `options`, run the two commands again.
+
+## The dep
+
+```ts
+// app/deps/auth.ts
+import { dep } from '@tsugo/core'
+import { betterAuth } from 'better-auth'
+import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { drizzle } from 'drizzle-orm/bun-sql'
+
+import { options } from '@/lib/auth'
+import * as schema from '@/models/auth'
+
+export default dep({
+  start({ settings }) {
+    const db = drizzle({ connection: { url: settings.databaseUrl, max: 3 } })
+
+    const auth = betterAuth({
+      ...options,
+      baseURL: settings.appUrl,
+      secret: settings.authSecret,
+      database: drizzleAdapter(db, { provider: 'pg', schema }),
+    })
+
+    return { ...auth, close: () => db.$client.close() }
+  },
+
+  stop: auth => auth.close(),
+})
+```
+
+A dep does not receive the other ones, so this one has its own small pool. For MySQL or SQLite, change three things: the import of `drizzle`, the `provider` (`mysql` or `sqlite`) and the `--dialect` of the command. We tested only PostgreSQL.
+
+## The routes and the actions
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ get, post }) => {
+  post('/auth/sign_in', 'auth/signIn')
+  post('/auth/sign_up', 'auth/signUp')
+  post('/auth/sign_out', 'auth/signOut')
+
+  get('/api/auth/*path', 'auth/handler')
+  post('/api/auth/*path', 'auth/handler')
+})
+```
+
+```ts
+// app/actions/auth.ts
+import { type Action, invalid, redirect } from '@tsugo/core'
+import { isAPIError } from 'better-auth/api'
+import { z } from 'zod'
+
+import { headersOf, sendCookies } from '@/lib/auth'
+
+const password = z.string().min(8).max(128)
+
+export const schemas = {
+  signIn: z.object({ email: z.email(), password }),
+  signUp: z.object({ name: z.string().min(1).max(100), email: z.email(), password }),
+}
+
+export async function signIn(ctx: Action<typeof schemas.signIn>) {
+  const { headers } = await ctx.auth.api.signInEmail({ body: ctx.input, headers: headersOf(ctx), returnHeaders: true })
+
+  return enter(ctx, headers)
+}
+
+export async function signUp(ctx: Action<typeof schemas.signUp>) {
+  const { headers } = await ctx.auth.api.signUpEmail({ body: ctx.input, headers: headersOf(ctx), returnHeaders: true })
+
+  return enter(ctx, headers)
+}
+
+export async function signOut(ctx: Action) {
+  const { headers } = await ctx.auth.api.signOut({ headers: headersOf(ctx), returnHeaders: true })
+
+  sendCookies(ctx.response, headers)
+  ctx.session.clear()
+
+  return redirect('/', 303)
+}
+
+/** The addresses of Better Auth itself, such as the one where Google comes back. */
+export function handler({ auth, request, fullUrl, ip }: Action) {
+  const own = new Request(fullUrl, request)
+
+  own.headers.set('x-client-ip', ip)
+
+  return auth.handler(own)
+}
+
+/** A wrong password, or an email that already has an account. */
+export const rescue = [
+  {
+    action: (error: unknown) => {
+      if (isAPIError(error)) return invalid({ email: [error.message] })
+    },
+  },
+]
+
+function enter({ response, session }: Pick<Action, 'response' | 'session'>, headers: Headers) {
+  const returnTo = session.get('returnTo') ?? '/notes'
+
+  sendCookies(response, headers)
+  session.delete('returnTo')
+
+  return redirect(returnTo, 303)
+}
+```
+
+- The sign-out removes the session from the database, so a copied cookie stops too.
+- With `invalid`, a wrong password goes back to the form, with the message in `errors.email`.
+- `handler` gives the other requests to Better Auth. [Google](#google) and the plugins need it.
+
+```ts
+// app/session.d.ts
+declare namespace Tsugo {
+  interface Session {
+    returnTo: string
+  }
+}
+```
+
+## The page
+
+```tsx
+// app/views/auth/sign_in.tsx
+import type { Load, Page } from '@tsugo/core'
+
+export const load = ({ errors }: Load) => ({ errors })
+
+export default function SignIn({ errors }: Page<typeof load>) {
+  return (
+    <main>
+      <h1>Sign in</h1>
+
+      {errors.email && <p role="alert">{errors.email[0]}</p>}
+
+      <form method="post" action="/auth/sign_in">
+        <input name="email" type="email" aria-label="Email" autoComplete="email" required />
+
+        <input name="password" type="password" aria-label="Password" autoComplete="current-password" minLength={8} required />
+
+        <button>Sign in</button>
+      </form>
+    </main>
+  )
+}
+```
+
+The page of `/auth/sign_up` is the same, with a field `name` and the action `/auth/sign_up`.
+
+## Protect pages and actions
+
+```ts
+// app/lib/hooks.ts
+import { type Context, redirect } from '@tsugo/core'
+
+import { headersOf, sendCookies } from '@/lib/auth'
+
+export async function signedIn(ctx: Context) {
+  const { auth, session, request, response, fullUrl } = ctx
+  const found = await auth.api.getSession({ headers: headersOf(ctx), returnHeaders: true })
+
+  sendCookies(response, found.headers)
+
+  if (found.response) {
+    const { id, email, name, image } = found.response.user
+
+    return { user: { id, email, name, avatar: image ?? '' } }
+  }
+
+  if (request.method === 'GET') {
+    const { pathname, search } = new URL(fullUrl)
+
+    session.set('returnTo', pathname + search)
+  }
+
+  return redirect('/auth/sign_in')
+}
+```
+
+```ts
+// app/hooks/notes.ts
+import { signedIn } from '@/lib/hooks'
+
+export const before = [{ action: signedIn }]
+```
+
+The session lasts 7 days, and Better Auth renews it when the person comes back. `sendCookies` gives the new cookie to the browser. Pages and Go actions read `user` as in [Authentication](/docs/server/authentication#in-go).
+
+## Google
+
+In the Google Cloud Console, make an OAuth client, with the redirect address `http://localhost:3000/api/auth/callback/google`, and the same with your domain. Then add the two keys to the settings, and this to `betterAuth` in the dep:
+
+```ts
+// app/deps/auth.ts
+socialProviders: {
+  google: { clientId: settings.googleId, clientSecret: settings.googleSecret },
+},
+```
+
+```ts
+// config/routes.ts
+post('/auth/google', 'auth/google')
+```
+
+```ts
+// app/actions/auth.ts
+export async function google(ctx: Action) {
+  const { headers, response } = await ctx.auth.api.signInSocial({
+    body: { provider: 'google', callbackURL: ctx.session.get('returnTo') ?? '/notes', errorCallbackURL: '/auth/sign_in' },
+    headers: headersOf(ctx),
+    returnHeaders: true,
+  })
+
+  sendCookies(ctx.response, headers)
+
+  return redirect(response.url!, 303)
+}
+```
+
+```tsx
+<form method="post" action="/auth/google" data-turbo="false">
+  <button>Continue with Google</button>
+</form>
+```
+
+`data-turbo="false"` is necessary, because the answer goes to another site.
+
+## What to know
+
+- **Add a limit to the sign-in.** Better Auth limits only the requests that arrive at `/api/auth`, and not the calls of your actions. Use [this hook](/docs/server/examples#a-limit-for-sign-in-attempts) in `app/hooks/auth.ts`.
+- Nobody checks the email of a new account. To ask for it, see [`requireEmailVerification`](https://better-auth.com/docs/authentication/email-password), and send the email in a [worker](/docs/server/workers).
+- Each protected request reads the session from the database.
+
+<Callout title="What we tested">
+  We tested this page with Better Auth 1.7 and PostgreSQL, in `tsugo dev` and in the compiled server. With Google, we tested only the way to its page, and not the return with a real account.
+</Callout>
