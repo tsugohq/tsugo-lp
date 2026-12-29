@@ -87,7 +87,7 @@ section: Build
 | `badge` | A small word next to the page, for example `New` |
 | `section` | Only in the `index.mdx` of a first folder: a heading above it. Folders with the same section are together |
 
-`filter: true` adds a field above the menu, which hides the lines that do not match. The key `/` goes to it.
+`filter: true` adds a field above the menu, which hides the lines that do not match. The key `/` goes to it. In the template `sidebar`, [the search](#search) then moves to the right, so that the two fields are not together.
 
 ## The page of a folder
 
@@ -139,7 +139,7 @@ The name is one of the [Lucide](https://lucide.dev/icons) set. We have a part of
 
 The data of the search is one file that everybody can read. So a page with a [`before` or `around` hook](/docs/server/hooks) is not in it, and the build shows which pages. It is in the menu, as before.
 
-It is the piece `Search`. Without `tabs`, it has no filter: `<Search options={docs.options} />`. For your own search window, use the data of `/docs/search.json` with `find` of `@tsugo/docs/search`.
+It is the piece `Search`. Without `tabs`, it has no filter: `<Search options={docs.options} />`. `SearchButton` is a second field that opens the same window, for another place in the layout. For your own search window, use the data of `/docs/search.json` with `find` of `@tsugo/docs/search`.
 
 ## Other values
 
@@ -147,7 +147,7 @@ It is the piece `Search`. Without `tabs`, it has no filter: `<Search options={do
 |---|---|
 | `path` | The address. The default is `/docs` |
 | `edit` | The address of the folder of the app on GitHub, for example `https://github.com/acme/site/edit/main`. Each page then has a link to its file |
-| `align` | `'center'`, the default, or `'left'`: the place of the text on a wide screen |
+| `align` | The place of the text on a wide screen. With `'center'`, the default, it is in the middle, and `On this page` is at the right side of the window. With `'left'`, the text is next to the menu, and `On this page` is next to the text |
 | `breadcrumb` | With `false`, the place of the page, `Docs / Guides / Pages`, is not above its title |
 | `note` | A small text in the menu, for example the version of the build |
 | `labels` | The words of the interface, for another language: `{ search: 'Buscar' }` |
