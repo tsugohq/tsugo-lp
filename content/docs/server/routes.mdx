@@ -87,7 +87,7 @@ A dot is a normal character: `/domains/:name` accepts `/domains/tsugo.dev`.
 
 ## The size of a body
 
-An action accepts a body of 10 MB. A larger one gets the status 413, and the action does not run. For an upload, change it in the line:
+An action accepts a body of 10 MB. A larger one gets the status 413, and the action does not run. For [an upload](/docs/server/uploads), change it in the line:
 
 ```ts
 post('/videos', 'videos/create', { maxBody: '200mb' })

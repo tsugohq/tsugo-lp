@@ -6,6 +6,21 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.21
+
+- [`@tsugo/openapi`](/docs/documentation/openapi) is a new package: an `openapi.yml` becomes pages of your documentation.
+- [`Open in`](/docs/documentation/ai#one-page) below the title of a page opens an AI with a question about it. `assistants: []` removes it.
+- [An action in Go receives files](/docs/server/uploads), and `http` sends an object with a file as a form.
+- [`app.socket`](/docs/guides/testing#websockets) opens a WebSocket in a test.
+- `route` is [in the context](/docs/server/actions#how-the-data-arrives), for example for [OpenTelemetry](/docs/server/operations/opentelemetry).
+- [`pages`](/docs/guides/plugins#make-pages) lets a plugin make content pages.
+- The server starts in about half of the time. The file has about 9 MB more.
+
+What is different:
+
+- `route` is now a name of tsugo: a dep or a hook of your app cannot use it.
+- `http` sent an object with a file as JSON, and the file was lost. Now it is a form.
+
 ## 0.20
 
 - [`draft: true`](/docs/guides/content#drafts) keeps a content page in `tsugo dev`, and out of the build.

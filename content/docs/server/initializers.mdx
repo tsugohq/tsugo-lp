@@ -70,4 +70,4 @@ export default async function prices({ db }: Initializer) {
 - **Catch the errors of a timer**, as `watch.ts` does. After the start, tsugo does not see them.
 - They run in `tsugo dev`, `tsugo start`, your tests, and the build of a static site. They do not run in `tsugo console`, or in the build of an app with a server.
 - They are TypeScript files. An app with Go actions can use them too.
-- A tool that must load before all other code, such as OpenTelemetry, does not work here: the code of the app is already loaded.
+- A tool that must load before all other code does not work here: the code of the app is already loaded. [OpenTelemetry](/docs/server/operations/opentelemetry) works in a dep.

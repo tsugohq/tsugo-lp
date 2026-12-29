@@ -1,0 +1,87 @@
+---
+title: API reference
+description: An openapi.yml becomes pages of your documentation.
+order: 7
+icon: webhook
+badge: New
+---
+
+`@tsugo/openapi` reads an OpenAPI file, and makes the reference of the API with the menu, the search and the theme of `docs()`:
+
+```sh
+pnpm add @tsugo/openapi
+```
+
+```ts
+import { defineConfig } from '@tsugo/core'
+import { docs } from '@tsugo/docs'
+import { openapi } from '@tsugo/openapi'
+
+export default defineConfig({
+  name: 'Shop',
+  url: 'https://shop.example.com',
+  plugins: [docs(), openapi({ file: 'openapi.yml', path: '/docs/api' })],
+})
+```
+
+It needs tsugo 0.21. The file can be in YAML or JSON.
+
+| Address | What it has |
+|---|---|
+| `/docs/api` | The description of the API, its servers, and all the operations |
+| `/docs/api/orders` | One for each tag, with its operations |
+| `/docs/api/orders/create-order` | One for each operation |
+
+The page of an operation has its parameters, its body and its responses. Next to them there is an example of the request in curl, JavaScript, Python and Go, and an example of each response. The pages only show the API, so there is no button that sends a request.
+
+In `tsugo dev`, a change in the file changes the pages.
+
+## Options
+
+| Name | Use |
+|---|---|
+| `file` | The file, from the folder of the app. The default is `openapi.yml` |
+| `path` | The address of the first page, inside the address of `docs()`. The default is `/docs/api` |
+| `page` | The values at the top of the first page, [as in a file](/docs/documentation/menu): `title`, `icon`, `order`, `section` and `badge` |
+
+## Many files
+
+Use the plugin one time for each file, with its own address:
+
+```ts
+plugins: [
+  docs(),
+  openapi({ file: 'api/production.yml', path: '/docs/api' }),
+  openapi({ file: 'api/staging.yml', path: '/docs/staging', page: { title: 'Staging' } }),
+  openapi({ file: 'api/dev.yml', path: '/docs/dev', page: { title: 'Dev' } }),
+]
+```
+
+Two with the same address stop the build.
+
+A [hook](/docs/server/hooks) can protect one of them. `app/hooks/docs/staging.ts` is for `/docs/staging` and all below it, and then its pages are not in the search and not in `llms.txt`.
+
+## Your own first page
+
+A file of `content/` with the same address replaces a page of the plugin. Write `content/docs/api/index.mdx` for your own first page, and the operations stay in the menu.
+
+The text in the file is Markdown: `description` of the API, of a tag, of an operation and of a field.
+
+## The names in the file
+
+| In the file | On the site |
+|---|---|
+| `summary` | The title of the operation. Without it, its `operationId`, or the method and the address |
+| `operationId` | The address of its page: `createOrder` is `create-order` |
+| `tags` | The folder of the operation is its first tag. The order is the one of `tags` in the file |
+| `x-displayName` | The title of a tag |
+| `x-internal: true` | The operation is not on the site |
+| `x-codeSamples` | Your own examples, in the place of ours |
+| `example` and `examples` | The values of the examples. Without them, tsugo invents a value for each field |
+
+## What to know
+
+- It reads OpenAPI 3.0 and 3.1. A Swagger 2 file stops the build.
+- A `$ref` must be to the same file. If your API is in many files, join them first with `npx @redocly/cli bundle`.
+- The list of fields has at most four levels.
+- `webhooks` and `callbacks` are not on the pages.

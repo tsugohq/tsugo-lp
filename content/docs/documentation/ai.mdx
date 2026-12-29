@@ -21,7 +21,15 @@ The first two are for all the [content](/docs/guides/content), also without `doc
 
 Below the title of each page there are links to copy its Markdown and to see it. In the page of a folder, the cards are a list of links.
 
-`markdown: false` makes no `.md` files, and removes the links.
+`Open in` opens ChatGPT, Claude, Perplexity, Grok or Cursor with a question that is already written. The question has the address of the text, and the assistant reads it. So it works only on a site that everybody can open, and not on your computer.
+
+| Option | Use |
+|---|---|
+| `assistants: ['claude', 'chatgpt']` | Only these, in this order. The names are `chatgpt`, `claude`, `perplexity`, `grok` and `cursor` |
+| `assistants: []` | No menu |
+| `labels: { question: 'Leia {url} e me ajude.' }` | Your own question |
+
+`Open in` needs tsugo 0.21. `markdown: false` makes no `.md` files, and removes all these links.
 
 ## What is not in them
 

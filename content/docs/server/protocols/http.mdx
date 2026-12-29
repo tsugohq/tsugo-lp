@@ -82,7 +82,7 @@ On the server, the cookie and the token of the user never go to another server. 
 |---|---|
 | `params` | The parameters of the address of an action |
 | `query` | An object, a `URLSearchParams` or a `FormData`. A list gives the name more than one time |
-| `body` | An object goes as JSON. Text, `FormData`, `URLSearchParams`, a file, bytes and a stream go as they are |
+| `body` | An object goes as JSON, and [an object with a file](/docs/server/uploads#send-it-from-an-island) goes as a form. Text, `FormData`, `URLSearchParams`, a file, bytes and a stream go as they are |
 | `headers` | Your headers. They replace the ones of tsugo |
 | `as` | [How to read the answer](#read-the-answer) |
 | `timeout` | Milliseconds. For another server it is 30 000, and 0 has no limit |

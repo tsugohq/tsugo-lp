@@ -1,0 +1,164 @@
+---
+title: Uploads
+description: An action receives a file from a form, checks it, and keeps it.
+order: 1.5
+icon: image
+---
+
+A file arrives in `input`, next to the other values. The schema checks its size and its type before the action runs.
+
+<Tabs>
+<Tab label="TypeScript">
+
+```ts
+// app/actions/photos.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+export const schema = z.object({
+  title: z.string(),
+  photo: z.file().max(5_000_000).mime(['image/png', 'image/jpeg']),
+})
+
+export default async function photos({ input, settings }: Action<typeof schema>) {
+  const { title, photo } = input
+  const name = `${crypto.randomUUID()}.${photo.type.split('/')[1]}`
+
+  await Bun.write(`${settings.uploads}/${name}`, photo)
+
+  return { title, name }
+}
+```
+
+</Tab>
+<Tab label="Go">
+
+```go
+// app/actions/photos.go
+package actions
+
+import (
+	"io"
+	"mime/multipart"
+	"os"
+
+	"go.tsugo.dev/sdk"
+)
+
+type PhotosInput struct {
+	Title string                `json:"title" validate:"required"`
+	Photo *multipart.FileHeader `json:"photo" validate:"required"`
+}
+
+type PhotosOutput struct {
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+}
+
+func Photos(c *tsugo.Ctx[tsugo.None], in PhotosInput) (out PhotosOutput, err error) {
+	if in.Photo.Size > 5_000_000 {
+		return out, tsugo.Errors{"photo": {"is larger than 5 MB"}}
+	}
+
+	photo, err := in.Photo.Open()
+
+	if err != nil {
+		return out, err
+	}
+
+	defer photo.Close()
+
+	target, err := os.CreateTemp(os.Getenv("UPLOADS"), "photo-*")
+
+	if err != nil {
+		return out, err
+	}
+
+	defer target.Close()
+
+	size, err := io.Copy(target, photo)
+
+	return PhotosOutput{Name: target.Name(), Size: size}, err
+}
+```
+
+</Tab>
+</Tabs>
+
+The line in `config/routes.ts` gives the method, and the size of the body if 10 MB is not enough:
+
+```ts
+post('/photos', 'photos', { maxBody: '20mb' })
+```
+
+`*multipart.FileHeader` is the type of a file in `net/http`, so each Go library knows it. For many files, use a list: `[]*multipart.FileHeader`. A file in Go needs tsugo 0.21.
+
+## Send it from a form
+
+```tsx
+<form method="post" action="/photos" encType="multipart/form-data">
+  <input name="title" />
+
+  <input name="photo" type="file" accept="image/*" />
+
+  <button>Send</button>
+</form>
+```
+
+It works without JavaScript. Without `encType`, the browser sends only the name of the file.
+
+## Send it from an island
+
+```tsx
+await http.post('/photos', { body: { title, photo } })
+```
+
+An object with a `File` goes as a form, and one without a file goes as JSON. This needs tsugo 0.21. In an older version, send `new FormData(form)`, which works in all of them.
+
+A form has only text and files, so a date goes as ISO text. An object inside of the object gives an error: send its values one by one.
+
+## Many files
+
+An `<input type="file" multiple>` with one file gives one value, and with two files it gives a list. This schema always gives a list:
+
+```ts
+const files = z.preprocess(value => (value === undefined ? [] : [value].flat()), z.array(z.file()).max(10))
+
+export const schema = z.object({ photos: files })
+```
+
+In Go, `[]*multipart.FileHeader` always gives a list.
+
+## Large files
+
+`input` has the complete file in the memory of the server. For a video, do not use a `schema`, and read the body while it arrives:
+
+```ts
+// app/actions/videos.ts
+import type { Action } from '@tsugo/core'
+
+export default async function videos({ request, settings }: Action) {
+  const file = Bun.file(`${settings.uploads}/${crypto.randomUUID()}.mp4`).writer()
+
+  for await (const part of request.body!) {
+    file.write(part)
+
+    await file.flush()
+  }
+
+  await file.end()
+
+  return { ok: true }
+}
+```
+
+Here the body is only the file, and not a form. An island sends it with `http.post('/videos', { body: file })`.
+
+If your files are in S3, R2 or another storage, an address that is signed for one upload is better: the browser sends the file there, and your server does not see it. Bun makes one with `new S3Client({ … }).presign(name, { method: 'PUT', expiresIn: 600 })`.
+
+## Be careful
+
+- **Never use the name that the browser sends** as the name of the file on the disk. It can be `../../app/server`.
+- **The type is also from the browser.** A person can send any file as `image/png`. If it is important, open the image with a library.
+- **A container loses its disk** at the next deploy. Use a volume or a storage such as S3.
+- **Serve the files from another host.** An HTML or JavaScript file of a person on your own site can act as your site.

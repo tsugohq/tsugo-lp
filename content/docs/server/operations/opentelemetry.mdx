@@ -1,0 +1,146 @@
+---
+title: OpenTelemetry
+description: One trace for each request, from the hooks to the actions in Go.
+order: 2.5
+icon: workflow
+---
+
+tsugo has no package for this. The library of [OpenTelemetry](https://opentelemetry.io/docs/languages/js/) is in your app, in the version that you like. It needs two files: a dep that starts it, and a hook that goes around each request.
+
+```sh
+pnpm add @opentelemetry/api @opentelemetry/context-async-hooks @opentelemetry/core @opentelemetry/exporter-trace-otlp-http @opentelemetry/resources @opentelemetry/sdk-trace-base
+```
+
+## Start it
+
+The dep sends the traces to your collector, or to a service that receives OTLP:
+
+```ts
+// app/deps/tracer.ts
+import { context, trace } from '@opentelemetry/api'
+import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
+import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
+import { resourceFromAttributes } from '@opentelemetry/resources'
+import { BasicTracerProvider, BatchSpanProcessor } from '@opentelemetry/sdk-trace-base'
+import { dep } from '@tsugo/core'
+
+export default dep({
+  start({ settings }) {
+    const provider = new BasicTracerProvider({
+      resource: resourceFromAttributes({ 'service.name': 'shop' }),
+      spanProcessors: [new BatchSpanProcessor(new OTLPTraceExporter({ url: `${settings.otelUrl}/v1/traces` }))],
+    })
+
+    trace.setGlobalTracerProvider(provider)
+    context.setGlobalContextManager(new AsyncLocalStorageContextManager().enable())
+
+    return { tracer: provider.getTracer('shop'), stop: () => provider.shutdown() }
+  },
+
+  stop: ({ stop }) => stop(),
+})
+```
+
+`settings: { otelUrl: env('OTEL_URL') }` in `tsugo.config.ts` has the address. When the server stops, `stop` sends the last traces.
+
+## One trace for each request
+
+```ts
+// app/hooks/index.ts
+import { type Span, SpanKind } from '@opentelemetry/api'
+import type { Context } from '@tsugo/core'
+
+function traced({ tracer: { tracer }, request, route, requestId }: Context, next: () => Promise<Response>) {
+  const name = `${request.method} ${route || 'not found'}`
+
+  return tracer.startActiveSpan(name, { kind: SpanKind.SERVER }, async (span: Span) => {
+    span.setAttributes({ 'http.route': route, 'app.request_id': requestId })
+
+    try {
+      const response = await next()
+
+      span.setAttribute('http.response.status_code', response.status)
+
+      return response
+    } catch (error) {
+      span.recordException(error as Error)
+
+      throw error
+    } finally {
+      span.end()
+    }
+  })
+}
+
+export const around = [{ action: traced }]
+```
+
+`route` is the address as the app declares it, `/orders/:id`, and not the one of the person. So all the orders have one name in your graphs. It is empty when no page and no action has the address. It needs tsugo 0.21.
+
+A call with `http` to an action of the app is inside the trace of the page that made it.
+
+<Callout type="warning" title="If the app also has documentation">
+  An `around` or `before` hook can refuse a person, so tsugo leaves its [content](/docs/guides/content) pages out of `llms.txt` and of the search of `docs()`. A hook in `app/hooks/index.ts` is for all the pages. For such a site, put `traced` in `app/lib/traced.ts`, and use it in one file for each area that you want to see, for example `app/hooks/orders.ts`.
+</Callout>
+
+## A part of the work
+
+Start a span in an action, or in a model:
+
+```ts
+export default async function report({ tracer: { tracer }, db }: Action) {
+  return tracer.startActiveSpan('monthly report', async span => {
+    const rows = await loadRows(db)
+
+    span.end()
+
+    return rows
+  })
+}
+```
+
+## In Go
+
+A Go action is in another process, so the trace must go there as text. This hook gives it to all the actions, after `traced`:
+
+```ts
+import { context, propagation } from '@opentelemetry/api'
+import { W3CTraceContextPropagator } from '@opentelemetry/core'
+
+const propagator = new W3CTraceContextPropagator()
+
+function withTrace() {
+  const trace: { traceparent?: string } = {}
+
+  propagator.inject(context.active(), trace, { set: (target, name, value) => Object.assign(target, { [name]: value }) })
+
+  return { traceparent: trace.traceparent ?? '' }
+}
+
+export const before = [{ action: withTrace }]
+```
+
+The Go action asks for it in its context, and continues the trace with the [library for Go](https://opentelemetry.io/docs/languages/go/):
+
+```go
+type ReportContext struct {
+	Traceparent string `json:"traceparent"`
+}
+
+func Report(c *tsugo.Ctx[ReportContext], in ReportInput) (out ReportOutput, err error) {
+	carrier := propagation.MapCarrier{"traceparent": c.Values.Traceparent}
+	ctx := propagation.TraceContext{}.Extract(c, carrier)
+
+	ctx, span := otel.Tracer("shop").Start(ctx, "report")
+
+	defer span.End()
+
+	out.Total, err = sum(ctx, in.Month)
+
+	return out, err
+}
+```
+
+## What it does not do
+
+The packages that change other libraries when the program starts, such as `@opentelemetry/auto-instrumentations-node`, are for Node, and we did not test them here. Start your own span around the work that is important.

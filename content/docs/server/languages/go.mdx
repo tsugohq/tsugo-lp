@@ -43,6 +43,10 @@ post('/report', 'report')
 
 A file with the name of its folder can have all the actions of one thing. `app/actions/orders/orders.go` has `func Index`, `func Show` and `func Create`, and the routes call them `orders/index`, `orders/show` and `orders/create`. See [REST API](/docs/server/protocols/api#the-same-in-go).
 
+## A file from a form
+
+A field with the type `*multipart.FileHeader` receives [a file](/docs/server/uploads), as in `net/http`. This needs tsugo 0.21.
+
 ## Before the first file
 
 Install Go, and set `output: 'server'` in the config. That is all: when `tsugo dev` finds the first `.go` file, it makes `go.mod` and `go.sum`, or adds tsugo to the `go.mod` that you have. Put the two files in Git, because `tsugo build` does not make them.
@@ -77,7 +81,7 @@ func Report(c *tsugo.Ctx[ReportContext], in ReportInput) (ReportOutput, error) {
 }
 ```
 
-Without that hook, the build stops and says that `user` is missing. The struct can also ask for `params`, `settings`, `url` and `fullUrl`, and `c.Values` has only the fields that it declares.
+Without that hook, the build stops and says that `user` is missing. The struct can also ask for `params`, `settings`, `url`, `fullUrl` and `route`, and `c.Values` has only the fields that it declares.
 
 `c` is also a `context.Context`. It ends when the browser goes away, so give it to [the database](/docs/server/databases#in-go).
 
@@ -211,7 +215,6 @@ Put it in the line, and the file has a normal name: `get('/orders/:id', 'orders/
 - It receives the environment of the server, but not `SESSION_SECRET` and `SESSION_SECRET_OLD`.
 - Deps are only for TypeScript. In Go, open a connection with `sync.OnceValues`, as `examples/app` does. Do not connect in `init`, because the build also runs the program.
 - `before`, `after`, `around` and `rescue` do not exist in a Go file. Use `app/hooks`.
-- A Go action cannot receive a file from a form.
 - A panic in your own goroutine stops the Go program, as in each Go server.
 - An `int64` above 2^53 is not exact in the browser. Use `json:"id,string"` in the output.
 - For calls from other sites, write `{ origin: 'any' }` in the line of `config/routes.ts`.
