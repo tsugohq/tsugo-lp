@@ -1,6 +1,6 @@
 ---
 title: More than one server
-description: Live updates with two or more containers, through Redis, ndb or your own system.
+description: Live updates with two or more containers, through Redis, Ndb or your own system.
 order: 5
 icon: layers
 ---
@@ -21,9 +21,9 @@ import { RedisClient } from 'bun'
 export default Turbo.redis(new RedisClient(), { name: 'shop' })
 ```
 
-## ndb
+## Ndb
 
-[ndb](https://ndb.clowk.in) has its own client, which reads `NDB_URL`:
+[Ndb](https://ndb.clowk.in) has its own client, which reads `NDB_URL`:
 
 ```sh
 pnpm add @thadeu/ndb
@@ -41,7 +41,7 @@ If you like the function alone, it is also in `@tsugo/turbo/ndb` and `@tsugo/tur
 
 ## With a client from your deps
 
-If your actions use the same ndb or Redis, make the client one time, in `app/deps`:
+If your actions use the same Ndb or Redis, make the client one time, in `app/deps`:
 
 ```ts
 // app/deps/ndb.ts
@@ -66,10 +66,10 @@ The actions get the same client, as `ndb` in their context.
 ## What each container needs
 
 - **The same `SESSION_SECRET`.** tsugo encrypts the messages with it.
-- **The same address of Redis or ndb.**
+- **The same address of Redis or Ndb.**
 - **Nothing in the proxy.** A person can change from one container to another at any time.
 
-`name` must be different for each app, and for staging. Two apps with the same name on one Redis or ndb get the messages of the other.
+`name` must be different for each app, and for staging. Two apps with the same name on one Redis or Ndb get the messages of the other.
 
 ## Your own system
 
@@ -101,7 +101,7 @@ A job, a script or a trigger can update the open pages too. It sends only the na
 | Messenger | What to send |
 |---|---|
 | Redis | `PUBLISH turbo:shop messages` |
-| ndb | Append `{ "text": "messages" }` to the stream `turbo_shop` |
+| Ndb | Append `{ "text": "messages" }` to the stream `turbo_shop` |
 | Postgres, as above | `SELECT pg_notify('shop_live', 'messages')` |
 
 With a trigger, Postgres sends it after each transaction that changes the table:

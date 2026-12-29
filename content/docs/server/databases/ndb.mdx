@@ -1,11 +1,11 @@
 ---
-title: ndb
+title: Ndb
 description: Documents in NDJSON files, with search and live changes.
 order: 6
 icon: terminal
 ---
 
-[ndb](https://ndb.clowk.in) is one small server that keeps documents in NDJSON files. It finds them with filters such as `$gte` and `$in`, and an app can follow the changes. This page has the files that are different from the app of [Databases](/docs/server/databases).
+[Ndb](https://ndb.clowk.in) is one small server that keeps documents in NDJSON files. It finds them with filters such as `$gte` and `$in`, and an app can follow the changes. You can run it yourself, or use [Ndb Cloud](https://cloud.ndb.clowk.in). This page has the files that are different from the app of [Databases](/docs/server/databases).
 
 ```sh
 pnpm add @thadeu/ndb
@@ -83,7 +83,7 @@ export async function createNote({ notes }: Db, text: string) {
 }
 ```
 
-ndb makes an `_id` that grows with the time, so this order gives the new notes first.
+Ndb makes an `_id` that grows with the time, so this order gives the new notes first.
 
 ## Search
 
@@ -93,17 +93,29 @@ Mark a field with `index: true` if you search for it:
 db.notes.query({ at: { $gte: 'now-7d' } }).sort({ at: -1 }).limit(50)
 ```
 
-The [documentation of ndb](https://ndb.clowk.in) has all the filters, the aggregations and the live changes.
+The [documentation of Ndb](https://ndb.clowk.in) has all the filters, the aggregations and the live changes.
 
 ## Deploy
 
-Run one container of ndb, with a volume and a long token. If the app is on the same machine, the two containers can share a unix socket, and then ndb needs no port:
+### Ndb Cloud
+
+[Ndb Cloud](https://cloud.ndb.clowk.in) runs the server for you, with TLS and a backup each day. Copy the address of your server, and write the name of the database at the end:
+
+```sh
+NDB_URL=tcp+tls://:your-token@your-server.ndb.clowk.in:7070/notes
+```
+
+The code of the app does not change.
+
+### Your own server
+
+Run one container of Ndb, with a volume and a long token. If the app is on the same machine, the two containers can share a unix socket, and then Ndb needs no port:
 
 ```sh
 NDB_URL=unix:///run/ndb/ndb.sock?db=notes
 ```
 
-ndb can also carry the live updates of Turbo between containers. See [More than one server](/docs/turbo/servers).
+Ndb can also carry the live updates of Turbo between containers. See [More than one server](/docs/turbo/servers).
 
 ## In Go
 
@@ -113,7 +125,7 @@ go get github.com/thadeu/ndb/sdk/go
 
 ```go
 // app/models/note/note.go
-// Package note keeps the notes in ndb.
+// Package note keeps the notes in Ndb.
 package note
 
 import (

@@ -210,7 +210,7 @@ services:
 
 - The workers of one program share one thread. A job with much computing, such as a PDF or an image, stops the others. Give it a container of its own.
 - At a stop, a job has 25 seconds to finish, and then its `signal` aborts. Docker waits only 10 seconds, so `stop_grace_period` is necessary.
-- A worker can change an open page with [`Turbo.broadcast`](/docs/turbo/live). In a container of its own, it needs [`config/turbo.ts`](/docs/turbo/servers) with Redis or ndb.
+- A worker can change an open page with [`Turbo.broadcast`](/docs/turbo/live). In a container of its own, it needs [`config/turbo.ts`](/docs/turbo/servers) with Redis or Ndb.
 
 ## Test
 
