@@ -6,6 +6,13 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.22
+
+- [`openapi({ routes: '/api/*' })`](/docs/documentation/openapi#from-your-actions) makes the reference of your API from the actions, in TypeScript and Go. The `openapi.yml` then has only the texts.
+- `tsugo new` writes an [`AGENTS.md`](/docs/documentation/ai#a-new-app) for an AI that works on the app.
+- `new Response('text')` without a type is `text/plain`. Before, a browser could save it as a file.
+- In a plugin, `make` of [`pages`](/docs/guides/plugins#make-pages) also gets the actions of the app.
+
 ## 0.21
 
 - [`@tsugo/openapi`](/docs/documentation/openapi) is a new package: an `openapi.yml` becomes pages of your documentation.

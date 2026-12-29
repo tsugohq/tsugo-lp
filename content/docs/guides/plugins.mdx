@@ -92,6 +92,7 @@ export function people(file: string): Plugin {
 - `text` is MDX, with the values at the top. It can use the components of the plugin.
 - `markdown` is the same page without components, for the search and for `llms.txt`. You need it only when `text` is mostly components.
 - `files` are the files that `make` reads. In `tsugo dev`, a change in one makes the pages again.
+- `make` also gets the app: `make(root, { name, url, actions })`. `await actions(['/api/*'])` gives what these actions receive and return, in JSON Schema. It needs tsugo 0.22.
 - The pages have the layouts, the hooks and the sitemap of all the others. A page of the app with the same address replaces one.
 
 This needs tsugo 0.21. `@tsugo/openapi` is made with it.
