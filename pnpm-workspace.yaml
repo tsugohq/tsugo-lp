@@ -2,8 +2,8 @@
 autoInstallPeers: false
 
 minimumReleaseAgeExclude:
-  - '@tsugo/cli@0.19.0'
-  - '@tsugo/core@0.19.0'
-  - '@tsugo/docs@0.19.0'
-  - '@tsugo/tailwind@0.19.0'
-  - '@tsugo/turbo@0.19.0'
+  - '@tsugo/cli@0.20.0'
+  - '@tsugo/core@0.20.0'
+  - '@tsugo/docs@0.20.0'
+  - '@tsugo/tailwind@0.20.0'
+  - '@tsugo/turbo@0.20.0'
