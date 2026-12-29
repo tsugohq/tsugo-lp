@@ -1,0 +1,108 @@
+---
+title: Server build
+description: One executable, with Bun and your app in it.
+order: 2
+icon: server
+---
+
+```ts
+// tsugo.config.ts
+export default defineConfig({
+  name: 'Shop',
+  url: env('APP_URL'),
+  output: 'server',
+})
+```
+
+`tsugo build` checks the types and makes these things:
+
+| Result | Content |
+|---|---|
+| `out/server` | The app and Bun, in one executable |
+| `out/public/` | Scripts, styles and the files of `public/` |
+| `out/actions` | The Go program, only if the app has Go actions |
+
+The computer that runs it needs no Bun, no Node and no `node_modules`.
+
+```sh
+pnpm build
+APP_URL=http://localhost:3000 SESSION_SECRET="$(openssl rand -hex 32)" ./out/server
+```
+
+## Variables
+
+| Name | Use |
+|---|---|
+| `SESSION_SECRET` | Necessary. 32 characters or more |
+| `SESSION_SECRET_OLD` | The value before, only [while you change it](/docs/server/security/sessions#change-the-secret) |
+| `APP_URL` | The public address, if the config has [`url: env('APP_URL')`](#the-address) |
+| `PORT` | The port. The default is 3000 |
+| `HOST` | The address to listen on. The default is `0.0.0.0` |
+| The names in `settings` | The server does not start if one is missing, but an [optional one](/docs/reference/config#optional-values) can be |
+
+## The address
+
+```ts
+url: env('APP_URL'),
+```
+
+The server reads the address when it starts, so the same image is good for staging and for production:
+
+```sh
+docker run -e APP_URL=https://staging.example.com -e SESSION_SECRET="$SECRET" shop
+docker run -e APP_URL=https://example.com -e SESSION_SECRET="$SECRET" shop
+```
+
+The server then makes `robots.txt`, `sitemap.xml` and `llms.txt` with this address. In `tsugo dev` it can be without a value. This needs tsugo 0.14, and a new app has it. A fixed address, `url: 'https://example.com'`, is in the executable.
+
+## For another computer
+
+The executable is for the system that made it. On a Mac, ask for Linux:
+
+```sh
+pnpm exec tsugo build --target linux-x64
+```
+
+The other one is `linux-arm64`. The build also makes the Go program for it.
+
+## Without Docker
+
+Copy `out/` to the server, and let systemd start it:
+
+```sh
+pnpm exec tsugo build --target linux-x64
+rsync -a --delete out/ root@shop.example.com:/opt/shop/
+ssh root@shop.example.com systemctl restart shop
+```
+
+```ini
+# /etc/systemd/system/shop.service
+[Unit]
+Description=The shop
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/shop
+ExecStart=/opt/shop/server
+EnvironmentFile=/etc/shop.env
+Environment=HOST=127.0.0.1
+DynamicUser=yes
+Restart=always
+TimeoutStopSec=40
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`/etc/shop.env` has the [variables](#variables), one on each line. `HOST=127.0.0.1` permits only the computer itself, so [a proxy](/docs/server/operations/proxy) must give it HTTPS. During the restart the site does not answer for a moment. To change the version without that, use [Docker Swarm](/docs/server/deploy/docker-swarm), [Kubernetes](/docs/server/deploy/kubernetes) or [Voodu](/docs/server/deploy/voodu).
+
+## Workers
+
+The same image can run the [workers](/docs/server/workers/anway#run): `./server workers` in a second container, or `./server all` in only one.
+
+## Compression
+
+The server sends pages, JSON and text files compressed. The build makes the compressed copies of the files one time, so the server does not repeat this work. An answer with `Cache-Control: no-transform` stays as it is.
+
+Pages and files also have an ETag. A browser that has the same content receives a short answer, with no body.

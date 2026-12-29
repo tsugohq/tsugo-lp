@@ -1,0 +1,118 @@
+---
+title: TypeScript
+description: The types come from your files, and a wrong name stops the build.
+order: 1
+icon: file-text
+---
+
+TypeScript is the language of the pages, the hooks, the deps and most actions. There is nothing to turn on. It runs on [Bun](https://bun.sh), so there is no step between your file and the server.
+
+```ts
+// app/actions/report.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+import { sumOrders } from '@/models/order'
+
+export const schema = z.object({ month: z.string().length(7) })
+
+export default function report({ input, db }: Action<typeof schema>) {
+  return { total: sumOrders(db, input.month) }
+}
+```
+
+## The types that you write
+
+Only one for each function. tsugo knows the rest from your files:
+
+| Type | For |
+|---|---|
+| `Action<typeof schema>` | An action. `input` has the type of the schema |
+| `Load` | The `load` of a page |
+| `Page<typeof load>` | A page. Its props are what `load` returns |
+| `Layout<typeof load>` | A layout. It also has `children` |
+| `Context` | A hook |
+| `Initializer` | An initializer, a worker and `config/errors.ts` |
+| `Tsugo.Deps['db']` | A dep, for the functions of `app/models` |
+
+A new file `app/deps/db.ts` gives `db` to all of them, with its type. You register nothing.
+
+```tsx
+// app/views/orders.tsx
+import type { Load, Page } from '@tsugo/core'
+
+import { listOrders } from '@/models/order'
+
+export function load({ db, query }: Load) {
+  return { orders: listOrders(db, query.get('month') ?? '2027-01') }
+}
+
+export default function Orders({ orders }: Page<typeof load>) {
+  return (
+    <ul>
+      {orders.map(order => <li key={order.id}>{order.total}</li>)}
+    </ul>
+  )
+}
+```
+
+## From the browser to the server
+
+An island calls an action by its address. TypeScript knows which addresses exist, what each one receives and what it answers:
+
+```tsx
+const res = await http.get('/report', { query: { month } })
+
+if (res.ok) setTotal(res.data.total)
+```
+
+`tsugo build` checks this, and stops at a mistake. These three are real:
+
+```text
+report.tsx(10,32): there is no action GET /reports
+  Did you mean http.get('/report')?
+
+report.tsx(10,54): Object literal may only specify known properties,
+  and 'monht' does not exist in type 'FormData | { month: string; }'.
+
+report.tsx(12,35): Property 'amount' does not exist on type '{ total: number; }'.
+```
+
+You generate no client, and the browser gets no schema. It is the same if the action is in [Go](/docs/server/languages/go).
+
+## The values of the session
+
+Say them one time, in a file such as `app/session.d.ts`:
+
+```ts
+declare namespace Tsugo {
+  interface Session {
+    name: string
+  }
+}
+```
+
+Then `session.get('name')` is a text in each action, hook and `load`. See [Sessions](/docs/server/security/sessions).
+
+## Packages and Bun
+
+A package from npm works after `pnpm add`. The parts of Bun need no package: `bun:sqlite` is a database, `Bun.password` keeps a password safe, and `Bun.file` reads a file. They are in the executable too.
+
+A few packages read a file next to their code, or have a part in C. They can need [more work](/docs/server/workers/kafka) in the executable, so run `pnpm build` and `pnpm start` soon after you add one.
+
+## Imports
+
+`@/` is the folder `app/`, from any file:
+
+```ts
+import { sumOrders } from '@/models/order'
+```
+
+## What stays on the server
+
+Code goes to the browser only if an island imports it. For a file that must never go there, end its name with `.server.ts`: the build stops if an island imports it.
+
+## What to know
+
+- `tsugo build` checks the types if the app has `output: 'server'`. `tsugo dev` and a static build do not: use your editor, and `pnpm exec tsc --noEmit`.
+- All the requests of the server share one thread. Waiting for a database is free, but a long computation stops the others. Put it in [Go](/docs/server/languages/go), or in [a worker](/docs/server/workers) of its own.

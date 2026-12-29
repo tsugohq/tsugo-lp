@@ -1,32 +1,215 @@
 ---
 title: Introduction
-description: tsugo is a web framework where a file is a route.
+description: One framework for sites, documentation and apps, in TypeScript and Go.
 icon: book-open
 ---
 
-tsugo makes sites and apps from folders. TypeScript is the default language, and a page sends JavaScript to the browser only when it has an island.
+import { BigGoal, Goal, Goals, Hero, News, Show, ShowPart, Works } from '@/docs/home'
 
-<Cards>
-  <Card title="Install" icon="download" href="/docs/install">Make a site and see it in the browser.</Card>
-  <Card title="Pages" icon="route" href="/docs/guides/pages">Learn how files become addresses.</Card>
-  <Card title="Server" icon="server" href="/docs/server">Make an app with accounts and a database.</Card>
-</Cards>
+<Hero title="One framework for the site, the docs and the app">
 
-## What works now
+A file is a page. An action is a file in TypeScript or Go. The build makes a folder of files, or one executable.
 
-- Static sites: landing pages, blogs and documentation.
-- Islands with React.
-- Installed apps (PWA), with one icon file.
-- Content in Markdown and MDX, with two templates for documentation.
-- Tailwind and PostCSS, as plugins.
-- Links and forms without a reload, and live updates, with [Turbo](/docs/turbo).
-- Apps with a server: actions in TypeScript or Go, routes as in Rails, subdomains, hooks, sessions, a database and Docker.
-- [WebSockets](/docs/server/protocols/websockets) from an action, in TypeScript or Go.
+</Hero>
 
-<Callout type="warning" title="An early version">
-  tsugo is before version 1.0. Names can still change. [Changes](/docs/reference/changes) has each version, and the steps to update.
-</Callout>
+<Show>
+  <ShowPart name="Pages">
 
-## The idea
+### A file is a page
 
-A file is a route. Code appears only when you need it. One config decides what the build makes.
+`app/views/orders.tsx` is `/orders`. `load` gets the data on the server, and its types arrive in the page.
+
+The browser receives HTML. It gets JavaScript only for the parts that move.
+
+[Pages](/docs/guides/pages) [Data](/docs/guides/data) [Islands](/docs/guides/islands) [Layouts](/docs/guides/layouts)
+
+```tsx
+// app/views/orders.tsx
+import type { Load, Page } from '@tsugo/core'
+
+import { listOrders } from '@/models/order'
+
+export const load = ({ db }: Load) => ({ orders: listOrders(db) })
+
+export default function Orders({ orders }: Page<typeof load>) {
+  return (
+    <ul>
+      {orders.map(order => <li key={order.id}>{order.total}</li>)}
+    </ul>
+  )
+}
+```
+
+  </ShowPart>
+
+  <ShowPart name="TypeScript">
+
+### A function is an address
+
+`app/actions/report.ts` is `GET /report`. The function runs only if the data is valid, and what it returns is the answer.
+
+The database arrives by its name, with its type. You register nothing.
+
+[Actions](/docs/server/actions) [Routes](/docs/server/routes) [Hooks](/docs/server/hooks) [Deps](/docs/server/deps)
+
+```ts
+// app/actions/report.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+import { sumOrders } from '@/models/order'
+
+export const schema = z.object({ month: z.string().length(7) })
+
+export default function report({ input, db }: Action<typeof schema>) {
+  return { total: sumOrders(db, input.month) }
+}
+```
+
+  </ShowPart>
+
+  <ShowPart name="Go">
+
+### The same address, in Go
+
+Change `report.ts` to `report.go`. The address, the answer and the types stay the same, and the page does not change.
+
+So the app starts in TypeScript, and only the heavy part goes to Go.
+
+[Two languages](/docs/server/languages) [Go](/docs/server/languages/go) [Streams](/docs/server/languages/go#streams-and-sse)
+
+```go
+// app/actions/report.go
+package actions
+
+import (
+	"example.com/shop/app/models"
+	"go.tsugo.dev/sdk"
+)
+
+type ReportInput struct {
+	Month string `json:"month" validate:"len=7"`
+}
+
+type ReportOutput struct {
+	Total int `json:"total"`
+}
+
+func Report(c *tsugo.Ctx[tsugo.None], in ReportInput) (ReportOutput, error) {
+	total, err := models.SumOrders(c, in.Month)
+
+	return ReportOutput{Total: total}, err
+}
+```
+
+  </ShowPart>
+
+  <ShowPart name="Types">
+
+### A wrong name stops the build
+
+The browser calls an action by its address. TypeScript knows which ones exist, what each one receives and what it answers, also in Go.
+
+There is no client to generate, and nothing to keep in order.
+
+[TypeScript](/docs/server/languages/typescript) [HTTP requests](/docs/server/protocols/http)
+
+```text
+const res = await http.get('/reports', { query: { month } })
+
+✗ The types are not correct:
+  app/components/report.tsx(10,32):
+    there is no action GET /reports
+    Did you mean http.get('/report')?
+```
+
+  </ShowPart>
+
+  <ShowPart name="Live">
+
+### One person saves, and all the pages change
+
+One line sends the change to all the people who have the page open. The text that they write and the scroll stay.
+
+You write no code for the browser, and there is no polling.
+
+[Live updates](/docs/turbo/live) [WebSockets](/docs/server/protocols/websockets) [Forms](/docs/turbo/forms)
+
+```tsx
+// app/actions/messages/update.tsx
+export const schema = z.object({ text: z.string().trim().min(3) })
+
+export default async function update({ params, input }: Action<typeof schema>) {
+  await updateMessage(params.id!, input.text)
+
+  Turbo.broadcast('messages', <turbo-stream action="refresh" />)
+
+  return redirect('/messages', 303)
+}
+```
+
+  </ShowPart>
+
+  <ShowPart name="Workers">
+
+### Slow work goes to the background
+
+The path of the file is the name of the job. If it fails, it runs again.
+
+The same executable runs the pages, the workers, or both.
+
+[Workers](/docs/server/workers) [Cron](/docs/server/workers/anway#cron) [Deploy](/docs/server/deploy)
+
+```ts
+// app/workers/email/welcome.ts
+import type { Worker } from '@tsugo/anway'
+
+import type { welcome } from '@/jobs/welcome'
+
+export default async function perform({ job, mailer }: Worker<typeof welcome>) {
+  const [userId] = job.args
+
+  await mailer.send(userId, 'Welcome')
+}
+```
+
+  </ShowPart>
+</Show>
+
+## What do you want to make?
+
+<Goals>
+  <BigGoal title="An app, from an empty folder to a server">
+
+1. [Install](/docs/install) the command, and make the app
+2. [Connect a database](/docs/server/databases)
+3. [Add the sign-in](/docs/server/authentication)
+4. [Send the slow work to a worker](/docs/server/workers)
+5. [Test it](/docs/guides/testing) with the real server
+6. [Deploy it](/docs/server/deploy)
+
+  </BigGoal>
+
+  <Goal title="A landing page" icon="globe" href="/docs/guides/pages">Static files, with the tags for search and sharing.</Goal>
+  <Goal title="Documentation" icon="book-open" href="/docs/guides/documentation">A folder of Markdown becomes a site like this one.</Goal>
+  <Goal title="An API" icon="braces" href="/docs/server/protocols/api">One file for a resource, with a key, a limit and your own errors.</Goal>
+  <Goal title="An app on the phone" icon="smartphone" href="/docs/guides/pwa">One icon makes the installed app, with push notifications.</Goal>
+</Goals>
+
+## It works with what you have
+
+<Works>
+
+- **Languages** [TypeScript](/docs/server/languages/typescript) [Go](/docs/server/languages/go)
+- **Databases** [Drizzle](/docs/server/databases/drizzle) [Prisma](/docs/server/databases/prisma) [Supabase](/docs/server/databases/supabase) [SQLite](/docs/server/databases/sqlite) [MongoDB](/docs/server/databases/mongodb) [Ndb](/docs/server/databases/ndb)
+- **Sign-in** [Clowk](/docs/server/authentication/clowk) [Better Auth](/docs/server/authentication/better-auth) [Clerk](/docs/server/authentication/clerk) [Auth0](/docs/server/authentication/auth0)
+- **Workers** [Anway](/docs/server/workers/anway) [BullMQ](/docs/server/workers/bullmq) [RabbitMQ](/docs/server/workers/rabbitmq) [Kafka](/docs/server/workers/kafka) [Redis Streams](/docs/server/workers/redis)
+- **Deploy** [Cloudflare](/docs/server/deploy/cloudflare) [Docker](/docs/server/deploy/docker) [Docker Swarm](/docs/server/deploy/docker-swarm) [Kubernetes](/docs/server/deploy/kubernetes) [Voodu](/docs/server/deploy/voodu)
+
+</Works>
+
+## What is new
+
+<News />
+
+tsugo is before version 1.0, so names can still change. [Changes](/docs/reference/changes) has the steps to update.

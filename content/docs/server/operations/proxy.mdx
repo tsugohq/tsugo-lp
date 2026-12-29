@@ -1,0 +1,41 @@
+---
+title: Behind a proxy
+description: HTTPS, the address of the person, and more than one container.
+order: 3
+icon: route
+---
+
+The server speaks HTTP on the port 3000. A proxy such as Caddy gives it HTTPS:
+
+```text
+shop.example.com {
+	reverse_proxy web:3000
+}
+```
+
+`url` must be the real public address. The [subdomains](/docs/server/routes#subdomains) start from it, and the proxy must send the original `Host`. With `https`, the cookie of the session works only over HTTPS.
+
+## The address of the person
+
+`ip` in the context is the IP address of the person, and not of the proxy. `request.ip` is the same value, and in Go it is `c.IP`:
+
+```ts
+export default ({ ip }: Action) => ({ ip })
+```
+
+| In front of the app | What to write |
+|---|---|
+| Nothing, or a proxy in the private network, such as Caddy in Docker | Nothing |
+| Cloudflare, or another proxy of the internet | `ipHeader: 'cf-connecting-ip'` in `tsugo.config.ts`, with the header of that proxy |
+
+- tsugo reads `x-forwarded-for` only if the request came from a private address. It starts at the right, where the last proxy writes, so a person cannot give a false address.
+- With `ipHeader`, nobody must arrive at the server without that proxy, because they could write the header. Permit only the proxy in the firewall, or use a tunnel.
+- Without `ipHeader`, an app behind Cloudflare gets the address of Cloudflare.
+- In a private network, a person can choose this value. Use it for a limit, and not for a permission.
+- In a static site it is an empty text.
+
+This needs tsugo 0.15.
+
+## More than one container
+
+Use the same `SESSION_SECRET` in all of them. A session is in its cookie, so a person can go to any container. For the live updates of Turbo, add [one file](/docs/turbo/servers).

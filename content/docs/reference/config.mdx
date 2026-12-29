@@ -21,7 +21,7 @@ export default defineConfig({
 | Name | Use |
 |---|---|
 | `name` | The name of the site |
-| `url` | The public address, without a path. With `env('APP_URL')`, [the server reads it when it starts](/docs/server/operations/deploy#the-address) |
+| `url` | The public address, without a path. With `env('APP_URL')`, [the server reads it when it starts](/docs/server/deploy/server#the-address) |
 | `output` | `static` for files, or `server` for an executable |
 | `lang` | The language, for a site without a layout |
 | `settings` | Values for `load`, actions, hooks and deps. A static build, or a server, stops if one is missing. See [Optional values](#optional-values) |
@@ -31,8 +31,8 @@ export default defineConfig({
 | `headers` | Headers for the answers, by address. See [Other headers](/docs/server/security/headers#other-headers) |
 | `maxBody` | The largest body that an action accepts. The default is `'10mb'`. [One route](/docs/server/routes#the-size-of-a-body) can have its own |
 | `maxMessage` | The largest message that [a WebSocket](/docs/server/protocols/websockets#limits) accepts. The default is `'1mb'`. It needs tsugo 0.16 |
-| `ipHeader` | The header with the [address of the person](/docs/server/operations/deploy#the-address-of-the-person), for example `'cf-connecting-ip'` |
-| `logs` | `'text'`, the default, or `'json'`. See [The log](/docs/server/operations/deploy#the-log) |
+| `ipHeader` | The header with the [address of the person](/docs/server/operations/proxy#the-address-of-the-person), for example `'cf-connecting-ip'` |
+| `logs` | `'text'`, the default, or `'json'`. See [The log](/docs/server/operations/log) |
 | `plugins` | The list of plugins |
 
 ## Optional values

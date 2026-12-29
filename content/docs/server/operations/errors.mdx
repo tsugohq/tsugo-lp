@@ -44,7 +44,7 @@ Without `SENTRY_DSN` the app starts, and Sentry sends nothing.
 
 The outer function runs one time, when the server starts. It receives the settings and the [deps](/docs/server/deps), as an [initializer](/docs/server/initializers). The inner one receives each error.
 
-`requestId` is also in [the log](/docs/server/operations/deploy#the-log), so you can find the line of the request. It needs tsugo 0.15.
+`requestId` is also in [the log](/docs/server/operations/log), so you can find the line of the request. It needs tsugo 0.15.
 
 ## Which errors arrive
 

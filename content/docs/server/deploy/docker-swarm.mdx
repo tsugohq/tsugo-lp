@@ -1,0 +1,114 @@
+---
+title: Docker Swarm
+description: Some servers that work as one, and a new version without a stop.
+order: 4
+icon: hexagon
+---
+
+Swarm is in Docker, so there is nothing more to install. It starts the new containers, waits until they are ready, and only then stops the old ones.
+
+The image needs [the health check](/docs/server/deploy/docker#a-health-check). Without it, Swarm sends people to a server that did not start yet.
+
+## The first server
+
+```sh
+docker swarm init
+```
+
+The answer shows a command. Write it on each other server, and it joins the first one.
+
+## The files
+
+```yaml
+# stack.yaml
+services:
+  web:
+    image: ${IMAGE}
+    environment:
+      APP_URL: https://shop.example.com
+      SESSION_SECRET: ${SESSION_SECRET:?}
+    deploy:
+      replicas: 2
+      resources:
+        limits: { memory: 256M }
+      update_config:
+        order: start-first
+        failure_action: rollback
+      rollback_config:
+        order: start-first
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - { target: 80, published: 80, mode: host }
+      - { target: 443, published: 443, mode: host }
+    configs:
+      - { source: caddyfile, target: /etc/caddy/Caddyfile }
+    volumes: ['caddy:/data']
+    deploy:
+      placement: { constraints: [node.role == manager] }
+
+configs:
+  caddyfile:
+    file: ./Caddyfile
+
+volumes:
+  caddy:
+```
+
+```text
+# Caddyfile
+shop.example.com {
+	reverse_proxy web:3000
+}
+```
+
+| Line | Why |
+|---|---|
+| `replicas: 2` | One container continues when the other stops. They need the same `SESSION_SECRET` |
+| `order: start-first` | The new container starts before the old one stops |
+| `failure_action: rollback` | If the new version does not become ready, Swarm goes back to the old one alone |
+| `mode: host` | Caddy sees the address of the person. Without it, all the people have an address of Docker |
+
+## Deploy
+
+```sh
+export SESSION_SECRET="$(cat session_secret.txt)"
+
+IMAGE=ghcr.io/acme/shop:1 docker stack deploy --with-registry-auth --detach=false -c stack.yaml shop
+```
+
+Use the same secret each time, because a new one signs out all the people. Keep it in a safe place, and not in Git.
+
+For a new version, change only `IMAGE`. `--detach=false` waits, and shows if the deploy worked.
+
+| Command | Use |
+|---|---|
+| `docker service ls` | How many containers are ready |
+| `docker service logs -f shop_web` | [The log](/docs/server/operations/log) |
+| `docker service ps shop_web` | Why a container stopped |
+| `docker service rollback shop_web` | Go back to the version before |
+| `docker service scale shop_web=4` | More containers |
+
+## The workers
+
+Add a second service with the same image:
+
+```yaml
+  workers:
+    image: ${IMAGE}
+    command: ['./server', 'workers']
+    environment:
+      APP_URL: https://shop.example.com
+      SESSION_SECRET: ${SESSION_SECRET:?}
+    healthcheck: { disable: true }
+    stop_grace_period: 40s
+```
+
+The workers have no port, so they cannot answer the health check.
+
+## What to know
+
+- We changed the version of this stack while a program asked for the page all the time: 86,191 requests, and all of them had an answer. A version that did not start went back alone. It was on one server, without HTTPS.
+- A person with access to Docker can read the values of `environment`. The secrets of Swarm are files, and tsugo reads variables.
+- For live pages with more than one container, add [one file](/docs/turbo/servers).

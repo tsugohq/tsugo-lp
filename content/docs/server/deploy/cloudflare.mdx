@@ -1,0 +1,93 @@
+---
+title: Cloudflare
+description: A static site with Wrangler, or Cloudflare in front of your server.
+order: 7
+icon: cloud
+---
+
+## A static site
+
+`out/` goes to the network of Cloudflare, with no server. Requests for its files are free.
+
+```sh
+pnpm add -D wrangler
+```
+
+```json
+// wrangler.jsonc
+{
+  "name": "acme",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./out", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "acme.com", "custom_domain": true }]
+}
+```
+
+```sh
+pnpm build
+pnpm exec wrangler deploy
+```
+
+The first time, `wrangler` opens the browser for the sign-in. Without `routes`, the site gets an address of `workers.dev`. With it, the domain must be in your Cloudflare account, and Cloudflare makes the DNS line and the certificate.
+
+- `/about` gives `about.html`, and `/about/` goes to `/about`.
+- `not_found_handling` shows your [page for an address that does not exist](/docs/guides/pages).
+- Cloudflare reads `out/_headers`, so [the security headers](/docs/server/security/headers) and the cache work without more lines.
+- The free plan has a limit of 20,000 files, and 25 MB for one file.
+
+To see the result with the rules of Cloudflare, before the deploy: `pnpm exec wrangler dev`.
+
+<Callout title="pnpm asks about a script">
+  Wrangler has packages with an install script. Write them in `pnpm-workspace.yaml`: `allowBuilds: { esbuild: true, workerd: true }`.
+</Callout>
+
+### From GitHub
+
+```yaml
+# .github/workflows/deploy.yml
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      - run: pnpm exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+```
+
+## In front of your server
+
+An app with `output: 'server'` runs on your own server, with [Docker](/docs/server/deploy/docker) or another way, and Cloudflare can be in front of it. This site works so.
+
+```ts
+// tsugo.config.ts
+ipHeader: 'cf-connecting-ip',
+```
+
+Without this line, [the address of each person](/docs/server/operations/proxy#the-address-of-the-person) is the one of Cloudflare. Permit only Cloudflare in the firewall of the server, or use a [tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), which needs no open port.
+
+In the panel of Cloudflare, set SSL/TLS to **Full (strict)**, so that the way from Cloudflare to your server also has HTTPS.
+
+WebSockets and [live pages](/docs/turbo/live) work through Cloudflare.
+
+## The server in Cloudflare
+
+The executable cannot run in a Worker. [Cloudflare Containers](https://developers.cloudflare.com/containers/) can run the image, for `linux/amd64`, but you must write a Worker that starts it and sends it the requests. We did not test this.

@@ -41,9 +41,9 @@ Nothing in your code has to change.
 
 This version prepares an app for production. Nothing in your code has to change, but read the last list. The first one is 0.15.1: there is no 0.15.0 on npm.
 
-- [`ip`](/docs/server/operations/deploy#the-address-of-the-person) in the context, `request.ip`, and `c.IP` in Go: the address of the person, also behind a proxy.
+- [`ip`](/docs/server/operations/proxy#the-address-of-the-person) in the context, `request.ip`, and `c.IP` in Go: the address of the person, also behind a proxy.
 - [`SESSION_SECRET_OLD`](/docs/server/security/sessions#change-the-secret): change the secret, and nobody has to sign in again.
-- [The log](/docs/server/operations/deploy#the-log): each request has an ID, in the log, in the answer and in the context. With `logs: 'json'`, each line is an object.
+- [The log](/docs/server/operations/log): each request has an ID, in the log, in the answer and in the context. With `logs: 'json'`, each line is an object.
 - [A live refresh](/docs/turbo/live#what-stays-on-the-page) keeps the classes, the attributes and the elements that a script added.
 
 Update soon if your app has Go actions: a `HEAD` request could keep a connection and its memory until a restart. The changelog has all the corrections of the security review.
@@ -75,7 +75,7 @@ The build stops at an old list, and shows the new line.
 - [`response`](/docs/server/responses) changes the status and the headers of an answer, and the function still returns a normal value. In Go: `c.Response`.
 - [`rescue`](/docs/server/hooks#change-an-error-into-an-answer) changes an error into an answer.
 - [`config/errors.ts`](/docs/server/operations/errors) sends the errors to a service such as Sentry.
-- [`url: env('APP_URL')`](/docs/server/operations/deploy#the-address): one image for staging and for production.
+- [`url: env('APP_URL')`](/docs/server/deploy/server#the-address): one image for staging and for production.
 - [`maxBody`](/docs/server/routes#the-size-of-a-body): the largest body, for the app or for one route.
 - [Optional settings](/docs/reference/config#optional-values): `env('SENTRY_DSN', { optional: true })`.
 
@@ -126,12 +126,12 @@ An address that does not exist now answers with JSON, if the request does not as
 - [Tests](/docs/guides/testing): `tsugo new` makes an app with its tests, `tsugo test setup` adds them to an app that exists, and `await tsugo()` starts the real app in Vitest.
 - [Search and sharing](/docs/guides/seo): automatic tags, and one image for all the shared links.
 - `tsugo build` and `tsugo start` read `.env.production`, and `tsugo dev` reads `.env.development`: [environment files](/docs/reference/config#environment-files).
-- `GET /up`, compression and ETag: [Deploy](/docs/server/operations/deploy).
+- `GET /up`, compression and ETag: [Deploy](/docs/server/deploy).
 
 ## 0.7
 
 - [`http`](/docs/server/protocols/http) in place of `call`: `http.get`, `http.post`, `http.put`, `http.patch` and `http.delete`. It also sends requests to other servers, and reads streams and SSE.
-- [`c.HTTP`](/docs/server/go#http-requests) for Go actions, and `*http.Response` to [send a stream](/docs/server/go#streams-and-sse).
+- [`c.HTTP`](/docs/server/languages/go#http-requests) for Go actions, and `*http.Response` to [send a stream](/docs/server/languages/go#streams-and-sse).
 - [`fullUrl`](/docs/server/protocols/http#the-addresses-of-a-request): the public address of the request.
 - The build stops when a [live page](/docs/guides/pages#live-pages) asks for a prop.
 - 0.7.1: [`'use client'`](/docs/guides/islands) makes a component live, with any file name. A wrong name in an import shows the nearest correct one.
@@ -174,7 +174,7 @@ The methods and the addresses of the actions are now in one file, as in Rails.
 
 - [`config/routes.ts`](/docs/server/routes), with `resources`, `namespace`, `scope`, `constraints`, `redirect`, `*path` and `subdomain`.
 - [`useLocation`, `useParams` and `useSearchParams`](/docs/guides/address) for islands, and `query` in `load`, hooks and actions.
-- `tsugo dev` makes `go.mod` for the first [Go](/docs/server/go) file.
+- `tsugo dev` makes `go.mod` for the first [Go](/docs/server/languages/go) file.
 - Clear messages: `useState` in a server file, data that is in `input`, and an action that needs a line.
 
 ### Update from 0.4

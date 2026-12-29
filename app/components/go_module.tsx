@@ -21,7 +21,7 @@ export function GoModule({ module, children }: GoModuleProps) {
       {children}
 
       <ul>
-        <li><a href={`${SITE.url}/docs/server/go`}>Write an action in Go</a></li>
+        <li><a href={`${SITE.url}/docs/server/languages/go`}>Write an action in Go</a></li>
         <li><a href={`${SITE.repository}/tree/main/${FOLDER}`}>Read the code</a></li>
       </ul>
     </TextPage>

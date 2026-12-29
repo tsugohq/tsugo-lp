@@ -1,0 +1,99 @@
+---
+title: Languages
+description: The server speaks TypeScript and Go, in one app, with the same addresses.
+order: 0
+icon: braces
+---
+
+Each action is one file, and the end of its name says the language: `report.ts` or `report.go`. The two can be in one folder. Pages, hooks and deps are in TypeScript.
+
+## The same action, two times
+
+<Tabs>
+  <Tab label="TypeScript">
+
+```ts
+// app/actions/report.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+import { sumOrders } from '@/models/order'
+
+export const schema = z.object({ month: z.string().length(7) })
+
+export default function report({ input, db }: Action<typeof schema>) {
+  return { total: sumOrders(db, input.month) }
+}
+```
+
+  </Tab>
+
+  <Tab label="Go">
+
+```go
+// app/actions/report.go
+package actions
+
+import (
+	"example.com/shop/app/models"
+	"go.tsugo.dev/sdk"
+)
+
+type ReportInput struct {
+	Month string `json:"month" validate:"len=7"`
+}
+
+type ReportOutput struct {
+	Total int `json:"total"`
+}
+
+func Report(c *tsugo.Ctx[tsugo.None], in ReportInput) (ReportOutput, error) {
+	total, err := models.SumOrders(c, in.Month)
+
+	return ReportOutput{Total: total}, err
+}
+```
+
+  </Tab>
+</Tabs>
+
+Both are `GET /report`, and both answer `{ "total": 42 }`. If the month is not valid, both answer 422, with the errors of each field. An app has one or the other, because two files cannot have one address.
+
+The page does not know the difference. You can start in TypeScript, and change one file to Go later:
+
+```tsx
+const res = await http.get('/report', { query: { month } })
+
+if (res.ok) setTotal(res.data.total)
+```
+
+TypeScript knows `month` and `total` in both cases, because the build reads the types from Go too.
+
+## Which one to use
+
+Start with TypeScript. Use Go for the parts where it is better:
+
+| The action | Use |
+|---|---|
+| Reads and writes data, and answers a form | [TypeScript](/docs/server/languages/typescript) |
+| Uses a dep of `app/deps`, or answers with HTML for [Turbo](/docs/turbo) | [TypeScript](/docs/server/languages/typescript) |
+| Computes for a long time: a report, an image, a sound | [Go](/docs/server/languages/go) |
+| Does many things at the same time | [Go](/docs/server/languages/go) |
+| Needs a library that exists only in Go | [Go](/docs/server/languages/go) |
+
+TypeScript has one thread, so a long computation stops the other requests. Go uses all the processors, in a program of its own.
+
+## What each one has
+
+| | TypeScript | Go |
+|---|---|---|
+| Check of the data | Zod, Valibot or ArkType | `validate` tags |
+| Hooks before the action | Yes | Yes, the same ones |
+| [Session](/docs/server/security/sessions) | It reads and writes it | A hook gives it the values |
+| [Cookies](/docs/server/security/cookies), [responses](/docs/server/responses), [HTTP requests](/docs/server/protocols/http) | Yes | Yes |
+| [WebSockets](/docs/server/protocols/websockets), streams, SSE | Yes | Yes |
+| [Deps](/docs/server/deps) | Yes | It opens its own connection |
+| A file from a form | Yes | No |
+| A change while `tsugo dev` runs | At once | After Go compiles |
+
+An action can also call another one, in any language: [`http`](/docs/server/protocols/http) in TypeScript, and [`c.HTTP`](/docs/server/languages/go#http-requests) in Go.

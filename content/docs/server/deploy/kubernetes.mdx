@@ -1,0 +1,136 @@
+---
+title: Kubernetes
+description: A Deployment, a Service and an Ingress, with the correct probes.
+order: 5
+icon: box
+---
+
+The [image](/docs/server/deploy/docker) of a new app works without a change. Kubernetes asks [`/up`](/docs/server/operations/log#is-the-server-ready) itself, so the image needs no health check.
+
+## The secret
+
+```sh
+kubectl create secret generic shop --from-literal=SESSION_SECRET="$(openssl rand -hex 32)"
+```
+
+Put the other secrets there too, such as `DATABASE_URL`. Each name becomes a variable of the container.
+
+## The app
+
+```yaml
+# app.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: shop }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: shop }
+    spec:
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: web
+          image: ghcr.io/acme/shop:1
+          ports:
+            - containerPort: 3000
+          env:
+            - name: APP_URL
+              value: https://shop.example.com
+          envFrom:
+            - secretRef: { name: shop }
+          startupProbe:
+            httpGet: { path: /up, port: 3000 }
+            periodSeconds: 1
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /up, port: 3000 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /up, port: 3000 }
+            periodSeconds: 15
+          lifecycle:
+            preStop:
+              sleep: { seconds: 5 }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shop
+spec:
+  selector: { app: shop }
+  ports:
+    - port: 80
+      targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop
+spec:
+  rules:
+    - host: shop.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: shop
+                port: { number: 80 }
+```
+
+```sh
+kubectl apply -f app.yaml
+kubectl rollout status deployment/shop
+```
+
+| Line | Why |
+|---|---|
+| `maxUnavailable: 0` | No old pod stops before a new one is ready |
+| `startupProbe` | The server has one minute to start its deps |
+| `preStop` | The Ingress needs some seconds to forget a pod. Without this, some requests go to a pod that stopped |
+| `terminationGracePeriodSeconds: 40` | The requests that are open can finish |
+| `readOnlyRootFilesystem` | The server writes nothing on the disk. If your app does, give it a volume |
+
+For HTTPS, add `tls` to the Ingress, as your cluster asks for it. With [cert-manager](https://cert-manager.io/docs/usage/ingress/), it is one annotation and three lines.
+
+## A new version
+
+```sh
+kubectl set image deployment/shop web=ghcr.io/acme/shop:2
+kubectl rollout status deployment/shop
+
+kubectl rollout undo deployment/shop
+```
+
+The last command goes back to the version before.
+
+## The workers
+
+A second Deployment, with the same image and no Service. It has no port, so remove the three probes and `preStop`:
+
+```yaml
+      containers:
+        - name: workers
+          image: ghcr.io/acme/shop:1
+          command: ['./server', 'workers']
+```
+
+## What to know
+
+- We changed the version of this app while a program asked for the page all the time: 48,545 requests, and all of them had an answer. It was k3s 1.34 with Traefik, on one computer, without HTTPS.
+- `sleep` in `preStop` needs Kubernetes 1.30. In an older one, use another image with a shell.
+- For live pages with more than one pod, add [one file](/docs/turbo/servers).

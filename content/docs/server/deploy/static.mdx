@@ -1,0 +1,87 @@
+---
+title: Static build
+description: A folder of files, for any server of files.
+order: 1
+icon: file-text
+---
+
+```ts
+// tsugo.config.ts
+export default defineConfig({
+  name: 'Acme',
+  url: 'https://acme.com',
+  output: 'static',
+})
+```
+
+```sh
+pnpm build
+pnpm start
+```
+
+`pnpm build` makes `out/`. `pnpm start` shows that folder on your computer, on the port 3000.
+
+| In `out/` | What it is |
+|---|---|
+| `index.html`, `about.html` | One file for each page |
+| `404.html` | The page for an address that does not exist |
+| `_tsugo/` | Scripts and styles. Their names change with their content |
+| `sitemap.xml`, `robots.txt`, `llms.txt` | For Google and for AIs, with the address of `url` |
+| `_headers` | The security headers, and the time that a browser keeps a file. Cloudflare reads it |
+
+`load` runs in the build, so new data needs a new build. If `load` needs a [setting](/docs/reference/config#values), give its value to the build.
+
+A static build does not check the types. Do it before, for example in your CI: `pnpm exec tsc --noEmit`.
+
+## With Cloudflare
+
+Two files and one command. See [Cloudflare](/docs/server/deploy/cloudflare).
+
+## With Caddy
+
+```text
+# Caddyfile
+acme.com {
+	root * /srv
+	encode
+	file_server
+
+	@slash path_regexp slash ^(/.+)/$
+	redir @slash {re.slash.1} 308
+
+	try_files {path} {path}.html
+
+	header X-Content-Type-Options nosniff
+	header Referrer-Policy strict-origin-when-cross-origin
+	header /_tsugo/* Cache-Control "public, max-age=31536000, immutable"
+
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+}
+```
+
+```dockerfile
+FROM caddy:2-alpine
+
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY out /srv
+```
+
+```sh
+pnpm build
+docker build -t acme .
+docker run -p 80:80 -p 443:443 -v caddy:/data acme
+```
+
+Caddy gets the certificate for `acme.com` alone. It does not read `_headers`, so the lines with `header` repeat the important ones. If you use [`csp`](/docs/server/security/headers), copy its line from `out/_headers` too, after each build.
+
+## With another server
+
+The server of files must do four things:
+
+1. `/about` gives the file `about.html`.
+2. An address that does not exist gives `404.html`, with the status 404.
+3. The browser keeps the files of `/_tsugo/` for one year, because a new content has a new name. It asks for the HTML again each time.
+4. It sends the headers of `out/_headers`.

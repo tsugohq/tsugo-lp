@@ -1,0 +1,32 @@
+---
+title: The log
+description: One line for each request, and the address that says if the server is ready.
+order: 2
+icon: terminal
+---
+
+The server writes one line for each request, and one for each error:
+
+```
+GET /orders 200 12ms id=0f8c2a51-6c0e-4c1b-9b57-2a4d1f0e7c33
+```
+
+The ID is also in the header `x-request-id` of the answer, and in the context as `requestId`. Show it on [your page for an error](/docs/guides/pages#the-page-for-an-error), and a person can send it to you. If the proxy sends an `x-request-id`, tsugo keeps that one. This needs tsugo 0.15.
+
+If a program reads your logs, such as Loki or Datadog, write `logs: 'json'` in `tsugo.config.ts`:
+
+```json
+{"time":"2027-01-04T12:00:00.000Z","level":"info","method":"GET","path":"/orders","id":"0f8c2a51-6c0e-4c1b-9b57-2a4d1f0e7c33","status":200,"ms":12}
+```
+
+- The line of an error has `"level":"error"`, and also `error` and `stack`.
+- The line has only the path, because the rest of an address can have a token. It does not have the IP address of the person.
+- What your app writes with `console.log`, and the errors of a plugin or of a worker, stay as they are.
+
+## Errors
+
+[One file](/docs/server/operations/errors) sends each error to a service such as Sentry.
+
+## Is the server ready?
+
+`GET /up` answers `ok` with the status 200. The port opens only after the deps start, so a deploy can wait for this answer. It is not in the log. If your app has a page or an action at `/up`, yours answers.

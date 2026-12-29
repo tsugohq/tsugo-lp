@@ -8,7 +8,7 @@ const COLUMNS = [
   {
     title: 'Features',
     links: [
-      { title: 'Actions in Go', href: '/docs/server/go' },
+      { title: 'Actions in Go', href: '/docs/server/languages/go' },
       { title: 'WebSockets', href: '/docs/server/protocols/websockets' },
       { title: 'Live updates', href: '/docs/turbo/live' },
       { title: 'Encrypted cookies', href: '/docs/server/security/cookies' },

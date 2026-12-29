@@ -1,0 +1,127 @@
+---
+title: Voodu
+description: Your own server, one file and one command, without a registry.
+order: 6
+icon: rocket
+---
+
+[Voodu](https://voodu.clowk.in/docs/) sends your folder to your server with SSH, builds the `Dockerfile` there, and gives the app HTTPS. You need no registry and no Git push. This site runs on it.
+
+## The server
+
+On a new server with Linux:
+
+```sh
+curl -fsSL voodu.clowk.in/install | bash
+```
+
+The same command on a Mac installs only the command `vd`. Then, in the folder of the app, say where the server is:
+
+```sh
+vd remote add voodu ubuntu@shop.example.com
+```
+
+## The file
+
+```hcl
+# shop.voodu
+deployment "shop" "web" {
+  replicas = 2
+
+  build {
+    context    = "."
+    dockerfile = "Dockerfile"
+  }
+
+  env = {
+    APP_URL = "https://shop.example.com"
+  }
+
+  probes {
+    startup {
+      http_get {
+        path = "/up"
+        port = 3000
+      }
+
+      period            = "2s"
+      failure_threshold = 30
+    }
+
+    readiness {
+      http_get {
+        path = "/up"
+        port = 3000
+      }
+
+      period = "5s"
+    }
+  }
+
+  resources {
+    limits {
+      cpu    = "0.5"
+      memory = "256Mi"
+    }
+  }
+}
+
+deployment "shop" "workers" {
+  build {
+    context    = "."
+    dockerfile = "Dockerfile"
+  }
+
+  command = ["./server", "workers"]
+
+  drain {
+    grace = "40s"
+  }
+}
+
+ingress "shop" "web" {
+  host    = "shop.example.com"
+  service = "web"
+  port    = 3000
+
+  tls {
+    email = "you@example.com"
+  }
+}
+```
+
+The `Dockerfile` of a new app works without a change. If your app has no workers, remove that part.
+
+## Deploy
+
+```sh
+vd config shop set SESSION_SECRET="$(openssl rand -hex 32)"
+
+vd diff -f shop.voodu
+vd apply -f shop.voodu
+```
+
+The first line is only for the first time. The secret stays on the server, and not in the file. `vd diff` shows what changes, and does nothing.
+
+Voodu sends people to a new container only after the `readiness` probe has an answer from [`/up`](/docs/server/operations/log#is-the-server-ready).
+
+| Command | Use |
+|---|---|
+| `vd logs shop/web -f` | [The log](/docs/server/operations/log) |
+| `vd get pods` | The containers that run |
+| `vd rollback shop/web` | Go back to the version before |
+| `vd stats shop/web` | The memory and the CPU |
+
+## A second server for tests
+
+```sh
+vd remote add staging ubuntu@staging.example.com
+vd apply -f shop.voodu -r staging
+```
+
+Write `APP_URL = "https://${APP_HOST:-shop.example.com}"` and the same in `host`. Then `APP_HOST=staging.example.com vd apply -f shop.voodu -r staging` uses the other address.
+
+## What to know
+
+- For a deploy from GitHub, there is [an action](https://github.com/clowk-in/voodu-gh).
+- For live pages with more than one container, add [one file](/docs/turbo/servers).

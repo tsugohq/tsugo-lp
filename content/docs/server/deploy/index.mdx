@@ -1,0 +1,33 @@
+---
+title: Deploy
+description: A folder of files or one executable, and the place where it runs.
+order: 15
+icon: rocket
+---
+
+One line of `tsugo.config.ts` decides what the build makes:
+
+| | `output: 'static'` | `output: 'server'` |
+|---|---|---|
+| Result | A folder of files | One executable, and the files of the browser |
+| When a page is made | One time, in the build | At each request |
+| Actions, sessions, sign-in | No | Yes |
+| What it needs | A server of files | A computer with Linux, or Docker |
+| Good for | A landing page, a blog, documentation | An app |
+| Start with | [Static build](/docs/server/deploy/static) | [Server build](/docs/server/deploy/server) |
+
+## Where to run it
+
+| You have | Use |
+|---|---|
+| A static site | [Cloudflare](/docs/server/deploy/cloudflare), or [Caddy](/docs/server/deploy/static#with-caddy) on your own server |
+| One server | [Docker](/docs/server/deploy/docker) with Compose, or [Voodu](/docs/server/deploy/voodu) |
+| Some servers, and no person for Kubernetes | [Docker Swarm](/docs/server/deploy/docker-swarm) |
+| A cluster | [Kubernetes](/docs/server/deploy/kubernetes) |
+| One server without Docker | [systemd](/docs/server/deploy/server#without-docker) |
+
+It is the same image in each of them. You can start with Compose, and change later without a change in the app.
+
+## All the pages
+
+<Pages />

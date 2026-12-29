@@ -1,0 +1,122 @@
+---
+title: Docker
+description: A small image with no node_modules, and Compose for one server.
+order: 3
+icon: package
+---
+
+A new app with `--server` or `--go` has this `Dockerfile`, for your package manager. With `--go` it also has the Go tools, but only for the build:
+
+```dockerfile
+FROM oven/bun:1.4.5-slim AS bun
+
+FROM node:24-slim AS build
+
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+
+RUN npm install --global pnpm@12.8.1
+
+WORKDIR /app
+COPY . .
+RUN pnpm install --frozen-lockfile
+
+RUN pnpm build
+
+FROM gcr.io/distroless/cc-debian12:nonroot
+
+WORKDIR /app
+COPY --from=build /app/out ./
+
+EXPOSE 3000
+CMD ["./server"]
+```
+
+```sh
+docker build -t shop .
+docker run -p 3000:3000 -e APP_URL=http://localhost:3000 -e SESSION_SECRET="$(openssl rand -hex 32)" shop
+```
+
+The last part has no shell, no package manager and no `node_modules`, and the app is not `root`. For the migrations of the database, see [Drizzle](/docs/server/databases/drizzle#deploy) or [Prisma](/docs/server/databases/prisma#deploy).
+
+## A health check
+
+Docker Swarm needs one, to know when the new version is ready. [Kubernetes](/docs/server/deploy/kubernetes) and [Voodu](/docs/server/deploy/voodu) ask the server themselves. Add this before `EXPOSE`:
+
+```dockerfile
+# This image has no shell and no curl. Docker uses this small program to ask if the server is ready.
+COPY --from=busybox:1.37-musl /bin/busybox /bin/busybox
+HEALTHCHECK --interval=5s --timeout=3s --start-period=20s --retries=3 CMD ["/bin/busybox", "wget", "-qO-", "http://127.0.0.1:3000/up"]
+```
+
+[`/up`](/docs/server/operations/log#is-the-server-ready) answers only after the deps start.
+
+## Compose, with HTTPS
+
+For one server. Caddy gets the certificate, and it is the only one with an open port:
+
+```yaml
+# compose.yaml
+services:
+  web:
+    image: ghcr.io/acme/shop:1
+    env_file: .env
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    restart: unless-stopped
+
+volumes:
+  caddy:
+```
+
+```text
+# Caddyfile
+shop.example.com {
+	reverse_proxy web:3000
+}
+```
+
+```sh
+# .env
+APP_URL=https://shop.example.com
+SESSION_SECRET=
+```
+
+```sh
+docker compose up -d
+```
+
+For a new version, change the number of the image and write the same command. Compose stops the old container first, so the site does not answer for a moment.
+
+## Send the image to a registry
+
+```sh
+docker buildx build --platform linux/amd64 -t ghcr.io/acme/shop:1 --push .
+```
+
+Give each version its own name, and not `latest`. Then you know what runs, and you can go back.
+
+On a Mac with Apple silicon, this build is slow. Make the executable outside Docker, and the image only copies it:
+
+```dockerfile
+# Dockerfile.fast
+FROM gcr.io/distroless/cc-debian12:nonroot
+
+WORKDIR /app
+COPY out ./
+
+EXPOSE 3000
+CMD ["./server"]
+```
+
+```sh
+pnpm exec tsugo build --target linux-x64
+docker buildx build --platform linux/amd64 -f Dockerfile.fast -t ghcr.io/acme/shop:1 --push .
+```
+
+`.dockerignore` has a line `out`. Remove it for this way.

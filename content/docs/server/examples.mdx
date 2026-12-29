@@ -134,7 +134,7 @@ export const before = [{ action: limited }]
 ```
 
 <Callout type="warning" title="Behind Cloudflare">
-  Write [`ipHeader: 'cf-connecting-ip'`](/docs/server/operations/deploy#the-address-of-the-person) in the config. Without it, all the people have the address of Cloudflare. The count is in one process, so with two servers use a database. `ip` needs tsugo 0.15.
+  Write [`ipHeader: 'cf-connecting-ip'`](/docs/server/operations/proxy#the-address-of-the-person) in the config. Without it, all the people have the address of Cloudflare. The count is in one process, so with two servers use a database. `ip` needs tsugo 0.15.
 </Callout>
 
 ## A limit of WebSockets
