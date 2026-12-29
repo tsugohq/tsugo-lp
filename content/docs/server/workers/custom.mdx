@@ -1,0 +1,132 @@
+---
+title: Custom worker
+description: Your own plugin for functions that run in the background.
+order: 6
+icon: puzzle
+---
+
+[`@tsugo/workers`](/docs/server/workers#start) is enough for most servers of messages. Write your own plugin if you need other rules: another folder, options in each file, or another way to choose the function.
+
+It uses the same field of a [plugin](/docs/guides/plugins) as `@tsugo/workers`: `tasks`. tsugo finds the files, puts them in the executable, and runs them with `tsugo dev`, `./server workers` and `./server all`. The rest is yours.
+
+This example runs functions at an interval, in a folder with the name `app/timers`. Each file says its time:
+
+```ts
+// app/timers/carts/clean.ts
+import type { Timer } from '@/lib/timers'
+
+export const every = 60_000
+
+export default async function perform({ db }: Timer) {
+  await deleteOldCarts(db)
+}
+```
+
+## The plugin
+
+The first file tells tsugo which folder has the functions:
+
+```ts
+// app/lib/timers.ts
+import { join } from 'node:path'
+
+import type { Initializer, Plugin } from '@tsugo/core'
+
+/** What perform receives: the settings, the deps, and the signal of the end. */
+export type Timer = Initializer & { signal: AbortSignal }
+
+export const timers = (): Plugin => ({
+  name: 'timers',
+
+  tasks: {
+    folder: 'timers',
+    file: join(import.meta.dir, 'timers_tasks.ts'),
+    exports: ['every'],
+  },
+})
+```
+
+| Field | Use |
+|---|---|
+| `folder` | The folder in `app/`. Two plugins cannot have the same one |
+| `file` | The code that runs the functions. A complete path |
+| `exports` | The names that a file can export next to its function. Another name stops the build |
+| `config` | A file of the app that this code reads, for example `config/workers.ts` |
+
+The second file runs them. It exports `start`:
+
+```ts
+// app/lib/timers_tasks.ts
+import type { PluginTasks, Task, TasksStart } from '@tsugo/core/plugin'
+
+import type { Timer } from '@/lib/timers'
+
+type Perform = (ctx: Timer) => unknown
+
+export const start: PluginTasks['start'] = ({ tasks, context, onError }) => {
+  const end = new AbortController()
+  const work = Promise.all(tasks.map(task => repeat(task, { context, onError }, end.signal)))
+
+  return {
+    about: `✓ app/timers: ${tasks.map(({ name }) => name).join(', ')}`,
+    done: work.then(() => {}),
+
+    async stop() {
+      end.abort()
+
+      await work
+    },
+  }
+}
+
+async function repeat({ name, file, module }: Task, { context, onError }: Pick<TasksStart, 'context' | 'onError'>, signal: AbortSignal) {
+  const { every } = module
+
+  if (typeof every !== 'number') throw new Error(`${file} must export "every", in milliseconds`)
+
+  const perform = module.default as Perform
+  const aborted = new Promise(resolve => signal.addEventListener('abort', resolve, { once: true }))
+
+  while (!signal.aborted) {
+    try {
+      await perform({ ...context, signal })
+    } catch (error) {
+      console.error(name, error)
+      onError?.(error)
+    }
+
+    await Promise.race([Bun.sleep(every), aborted])
+  }
+}
+```
+
+```ts
+// tsugo.config.ts
+import { timers } from '@/lib/timers'
+
+plugins: [timers()],
+```
+
+Each container runs its own timers. For work that must run only one time in all of them, use a [cron](/docs/server/workers/anway#cron).
+
+## What start receives
+
+| Value | What it is |
+|---|---|
+| `tasks` | The files: `name` (`carts/clean`), `file`, and `module` with what the file exports |
+| `context` | The settings and the deps of the app |
+| `config` | Reads the file of `config`, and calls it with the settings and the deps. Without the file, it does not exist |
+| `only` | The name in `./server workers heavy`, if there is one |
+| `onError` | Sends an error to [`config/errors.ts`](/docs/server/operations/errors). The log is your work |
+
+## What start returns
+
+| Value | What it is |
+|---|---|
+| `about` | The line in the terminal at the start |
+| `done` | The end of the work. An error here stops the program, and Docker starts it again |
+| `stop` | Takes no new work, and waits for the functions that run. tsugo closes the deps after it |
+
+An error in `start` stops the program too. In `tsugo dev`, the browser shows it.
+
+The [code of `@tsugo/workers`](https://github.com/tsugohq/tsugo/tree/main/plugins/workers/src) is a longer example, with a config and many workers.

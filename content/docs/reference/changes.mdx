@@ -6,6 +6,15 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.19
+
+- [`@tsugo/workers`](/docs/server/workers#start) is a new package: `app/workers` for RabbitMQ, Kafka, Redis, BullMQ or your own server of messages, with the library of your app.
+
+What is different:
+
+- Two plugins that use the same folder stop the build, for example `anway()` and `workers()`. Before, both ran all its files.
+- If your app has the files `app/lib/workers.ts` and `app/lib/workers_tasks.ts` of this documentation, remove them and install the package. `run(name, data)` is now `run(name, { data })`, and `Worker<Welcome>` is `Worker<{ data: Welcome }>`.
+
 ## 0.18
 
 This version changes [the documentation](/docs/guides/documentation) that `docs()` makes. You can see all of it on this site.

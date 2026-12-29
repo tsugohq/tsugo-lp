@@ -5,7 +5,7 @@ order: 2
 icon: layers
 ---
 
-If you use [BullMQ](https://docs.bullmq.io), you can keep it. tsugo has no package for it, so your app has a small plugin of two files. The functions in `app/workers` and the [commands of the program](/docs/server/workers/anway#run) are the same as with [Anway](/docs/server/workers/anway).
+If you use [BullMQ](https://docs.bullmq.io), you can keep it. This page uses [`@tsugo/workers`](/docs/server/workers#start), and the [commands of the program](/docs/server/workers/anway#run) are the same as with [Anway](/docs/server/workers/anway).
 
 | | With Anway | With BullMQ |
 |---|---|---|
@@ -19,117 +19,53 @@ If you use [BullMQ](https://docs.bullmq.io), you can keep it. tsugo has no packa
 ## Start
 
 ```sh
-pnpm add bullmq ioredis
+pnpm add @tsugo/workers bullmq ioredis
 ```
 
 BullMQ needs `ioredis` for its connection, and does not install it. Without it, the workers repeat an error without a pause.
 
-## The plugin
-
-The first file tells tsugo which folder has the functions:
-
-```ts
-// app/lib/bullmq.ts
-import { join } from 'node:path'
-
-import type { Initializer, Plugin } from '@tsugo/core'
-import type { Job } from 'bullmq'
-
-/** What perform receives. T is the function of app/jobs that makes the job. */
-export type Worker<T extends (...input: never[]) => { data: unknown }> = Initializer & {
-  job: Job<ReturnType<T>['data']>
-}
-
-export const bullmq = (): Plugin => ({
-  name: 'bullmq',
-
-  tasks: {
-    folder: 'workers',
-    file: join(import.meta.dir, 'bullmq_tasks.ts'),
-    config: 'config/bullmq.ts',
-  },
-})
-```
-
-The second file runs them. The path of a file is the name of its job, so `app/workers/email/welcome.ts` gets `email.welcome`:
-
-```ts
-// app/lib/bullmq_tasks.ts
-import type { PluginTasks } from '@tsugo/core/plugin'
-import type { Job, Processor, Worker } from 'bullmq'
-
-type Perform = (ctx: object) => unknown
-type Config = { workers: Record<string, (perform: Processor) => Worker> }
-
-export const start: PluginTasks['start'] = async ({ tasks, context, config, only }) => {
-  if (!config) throw new Error('There is no config/bullmq.ts')
-
-  const { workers } = (await config()) as Config
-  const names = Object.keys(workers).filter(name => !only || name === only)
-
-  if (!names.length) throw new Error(`There is no worker "${only}". Use one of these: ${Object.keys(workers).join(', ')}`)
-
-  const functions = new Map(tasks.map(({ name, module }) => [name.replaceAll('/', '.'), module.default as Perform]))
-
-  const perform = async (job: Job) => {
-    const run = functions.get(job.name)
-
-    if (!run) throw new Error(`No file in app/workers gets "${job.name}"`)
-
-    return run({ ...context, job })
-  }
-
-  const running = names.map(name => workers[name]!(perform))
-
-  for (const worker of running) {
-    worker.on('error', error => console.error(error))
-    worker.on('failed', (job, error) => console.error(job?.name, job?.id, error))
-  }
-
-  return {
-    about: `✓ app/workers: ${[...functions.keys()].join(', ')}, on ${names.join(', ')}`,
-    done: Promise.all(running.map(worker => worker.run())).then(() => {}),
-    stop: async () => void (await Promise.all(running.map(worker => worker.close()))),
-  }
-}
-```
-
 ```ts
 // tsugo.config.ts
 import { defineConfig, env } from '@tsugo/core'
-
-import { bullmq } from '@/lib/bullmq'
+import { workers } from '@tsugo/workers'
 
 export default defineConfig({
   name: 'Shop',
   url: 'https://shop.example.com',
   output: 'server',
   settings: { redisUrl: env('REDIS_URL') },
-  plugins: [bullmq()],
+  plugins: [workers()],
 })
 ```
 
 ## The workers and their queues
 
 ```ts
-// config/bullmq.ts
+// config/workers.ts
 import type { Initializer } from '@tsugo/core'
-import { type Processor, Worker } from 'bullmq'
+import type { Receive, Workers } from '@tsugo/workers'
+import { Worker } from 'bullmq'
 
-export default ({ settings }: Initializer) => {
+export default ({ settings }: Initializer): Workers => {
   const connection = { url: settings.redisUrl }
 
+  const receive = (queue: string, concurrency: number): Receive => run => {
+    const worker = new Worker(queue, job => run(job.name, { job }), { connection, concurrency })
+
+    worker.on('error', error => console.error(error))
+
+    return { stop: () => worker.close() }
+  }
+
   return {
-    workers: {
-      mailers: (perform: Processor) => new Worker('mailers', perform, { connection, concurrency: 20, autorun: false }),
-      reports: (perform: Processor) => new Worker('reports', perform, { connection, concurrency: 2, autorun: false }),
-    },
+    mailers: receive('mailers', 20),
+    reports: receive('reports', 2),
   }
 }
 ```
 
-- Each worker is a function, because BullMQ wants `perform` at the moment of `new Worker()`.
-- `autorun: false` is necessary: the plugin calls `run`.
+- The name of the job is the name of the file: `email.welcome` goes to `app/workers/email/welcome.ts`.
+- All the [options of `Worker`](https://docs.bullmq.io/guide/workers) work, for example `limiter`.
 - `./server workers reports` runs only that worker.
 
 ## Send a job
@@ -176,7 +112,9 @@ Without `attempts`, BullMQ does not try a job again. Without `removeOnComplete` 
 
 ```ts
 // app/jobs/welcome.ts
-export const welcome = (userId: string) => ({ name: 'email.welcome', data: { userId } })
+export type Welcome = { userId: string }
+
+export const welcome = (data: Welcome) => ({ name: 'email.welcome', data })
 ```
 
 ```ts
@@ -189,7 +127,7 @@ import { welcome } from '@/jobs/welcome'
 export const schema = z.object({ id: z.string() })
 
 export default async function signup({ input, mailers }: Action<typeof schema>) {
-  await mailers.addBulk([welcome(input.id)])
+  await mailers.addBulk([welcome({ userId: input.id })])
 }
 ```
 
@@ -199,15 +137,17 @@ export default async function signup({ input, mailers }: Action<typeof schema>) 
 
 ```ts
 // app/workers/email/welcome.ts
-import type { welcome } from '@/jobs/welcome'
-import type { Worker } from '@/lib/bullmq'
+import type { Worker } from '@tsugo/workers'
+import type { Job } from 'bullmq'
 
-export default async function perform({ job, mailer }: Worker<typeof welcome>) {
+import type { Welcome } from '@/jobs/welcome'
+
+export default async function perform({ job, mailer }: Worker<{ job: Job<Welcome> }>) {
   await mailer.send(job.data.userId, 'Welcome')
 }
 ```
 
-The build stops if the job and the worker do not agree on the data. If an error leaves `perform`, it goes to the log, and BullMQ tries again. BullMQ can also run a job more than one time, so the second time must not send a second email.
+`Welcome` is in the job and in the worker, so the two sides agree on the data. `job` also has `id` and `attemptsMade`. If an error leaves `perform`, it goes to the log, and BullMQ tries again. BullMQ can also run a job more than one time, so the second time must not send a second email.
 
 ## Cron
 

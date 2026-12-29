@@ -5,9 +5,13 @@ order: 5
 icon: database
 ---
 
-For jobs with Redis, use [BullMQ](/docs/server/workers/bullmq): it has cron, delays and priorities. A [stream](https://redis.io/docs/latest/develop/data-types/streams/) is for messages between programs, also in other languages, and it needs no package: Bun has the client.
+For jobs with Redis, use [BullMQ](/docs/server/workers/bullmq): it has cron, delays and priorities. A [stream](https://redis.io/docs/latest/develop/data-types/streams/) is for messages between programs, also in other languages, and it needs no other client: Bun has one.
 
-This page uses the plugin of [Workers](/docs/server/workers#the-parts-that-are-always-the-same), and has the files that are different.
+This page uses [`@tsugo/workers`](/docs/server/workers#start).
+
+```sh
+pnpm add @tsugo/workers
+```
 
 ```sh
 # .env
@@ -50,9 +54,8 @@ This file writes and reads:
 // app/lib/stream.ts
 import { hostname } from 'node:os'
 
+import type { Receive, Run } from '@tsugo/workers'
 import type { RedisClient } from 'bun'
-
-import type { Receive, Run } from '@/lib/workers'
 
 /** The ID of a message, and its fields: name, value, name, value. */
 type Message = [id: string, fields: string[]]
@@ -106,7 +109,7 @@ async function handle(redis: RedisClient, stream: string, group: string, [id, fi
   const { name = '', data = 'null' } = Object.fromEntries(Array.from({ length: fields.length / 2 }, (_, at) => [fields[at * 2], fields[at * 2 + 1]]))
 
   try {
-    await run(name, JSON.parse(data))
+    await run(name, { data: JSON.parse(data) })
   } catch {
     const [[, , , times]] = (await redis.send('XPENDING', [stream, group, id, id, '1'])) as [[string, string, number, number]]
 
@@ -151,20 +154,20 @@ Another program can write the same message: `XADD shop * name users.created data
 ```ts
 // config/workers.ts
 import type { Initializer } from '@tsugo/core'
+import type { Workers } from '@tsugo/workers'
 
 import { receive } from '@/lib/stream'
-import type { Receive } from '@/lib/workers'
 
-export default ({ redis }: Initializer): Record<string, Receive> => ({
+export default ({ redis }: Initializer): Workers => ({
   events: receive(redis, 'shop', 'mailer'),
 })
 ```
 
 ```ts
 // app/workers/users/created.ts
-import type { Worker } from '@/lib/workers'
+import type { Worker } from '@tsugo/workers'
 
-export default async function perform({ data, mailer }: Worker<{ id: string }>) {
+export default async function perform({ data, mailer }: Worker<{ data: { id: string } }>) {
   await mailer.send(data.id, 'Welcome')
 }
 ```

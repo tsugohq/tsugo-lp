@@ -5,10 +5,10 @@ order: 4
 icon: chart-column
 ---
 
-This page uses the plugin of [Workers](/docs/server/workers#the-parts-that-are-always-the-same), and has the files that are different. You need only the addresses of your Kafka.
+This page uses [`@tsugo/workers`](/docs/server/workers#start). You need only the addresses of your Kafka.
 
 ```sh
-pnpm add @platformatic/kafka
+pnpm add @tsugo/workers @platformatic/kafka
 ```
 
 ```sh
@@ -18,14 +18,15 @@ KAFKA_BROKERS=kafka-1.example.com:9092,kafka-2.example.com:9092
 
 ```ts
 // tsugo.config.ts
+import { workers } from '@tsugo/workers'
+
 import { kafka } from '@/lib/kafka_plugin'
-import { workers } from '@/lib/workers'
 
 settings: { kafkaBrokers: env('KAFKA_BROKERS') },
 plugins: [workers(), kafka()],
 ```
 
-`kafka()` is a second small plugin. The client reads a file next to its code, and the program of tsugo is only one file:
+`kafka()` is a small plugin of your app. The client reads a file next to its code, and the program of tsugo is only one file:
 
 ```ts
 // app/lib/kafka_plugin.ts
@@ -94,13 +95,12 @@ The topic is the name of the file: `users.created` goes to `app/workers/users/cr
 
 ```ts
 // app/workers/users/created.ts
+import type { Worker } from '@tsugo/workers'
 import { z } from 'zod'
-
-import type { Worker } from '@/lib/workers'
 
 const User = z.object({ id: z.string() })
 
-export default async function perform({ data, db }: Worker<unknown>) {
+export default async function perform({ data, db }: Worker<{ data: unknown }>) {
   await saveUser(db, User.parse(data))
 }
 ```
@@ -111,14 +111,14 @@ Another program writes the data, so check it with a schema.
 // config/workers.ts
 import { Consumer } from '@platformatic/kafka'
 import type { Initializer } from '@tsugo/core'
+import type { Run, Workers } from '@tsugo/workers'
 
 import { deserializers, kafkaOptions } from '@/lib/kafka'
-import type { Receive, Run } from '@/lib/workers'
 
 const TOPICS = ['users.created']
 const RETRIES = 3
 
-export default ({ kafka, settings }: Initializer): Record<string, Receive> => ({
+export default ({ kafka, settings }: Initializer): Workers => ({
   async events(run) {
     const consumer = new Consumer({ ...kafkaOptions(settings), groupId: 'shop', deserializers })
 
@@ -165,7 +165,7 @@ export default ({ kafka, settings }: Initializer): Record<string, Receive> => ({
 /** Kafka does not send a message again. This waits 1 second, then 2 and 4. */
 async function retry(run: Run, topic: string, value: unknown, attempt = 0): Promise<void> {
   try {
-    await run(topic, value)
+    await run(topic, { data: value })
   } catch (error) {
     if (attempt === RETRIES) throw error
 
