@@ -1,6 +1,6 @@
 ---
 title: A blog
-description: Posts in Markdown, with a list, tags and a layout. No database and no server.
+description: Posts in Markdown, with a list, tags, a layout and RSS. No database and no server.
 order: 8
 icon: message-square
 badge: New
@@ -12,6 +12,7 @@ A blog needs [content](/docs/guides/content), one list and one layout. This page
 content/blog/
   first-year.md            /blog/first-year
 app/
+  lib/rss.ts               /rss.xml
   models/post.ts           What a post has
   views/blog/
     index.tsx              /blog
@@ -188,6 +189,57 @@ export default function TagPage({ tag, posts }: Page<typeof load>) {
 A new tag in a post makes a new page. `content` in `paths` needs tsugo 0.20.
 
 A tag is a part of the address, so it cannot have a `/`. For a category, do the same with another value, for example `category: news`.
+
+## RSS
+
+A reader of RSS shows your new posts to a person who does not open the site each day. [`feed`](https://www.npmjs.com/package/feed) writes the file, and a small [plugin](/docs/guides/plugins) of your own puts it in the site:
+
+```sh
+pnpm add feed
+```
+
+```ts
+// app/lib/rss.ts
+import type { Plugin } from '@tsugo/core'
+import { Feed } from 'feed'
+
+import { postsOf } from '@/models/post'
+
+export const rss = (): Plugin => ({
+  name: 'rss',
+
+  files({ name, url, content }) {
+    const feed = new Feed({ title: name, description: 'What we make, and what we learn.', id: url, link: url, copyright: name })
+
+    for (const { path, title, description, date } of postsOf(content)) {
+      feed.addItem({ title, description, link: url + path, date: new Date(date) })
+    }
+
+    return { 'rss.xml': feed.rss2() }
+  },
+})
+```
+
+```ts
+// tsugo.config.ts
+import { defineConfig } from '@tsugo/core'
+
+import { rss } from '@/lib/rss'
+
+export default defineConfig({
+  name: 'My blog',
+  url: 'https://example.com',
+  plugins: [rss()],
+})
+```
+
+Now the site has `/rss.xml`. One line in the `<head>` of `app/views/_layout.tsx` lets a reader find it:
+
+```tsx
+<link rel="alternate" type="application/rss+xml" title="My blog" href="/rss.xml" />
+```
+
+For Atom, return `{ 'atom.xml': feed.atom1() }`. Both can be in the same object.
 
 ## Go on
 
