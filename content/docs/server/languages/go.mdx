@@ -209,11 +209,25 @@ An action that returns a `*tsugo.Socket` keeps the connection open, and sends an
 
 Put it in the line, and the file has a normal name: `get('/orders/:id', 'orders/show')`. Without a line, Go does not accept `[id].go`. Write `id_.go`, or a folder `id_/`: `app/actions/orders/id_/index.go` has the function `Index`, and is `/orders/:id`.
 
+## Something heavy at the start
+
+A function in [`config/initializers`](/docs/server/initializers#in-go) runs before the first request, for example to load a model. This needs tsugo 0.23.
+
+## Packages that use C
+
+Some packages need C (cgo), for example the ones for SQLite, images or models. There is nothing to set: tsugo finds them, and turns cgo on only for them. This needs tsugo 0.23.
+
+- **The computer that builds needs a C compiler.** On a Mac, it comes with the Xcode tools. In a `Dockerfile` with Debian, add this line before the build: `RUN apt-get update && apt-get install -y gcc g++ libc6-dev`.
+- **Build on the same kind of computer.** `tsugo build --target` cannot compile C for another one, unless `CC` names a compiler that can.
+- **The libraries of a package go with the app.** When a package brings `.so` files, `tsugo build` copies them to `out/lib`. Put all of `out/` in the image.
+- **The image needs a C library.** The one of the `Dockerfile` that `tsugo new` makes has it. An Alpine image does not work.
+- `CGO_ENABLED=0` or `1` in the environment wins.
+
 ## What to know
 
 - The Go program is one process next to the server. If it stops, the next request starts it again.
 - It receives the environment of the server, but not `SESSION_SECRET` and `SESSION_SECRET_OLD`.
-- Deps are only for TypeScript. In Go, open a connection with `sync.OnceValues`, as `examples/app` does. Do not connect in `init`, because the build also runs the program.
+- Deps are only for TypeScript. In Go, open a connection with `sync.OnceValues`, as `examples/app` does, or in an [initializer](/docs/server/initializers#in-go). Do not connect in `init`, because the build also runs the program.
 - `before`, `after`, `around` and `rescue` do not exist in a Go file. Use `app/hooks`.
 - A panic in your own goroutine stops the Go program, as in each Go server.
 - An `int64` above 2^53 is not exact in the browser. Use `json:"id,string"` in the output.

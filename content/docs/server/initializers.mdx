@@ -27,6 +27,33 @@ export default function watch({ db }: Initializer) {
 - The files run one after the other, in the order of their names. To choose the order, start the names with a number: `1_cache.ts`, `2_watch.ts`.
 - tsugo waits for an `async` function. If one fails, the server does not start.
 
+## In Go
+
+An app with [actions in Go](/docs/server/languages/go) can have a `.go` file in the same folder. The function has the name of the file:
+
+```go
+// config/initializers/listener.go
+package initializers
+
+import (
+	"context"
+
+	"example.com/my-app/app/models/speech"
+)
+
+func Listener(ctx context.Context) error {
+	return speech.Load(ctx)
+}
+```
+
+- It runs when the Go program starts, and the server answers only after it. Use it for something heavy that must be in the memory, such as a model.
+- `ctx` ends when the server stops, so a goroutine can use it for all its work.
+- An error stops the start. The message has the name of the file.
+- If the Go program stops, tsugo starts it again with the next request, and this function runs again.
+- For the order, start the name with a number: `1_cache.go` has the function `Cache`.
+
+The value stays in your package, for example in a variable of `app/models/speech`. This needs tsugo 0.23.
+
 ## Dep or initializer?
 
 | Your code | Where it goes |
@@ -69,5 +96,5 @@ export default async function prices({ db }: Initializer) {
 - **Three containers run it three times.** If a job must run only one time, use a lock in the database, or a [cron](/docs/server/workers/anway#cron).
 - **Catch the errors of a timer**, as `watch.ts` does. After the start, tsugo does not see them.
 - They run in `tsugo dev`, `tsugo start`, your tests, and the build of a static site. They do not run in `tsugo console`, or in the build of an app with a server.
-- They are TypeScript files. An app with Go actions can use them too.
+- The ones in Go get no deps, and there is no order between the two languages.
 - A tool that must load before all other code does not work here: the code of the app is already loaded. [OpenTelemetry](/docs/server/operations/opentelemetry) works in a dep.
