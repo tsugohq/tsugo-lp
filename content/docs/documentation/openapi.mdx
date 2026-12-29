@@ -32,7 +32,7 @@ It needs tsugo 0.21. The file can be in YAML or JSON.
 | `/docs/api/orders` | One for each tag, with its operations |
 | `/docs/api/orders/create-order` | One for each operation |
 
-The page of an operation has its parameters, its body and its responses. Next to them there is an example of the request in curl, JavaScript, Python and Go, and an example of each response. The pages only show the API, so there is no button that sends a request.
+The page of an operation has its parameters, its body and its responses. Next to them there is an example of the request in cURL, and an example of each response. The pages only show the API, so there is no button that sends a request.
 
 In `tsugo dev`, a change in the file changes the pages.
 
@@ -43,6 +43,45 @@ In `tsugo dev`, a change in the file changes the pages.
 | `file` | The file, from the folder of the app. The default is `openapi.yml` |
 | `path` | The address of the first page, inside the address of `docs()`. The default is `/docs/api` |
 | `page` | The values at the top of the first page, [as in a file](/docs/documentation/menu): `title`, `icon`, `order`, `section` and `badge` |
+| `languages` | More [languages](#languages) for the examples, after cURL |
+
+## Languages
+
+You do not write the examples: tsugo makes them from the file. cURL is always the first one, and `languages` adds others, in your order:
+
+```ts
+openapi({ languages: ['javascript', 'ruby', 'go'] })
+```
+
+| Name | It uses |
+|---|---|
+| `javascript` | `fetch` |
+| `python` | The library `requests` |
+| `go` | `net/http` |
+| `ruby` | `net/http` |
+| `rust` | The library `reqwest` |
+| `php` | The extension `curl` |
+
+A body that is not JSON, such as a file, has only cURL.
+
+The values come from `example` in the file. Without it, a text is `"string"`, so write an `example` for the important fields.
+
+### Your own example
+
+For your SDK, or for another language, write it in the operation:
+
+```yaml
+/orders:
+  post:
+    operationId: createOrder
+    x-codeSamples:
+      - lang: ruby
+        label: Our SDK
+        source: |
+          Shop::Order.create(total: 49.9)
+```
+
+It comes after the others. If its name is the one of another example, such as `Ruby`, it replaces that one.
 
 ## Many files
 
@@ -76,7 +115,7 @@ The text in the file is Markdown: `description` of the API, of a tag, of an oper
 | `tags` | The folder of the operation is its first tag. The order is the one of `tags` in the file |
 | `x-displayName` | The title of a tag |
 | `x-internal: true` | The operation is not on the site |
-| `x-codeSamples` | Your own examples, in the place of ours |
+| `x-codeSamples` | [Your own examples](#your-own-example) |
 | `example` and `examples` | The values of the examples. Without them, tsugo invents a value for each field |
 
 ## What to know
