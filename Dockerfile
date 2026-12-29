@@ -23,7 +23,9 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN pnpm build
+
+# Go keeps the packages that it compiled, so the next build on the same computer compiles only what changed.
+RUN --mount=type=cache,target=/root/.cache/go-build pnpm build
 
 FROM gcr.io/distroless/cc-debian12:nonroot
 
