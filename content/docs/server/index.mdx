@@ -3,6 +3,7 @@ title: Server
 description: Actions, sessions and a database, in one executable.
 order: 3
 icon: server
+section: Build
 ---
 
 For a new app, use `tsugo new my-app --server`. In an app that exists, set `output: 'server'` in the config. The build then makes one executable, and each page renders when somebody asks for it.
@@ -16,23 +17,8 @@ export default defineConfig({
 })
 ```
 
-<Cards>
-  <Card title="Actions" href="/docs/server/actions">Receive data from a form, an island or another program.</Card>
-  <Card title="Responses" href="/docs/server/responses">Choose the status, the headers and the body.</Card>
-  <Card title="REST API" href="/docs/server/api">JSON for other programs, with a key, a limit and your own errors.</Card>
-  <Card title="WebSockets" href="/docs/server/websockets">Keep the connection open, and send at any time.</Card>
-  <Card title="Routes" href="/docs/server/routes">Choose the methods and the addresses.</Card>
-  <Card title="Hooks" href="/docs/server/hooks">Protect pages and actions.</Card>
-  <Card title="Sessions" href="/docs/server/sessions">Know who the user is.</Card>
-  <Card title="Clowk" href="/docs/server/clowk">Sign in with Google and others, and read the person.</Card>
-  <Card title="Cookies" href="/docs/server/cookies">Keep a value in the browser, also signed or encrypted.</Card>
-  <Card title="Deps" href="/docs/server/deps">Keep a connection for the whole app.</Card>
-  <Card title="Databases" href="/docs/server/databases">PostgreSQL or MySQL, with Drizzle, Prisma or Supabase.</Card>
-  <Card title="Workers" href="/docs/server/workers">Jobs in the background, topics and cron.</Card>
-  <Card title="Go" href="/docs/server/go">Write an action in Go.</Card>
-  <Card title="Request examples" href="/docs/server/examples">Phones, languages, API keys and limits.</Card>
-  <Card title="Errors" href="/docs/server/errors">Send each error to a service such as Sentry.</Card>
-  <Card title="Deploy" href="/docs/server/deploy">Run it in Docker.</Card>
-</Cards>
-
 [`examples/app`](https://github.com/tsugohq/tsugo/tree/main/examples/app) in the repository uses all of this: accounts, a protected area, a database, a form, and a room over a WebSocket in Go.
+
+## All the pages
+
+<Pages />

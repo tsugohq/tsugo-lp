@@ -6,6 +6,22 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.18
+
+This version changes [the documentation](/docs/guides/documentation) that `docs()` makes. You can see all of it on this site.
+
+- [The menu](/docs/guides/documentation#the-menu) has three levels, with `section` and `badge` at the top of a file.
+- [A folder without `index.mdx`](/docs/guides/documentation#the-page-of-a-folder) has a page with a card for each of its pages. `<Pages />` puts the cards in your own text.
+- [Each page is also a text](/docs/guides/documentation#pages-as-markdown), at its address with `.md`, with links to copy it and to see it.
+- The place of the page above its title, `On this page` also on a phone, and an arrow on the links to other sites.
+- `filter: true` adds a field above the menu, and `edit` adds a link to the file of each page.
+
+What is different:
+
+- The text is in the middle of a wide screen, and the menu has icons only on the first folders. `docs({ align: 'left', icons: 'all' })` puts these two back.
+- Everybody can read the `.md` files, but a page with a `before` or `around` hook is not in them. `markdown: false` makes none.
+- If you have [your own layout](/docs/guides/documentation#replace-the-layout), put `<Overview {...docs} />` after `{children}`. Without it, the page of a folder without text has only a title.
+
 ## 0.17
 
 - [`npm i -g @tsugo/cli`](/docs/install) gives the command `tsugo` in each folder. In an app, it runs the version of that app.

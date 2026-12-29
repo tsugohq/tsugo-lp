@@ -3,6 +3,7 @@ title: Documentation
 description: Use the docs plugin, and change any part of it.
 order: 8
 icon: layers
+badge: New
 ---
 
 `docs()` gives two templates, four themes, a search and components for the pages of `content/docs`. Each part is a piece that you can change, replace or leave out.
@@ -26,6 +27,8 @@ export default defineConfig({
       brand: { name: 'Acme', logo: '/logo.svg', version: 'v1.2' },
       links: [{ title: 'Blog', href: '/blog' }],
       action: { title: 'Sign in', href: '/login' },
+      edit: 'https://github.com/acme/site/edit/main',
+      filter: true,
     }),
   ],
 })
@@ -35,8 +38,8 @@ export default defineConfig({
 
 | Template | What it is |
 |---|---|
-| `sidebar` | The default. All the pages at the left, in groups that open and close |
-| `topbar` | A bar at the top, one tab for each first folder, and a button that copies the page |
+| `sidebar` | The default. All the pages at the left, in folders that open and close |
+| `topbar` | A bar at the top, and one tab for each first folder |
 
 On a phone, the menu of both is a drawer. A template fills the window, so put the header of your site in the layout of the other pages, and not in the first `_layout.tsx`.
 
@@ -51,6 +54,70 @@ On a phone, the menu of both is a drawer. A template fills the window, so put th
 
 Each theme has a light and a dark version. `mode: 'system'` follows the device, and shows a button that changes it. `mode: 'light'` and `mode: 'dark'` have no button.
 
+## The menu
+
+The folders of `content/docs` make the menu, in three levels:
+
+```text
+content/docs/
+  index.mdx              Getting started
+  server/
+    index.mdx            Server
+    actions.mdx            Actions
+    databases/
+      index.mdx            Databases
+      drizzle.mdx            Drizzle
+```
+
+These values at the top of a file change it:
+
+```md
+---
+title: Server
+order: 3
+icon: server
+section: Build
+---
+```
+
+| Name | Use |
+|---|---|
+| `order` | The position in its folder |
+| `icon` | [An icon](#icons) |
+| `badge` | A small word next to the page, for example `New` |
+| `section` | Only in the `index.mdx` of a first folder: a heading above it. Folders with the same section are together |
+
+`filter: true` adds a field above the menu, which hides the lines that do not match. The key `/` goes to it.
+
+## The page of a folder
+
+A folder needs no `index.mdx`. Without one, `/docs/server` shows the name of the folder and a card for each page, with its icon and its description. A new page is there after the build, so nobody has to keep a list.
+
+| `index.mdx` | What the page shows |
+|---|---|
+| No file | The name of the folder, and the cards |
+| Only values at the top | Your title and description, and the cards |
+| With text | Only your text. `<Pages />` puts the cards in it |
+
+```mdx
+---
+title: Server
+description: Actions, sessions and a database.
+---
+
+Set `output: 'server'` in the config.
+
+<Pages />
+```
+
+[Guides](/docs/guides) on this site has only values, and [Server](/docs/server) has a text with `<Pages />`. `overview: false` makes no page for a folder without a file.
+
+## Pages as Markdown
+
+Each page is also a text at its address with `.md`, for a person who wants to give it to an AI: [`/docs/install.md`](/docs/install.md). Below the title there are links to copy it and to see it.
+
+Everybody can read these files, so a page with a [`before` or `around` hook](/docs/server/hooks) has none. `markdown: false` makes none for all the pages.
+
 ## Icons
 
 A page asks for its icon at the top of the file. The icon of `index.mdx` is also the icon of the folder:
@@ -61,6 +128,8 @@ title: Install
 icon: rocket
 ---
 ```
+
+The menu shows only the icons of the first folders, and the cards show all of them. `icons: 'all'` shows them on each line of the menu.
 
 The name is one of the [Lucide](https://lucide.dev/icons) set. We have a part of it, and a wrong name stops the build with the list. For your own drawing, use a file of `public/`: `icon: /cart.svg`.
 
@@ -77,12 +146,15 @@ It is the piece `Search`. Without `tabs`, it has no filter: `<Search options={do
 | Name | Use |
 |---|---|
 | `path` | The address. The default is `/docs` |
+| `edit` | The address of the folder of the app on GitHub, for example `https://github.com/acme/site/edit/main`. Each page then has a link to its file |
+| `align` | `'center'`, the default, or `'left'`: the place of the text on a wide screen |
+| `breadcrumb` | With `false`, the place of the page, `Docs / Guides / Pages`, is not above its title |
 | `note` | A small text in the menu, for example the version of the build |
 | `labels` | The words of the interface, for another language: `{ search: 'Buscar' }` |
 
 ## Components
 
-`.mdx` files can use these without an import: `Callout`, `Steps`, `Cards`, `Card`, `Tabs`, `Tab` and `Icon`.
+`.mdx` files can use these without an import: `Callout`, `Steps`, `Cards`, `Card`, `Pages`, `Tabs`, `Tab` and `Icon`.
 
 ```mdx
 <Cards>
@@ -128,7 +200,7 @@ The templates have only public pieces, so you can start from a copy of one, or w
 ```tsx
 import '@tsugo/docs/docs.css'
 
-import { Frame, type load, Menu, NextLinks, Search, Title } from '@tsugo/docs/parts'
+import { Crumbs, Frame, type load, Menu, NextLinks, Overview, PageActions, Search, SmallContents, Title } from '@tsugo/docs/parts'
 import type { Layout } from '@tsugo/core'
 
 export { load } from '@tsugo/docs/parts'
@@ -141,9 +213,17 @@ export default function MyLayout({ children, ...docs }: Layout<typeof load>) {
       <Menu {...docs} groups={docs.menu} folds />
 
       <main className="docs-body">
+        <Crumbs {...docs} />
+
         <Title {...docs} />
 
+        <PageActions {...docs} />
+
+        <SmallContents {...docs} />
+
         {children}
+
+        <Overview {...docs} />
 
         <NextLinks {...docs} />
       </main>
@@ -152,4 +232,6 @@ export default function MyLayout({ children, ...docs }: Layout<typeof load>) {
 }
 ```
 
-`load` also gives the plain data, `menu`, `tabs`, `page`, `previous` and `next`, if you want to write a piece yourself.
+`PageActions` has the links to copy, to see and to edit the page. `SmallContents` is `On this page` for a small screen. `Overview` shows the cards of a folder without text, so keep it after `{children}`.
+
+`load` also gives the plain data, `menu`, `trail`, `tabs`, `page`, `previous` and `next`, if you want to write a piece yourself. In the menu, the `items` of a folder are its pages and its folders.
