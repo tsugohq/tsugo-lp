@@ -9,9 +9,9 @@ tsugo has no database library of its own. The connection is a [dep](/docs/server
 
 | | PostgreSQL | MySQL | Migrations | Good for |
 |---|---|---|---|---|
-| [Drizzle](/docs/server/drizzle) | Yes | Yes | When the server starts | Queries that look like SQL, and little memory |
-| [Prisma](/docs/server/prisma) | Yes | Yes | One command before the deploy | A schema file, and queries with objects |
-| [Supabase](/docs/server/supabase) | Yes | No | The ones of Supabase | A database with sign-in included |
+| [Drizzle](/docs/server/databases/drizzle) | Yes | Yes | When the server starts | Queries that look like SQL, and little memory |
+| [Prisma](/docs/server/databases/prisma) | Yes | Yes | One command before the deploy | A schema file, and queries with objects |
+| [Supabase](/docs/server/databases/supabase) | Yes | No | The ones of Supabase | A database with sign-in included |
 | [Go](#in-go) | Yes | Yes | The ones of Drizzle or Prisma | Actions in Go |
 
 In Docker, the small app of these pages uses about 30 MB of memory with Drizzle, and about 60 MB with Prisma.
@@ -343,6 +343,6 @@ func Create(ctx context.Context, text string) error {
 
 ### The migrations
 
-Keep them in one place. If the app also has TypeScript, let [Drizzle](/docs/server/drizzle#the-migrations) or [Prisma](/docs/server/prisma#the-migrations) make the tables, and Go only uses them.
+Keep them in one place. If the app also has TypeScript, let [Drizzle](/docs/server/databases/drizzle#the-migrations) or [Prisma](/docs/server/databases/prisma#the-migrations) make the tables, and Go only uses them.
 
 The two programs have two pools, so count both when you compare with the limit of connections of the database.

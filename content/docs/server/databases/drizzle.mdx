@@ -1,7 +1,7 @@
 ---
 title: Drizzle
 description: PostgreSQL or MySQL, with queries that look like SQL.
-order: 6.2
+order: 1
 icon: table
 ---
 
@@ -170,7 +170,7 @@ allowBuilds:
 
 ## If the database has a pooler
 
-PgBouncer in transaction mode, and the pooler of [Supabase](/docs/server/supabase#only-the-database) on port 6543, can refuse prepared statements. The error is `prepared statement does not exist`. Turn them off:
+PgBouncer in transaction mode, and the pooler of [Supabase](/docs/server/databases/supabase#only-the-database) on port 6543, can refuse prepared statements. The error is `prepared statement does not exist`. Turn them off:
 
 ```ts
 drizzle({ connection: { url: settings.databaseUrl, prepare: false }, casing: 'snake_case' })

@@ -1,7 +1,7 @@
 ---
 title: Supabase
 description: Its PostgreSQL database, its sign-in, or both.
-order: 6.4
+order: 3
 icon: cloud
 ---
 
@@ -9,19 +9,19 @@ You can use [Supabase](https://supabase.com/docs) in two ways:
 
 | | Only the database | With its sign-in |
 |---|---|---|
-| Library | [Drizzle](/docs/server/drizzle) or [Prisma](/docs/server/prisma) | `@supabase/supabase-js` and `@supabase/ssr` |
+| Library | [Drizzle](/docs/server/databases/drizzle) or [Prisma](/docs/server/databases/prisma) | `@supabase/supabase-js` and `@supabase/ssr` |
 | Who protects the rows | Your code | Policies in the database |
 | Where `db` or `supabase` comes from | A dep, one for the app | A hook, one for each request |
 
 ## Only the database
 
-It is a PostgreSQL database, so the page of [Drizzle](/docs/server/drizzle) needs only the address. Copy it from **Connect** in the dashboard of the project:
+It is a PostgreSQL database, so the page of [Drizzle](/docs/server/databases/drizzle) needs only the address. Copy it from **Connect** in the dashboard of the project:
 
 | Address | Port | Use |
 |---|---|---|
 | Direct connection | 5432 | A server with IPv6 |
 | Session pooler | 5432 | A server with only IPv4 |
-| Transaction pooler | 6543 | Many short connections. It needs [`prepare: false`](/docs/server/drizzle#if-the-database-has-a-pooler) |
+| Transaction pooler | 6543 | Many short connections. It needs [`prepare: false`](/docs/server/databases/drizzle#if-the-database-has-a-pooler) |
 
 A tsugo server keeps its connections open, so use one of the first two.
 
