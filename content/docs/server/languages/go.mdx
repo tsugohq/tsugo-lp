@@ -51,7 +51,7 @@ A field with the type `*multipart.FileHeader` receives [a file](/docs/server/upl
 
 Install Go, and set `output: 'server'` in the config. That is all: when `tsugo dev` finds the first `.go` file, it makes `go.mod` and `go.sum`, or adds tsugo to the `go.mod` that you have. Put the two files in Git, because `tsugo build` does not make them.
 
-A new app can start with an action in Go: `tsugo new my-app --go`.
+A new app already has an action in Go, in `app/actions/hello.go`.
 
 The Go module comes with the npm package, so the two sides always have the same version. An app without `.go` files does not need Go.
 

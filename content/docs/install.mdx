@@ -102,15 +102,20 @@ The program that starts it also installs the packages. The global `tsugo` uses p
 
 ## Choose the parts
 
-Without an option, the app is a static site. Put the options after the name: `tsugo new my-app --server --tailwind`.
+Without an option, the app has a [server](/docs/server), with an action in [Go](/docs/server/languages/go), a [live page](/docs/turbo/live) in TypeScript, and a `Dockerfile`. It needs [Go](https://go.dev/dl).
 
-| Option | What it adds |
+Put the options after the name: `tsugo new my-app --static --tailwind`.
+
+| Option | Use |
 |---|---|
-| `--server` | A [server](/docs/server), with one action, a session, [Turbo](/docs/turbo) and a `Dockerfile` |
-| `--go` | A server with one action in [Go](/docs/server/languages/go) |
+| `--static` | Only pages, with no server and no Go: a landing page, [a blog](/docs/guides/blog), documentation |
 | `--tailwind` | [Tailwind CSS](/docs/guides/styles) |
 | `--docs` | [Documentation pages](/docs/documentation), in `content/docs` |
-| `--skip-install` | Nothing. It only writes the files |
+| `--skip-install` | It only writes the files, and installs nothing |
+
+<Callout title="Until tsugo 0.23">
+  A new app was a static site, and `--server` or `--go` added the server. These two options do not exist now.
+</Callout>
 
 `tsugo new .` uses the folder where you are, for example a new repository from GitHub. The folder must be empty.
 
@@ -123,6 +128,7 @@ my-app/
     views/
       _layout.tsx     the HTML around each page
       index.tsx       the page /
+      _404.tsx        the page for an address that does not exist
     site.css
   config/
     initializers/     code that runs when the server starts
@@ -133,22 +139,24 @@ my-app/
   tsconfig.json
 ```
 
-With `--server` or `--go`, there are also:
+With a server, there are also:
 
 | File or folder | Use |
 |---|---|
 | `app/views/_layout.tsx` | A shell with a menu, for all the pages |
 | `app/views/messages.tsx` | A [live page](/docs/turbo/live). Open it in two windows, and send a message |
+| `app/views/_500.tsx` | The page for [an error](/docs/guides/pages#the-page-for-an-error) |
 | `app/actions/` | The first [actions](/docs/server/actions), and [`up.ts`](/docs/server/operations/log#is-the-server-ready) for the proxy and the deploy |
 | `app/models/` | The messages. The example keeps them in the memory |
 | `app/hooks/` | Code that runs [before or after](/docs/server/hooks) the actions and the pages |
 | `app/channels/` | Who can [listen](/docs/turbo/live) to a live page |
 | `config/routes.ts` | The [method and address](/docs/server/routes) of the actions |
 | `config/turbo.ts` | Where the messages of the live pages go: the memory. For [more than one server](/docs/turbo/servers), it shows Redis and Ndb in comments |
+| `config/initializers/zod.ts` | The language of the error messages |
+| `.env.example` | The values that the server needs. Copy it to `.env` |
+| `Dockerfile`, `compose.yml` | The [image](/docs/server/deploy/docker), and `docker compose up --build` to run it |
 
 An empty folder has a file `.keep`, so that git keeps it. You can delete the folders that you do not use.
-
-`--server` also has `config/initializers/zod.ts`, which sets the language of the error messages.
 
 The imports of the app start with `@/`, which is the folder `app/`.
 

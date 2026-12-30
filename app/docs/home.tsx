@@ -12,7 +12,7 @@ const PROMPT = `Use tsugo, a web framework for TypeScript and Go.
 
 - Read ${SITE.url}/llms.txt first. It has the list of all the pages of the documentation.
 - Each page is also Markdown, at its address with .md, for example ${SITE.url}/docs/install.md.
-- "${INSTALL}" installs the command. "tsugo new my-app" makes a static site, and "tsugo new my-app --server" an app with a server.
+- "${INSTALL}" installs the command. "tsugo new my-app" makes an app with a server, in TypeScript and Go, and "tsugo new my-app --static" a static site.
 - Read the page of each part before you write code for it, and do not guess the names.`
 
 export function Hero({ title, children }: { title: string; children: ReactNode }) {

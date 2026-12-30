@@ -6,6 +6,16 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.24
+
+- [`tsugo new my-app`](/docs/install#choose-the-parts) makes an app with a server, in TypeScript and Go.
+- A new app has the pages `_404.tsx` and `_500.tsx`, the route [`/up`](/docs/server/operations/log#is-the-server-ready), `.env.example` and `compose.yml`.
+- `/up` answers also when a proxy asks with a name that is not valid in an address, such as `web.5185`.
+
+What is different:
+
+- For a site with no server, use `tsugo new my-app --static`. The options `--server` and `--go` do not exist now.
+
 ## 0.23
 
 - [An initializer can be in Go](/docs/server/initializers#in-go): `config/initializers/listener.go` loads something heavy before the first request.
