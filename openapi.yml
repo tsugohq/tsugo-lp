@@ -7,7 +7,7 @@ info:
   description: |
     The addresses behind tsugo.dev: its shop, its drum machine, and its documentation.
 
-    This is a real example of [`@tsugo/openapi`](/docs/documentation/openapi). The site makes these pages from one file, [`openapi.yml`](https://github.com/tsugohq/tsugo-lp/blob/main/openapi.yml).
+    This is a real example of [`@tsugo/plugins/openapi`](/docs/documentation/openapi). The site makes these pages from one file, [`openapi.yml`](https://github.com/tsugohq/tsugo-lp/blob/main/openapi.yml).
 
     ## Who you are
 

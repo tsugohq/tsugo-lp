@@ -5,20 +5,20 @@ order: 9.3
 icon: globe
 ---
 
-`@tsugo/i18n` puts [i18next](https://www.i18next.com) in the app. The texts are in one file for each language, and `i18n.t()` gives the one of the person who asks. You do not pass the language from function to function.
+`@tsugo/plugins/i18n` puts [i18next](https://www.i18next.com) in the app. The texts are in one file for each language, and `i18n.t()` gives the one of the person who asks. You do not pass the language from function to function.
 
 This needs tsugo 0.25.
 
 ## Start
 
 ```sh
-pnpm add @tsugo/i18n
+pnpm add @tsugo/plugins
 ```
 
 ```ts
 // tsugo.config.ts
 import { defineConfig } from '@tsugo/core'
-import { i18n } from '@tsugo/i18n/plugin'
+import { i18n } from '@tsugo/plugins/i18n/plugin'
 
 export default defineConfig({
   name: 'Shop',
@@ -50,7 +50,7 @@ Then use the key:
 
 ```tsx
 // app/views/cart.tsx
-import { i18n } from '@tsugo/i18n'
+import { i18n } from '@tsugo/plugins/i18n'
 
 export const seo = () => ({ title: i18n.t('cart.title') })
 
@@ -77,7 +77,7 @@ The editor completes the keys, and a key that does not exist stops the build. A 
 
 ```tsx
 // app/components/cart_button.client.tsx
-import { useI18n } from '@tsugo/i18n'
+import { useI18n } from '@tsugo/plugins/i18n'
 
 export default function CartButton({ count }: { count: number }) {
   const { t } = useI18n()
@@ -92,7 +92,7 @@ Do not call `i18n.t()` at the top of a file. It runs one time, before the first 
 
 ```ts
 // app/models/account.ts
-import { i18n } from '@tsugo/i18n'
+import { i18n } from '@tsugo/plugins/i18n'
 import { z } from 'zod'
 
 export const Account = z.object({
@@ -133,7 +133,7 @@ This is best for a public site, because each language has its own address in a s
 
 ```tsx
 // app/components/languages.tsx
-import { localePath } from '@tsugo/i18n'
+import { localePath } from '@tsugo/plugins/i18n'
 
 export default function Languages() {
   return (
@@ -181,7 +181,7 @@ A hook can choose the language for its request, for example from the database:
 ```ts
 // app/hooks/account.ts
 import type { Context } from '@tsugo/core'
-import { i18n } from '@tsugo/i18n'
+import { i18n } from '@tsugo/plugins/i18n'
 
 import { findUser } from '@/models/user'
 
@@ -200,7 +200,7 @@ It changes only this request. The other people keep their language, also at the 
 
 ```tsx
 // app/components/language.client.tsx
-import { useI18n } from '@tsugo/i18n'
+import { useI18n } from '@tsugo/plugins/i18n'
 
 export default function Language() {
   const { i18n, language } = useI18n()
@@ -217,7 +217,7 @@ A [worker](/docs/server/workers) or an [initializer](/docs/server/initializers) 
 
 ```ts
 // app/models/mail.ts
-import { i18n } from '@tsugo/i18n'
+import { i18n } from '@tsugo/plugins/i18n'
 
 export function subjectFor(user: { language: 'en' | 'pt' }) {
   const t = i18n.getFixedT(user.language)
@@ -232,7 +232,7 @@ The texts are for TypeScript. An action in Go gets the language from a hook:
 
 ```ts
 // app/hooks/index.ts
-import { i18n } from '@tsugo/i18n'
+import { i18n } from '@tsugo/plugins/i18n'
 
 const giveLanguage = () => ({ language: i18n.language })
 

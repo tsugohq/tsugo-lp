@@ -6,16 +6,16 @@ icon: webhook
 badge: New
 ---
 
-`@tsugo/openapi` reads an OpenAPI file, and makes the reference of the API with the menu, the search and the theme of `docs()`:
+`@tsugo/plugins/openapi` reads an OpenAPI file, and makes the reference of the API with the menu, the search and the theme of `docs()`:
 
 ```sh
-pnpm add @tsugo/openapi
+pnpm add @tsugo/plugins
 ```
 
 ```ts
 import { defineConfig } from '@tsugo/core'
-import { docs } from '@tsugo/docs'
-import { openapi } from '@tsugo/openapi'
+import { docs } from '@tsugo/plugins/docs'
+import { openapi } from '@tsugo/plugins/openapi'
 
 export default defineConfig({
   name: 'Shop',

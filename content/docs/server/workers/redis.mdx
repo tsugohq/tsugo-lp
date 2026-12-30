@@ -7,10 +7,10 @@ icon: database
 
 For jobs with Redis, use [BullMQ](/docs/server/workers/bullmq): it has cron, delays and priorities. A [stream](https://redis.io/docs/latest/develop/data-types/streams/) is for messages between programs, also in other languages, and it needs no other client: Bun has one.
 
-This page uses [`@tsugo/workers`](/docs/server/workers#start).
+This page uses [`@tsugo/plugins/workers`](/docs/server/workers#start).
 
 ```sh
-pnpm add @tsugo/workers
+pnpm add @tsugo/plugins
 ```
 
 ```sh
@@ -54,7 +54,7 @@ This file writes and reads:
 // app/lib/stream.ts
 import { hostname } from 'node:os'
 
-import type { Receive, Run } from '@tsugo/workers'
+import type { Receive, Run } from '@tsugo/plugins/workers'
 import type { RedisClient } from 'bun'
 
 /** The ID of a message, and its fields: name, value, name, value. */
@@ -154,7 +154,7 @@ Another program can write the same message: `XADD shop * name users.created data
 ```ts
 // config/workers.ts
 import type { Initializer } from '@tsugo/core'
-import type { Workers } from '@tsugo/workers'
+import type { Workers } from '@tsugo/plugins/workers'
 
 import { receive } from '@/lib/stream'
 
@@ -165,7 +165,7 @@ export default ({ redis }: Initializer): Workers => ({
 
 ```ts
 // app/workers/users/created.ts
-import type { Worker } from '@tsugo/workers'
+import type { Worker } from '@tsugo/plugins/workers'
 
 export default async function perform({ data, mailer }: Worker<{ data: { id: string } }>) {
   await mailer.send(data.id, 'Welcome')

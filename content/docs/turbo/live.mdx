@@ -56,7 +56,7 @@ A new message goes to all, and the empty form only to the person who sent it:
 ```tsx
 // app/actions/messages/create.tsx
 import type { Action } from '@tsugo/core'
-import { Turbo } from '@tsugo/turbo'
+import { Turbo } from '@tsugo/plugins/turbo'
 import { z } from 'zod'
 
 import { Message } from '@/components/message'
@@ -89,7 +89,7 @@ After an edit, each browser loads its page again and changes only the different 
 ```tsx
 // app/actions/messages/update.tsx
 import { type Action, redirect } from '@tsugo/core'
-import { Turbo } from '@tsugo/turbo'
+import { Turbo } from '@tsugo/plugins/turbo'
 import { z } from 'zod'
 
 import { updateMessage } from '@/models/message'
@@ -144,7 +144,7 @@ The function in `app/channels` gets the same context as `load`. It returns the n
 
 ```ts
 // app/channels/messages.ts
-import type { Channel } from '@tsugo/turbo'
+import type { Channel } from '@tsugo/plugins/turbo'
 
 export default function messages({ user }: Channel<'/messages'>) {
   return `team:${user.teamId}`

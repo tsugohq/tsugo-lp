@@ -5,10 +5,10 @@ order: 4
 icon: chart-column
 ---
 
-This page uses [`@tsugo/workers`](/docs/server/workers#start). You need only the addresses of your Kafka.
+This page uses [`@tsugo/plugins/workers`](/docs/server/workers#start). You need only the addresses of your Kafka.
 
 ```sh
-pnpm add @tsugo/workers @platformatic/kafka
+pnpm add @tsugo/plugins @platformatic/kafka
 ```
 
 ```sh
@@ -18,7 +18,7 @@ KAFKA_BROKERS=kafka-1.example.com:9092,kafka-2.example.com:9092
 
 ```ts
 // tsugo.config.ts
-import { workers } from '@tsugo/workers'
+import { workers } from '@tsugo/plugins/workers'
 
 import { kafka } from '@/lib/kafka_plugin'
 
@@ -95,7 +95,7 @@ The topic is the name of the file: `users.created` goes to `app/workers/users/cr
 
 ```ts
 // app/workers/users/created.ts
-import type { Worker } from '@tsugo/workers'
+import type { Worker } from '@tsugo/plugins/workers'
 import { z } from 'zod'
 
 const User = z.object({ id: z.string() })
@@ -111,7 +111,7 @@ Another program writes the data, so check it with a schema.
 // config/workers.ts
 import { Consumer } from '@platformatic/kafka'
 import type { Initializer } from '@tsugo/core'
-import type { Run, Workers } from '@tsugo/workers'
+import type { Run, Workers } from '@tsugo/plugins/workers'
 
 import { deserializers, kafkaOptions } from '@/lib/kafka'
 

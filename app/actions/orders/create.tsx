@@ -1,5 +1,5 @@
 import { type Action, redirect } from '@tsugo/core'
-import Turbo from '@tsugo/turbo'
+import Turbo from '@tsugo/plugins/turbo'
 import { z } from 'zod'
 
 import { Ticket } from '@/components/shop'

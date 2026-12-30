@@ -9,25 +9,25 @@ An action must answer quickly. Slow work, such as an email, goes to a server of 
 
 | | Good for | Tries again | Cron |
 |---|---|---|---|
-| [Anway](/docs/server/workers/anway) | Jobs. It has its own package, `@tsugo/anway` | Yes | Yes |
+| [Anway](/docs/server/workers/anway) | Jobs. It has its own plugin, `@tsugo/plugins/anway` | Yes | Yes |
 | [BullMQ](/docs/server/workers/bullmq) | Jobs, if you have Redis | Yes | Yes |
 | [RabbitMQ](/docs/server/workers/rabbitmq) | Jobs and messages between programs | Yes, with a few lines | No |
 | [Kafka](/docs/server/workers/kafka) | Data that other programs write, in order | Yes, with a few lines | No |
 | [Redis Streams](/docs/server/workers/redis) | Messages between programs, with no other server | Yes, with a few lines | No |
 
-If you have none of them, start with Anway or BullMQ. For another server, use the same package as the last four, `@tsugo/workers`.
+If you have none of them, start with Anway or BullMQ. For another server, use the same plugin as the last four, `@tsugo/plugins/workers`.
 
 ## Start
 
-`@tsugo/workers` runs the files of `app/workers`. It knows no server: the library is in your app, in the version that you like.
+`@tsugo/plugins/workers` runs the files of `app/workers`. It knows no server: the library is in your app, in the version that you like.
 
 ```sh
-pnpm add @tsugo/workers
+pnpm add @tsugo/plugins
 ```
 
 ```ts
 // tsugo.config.ts
-import { workers } from '@tsugo/workers'
+import { workers } from '@tsugo/plugins/workers'
 
 plugins: [workers()],
 ```
@@ -41,7 +41,7 @@ Each function of `config/workers.ts` is one worker. It starts to receive, calls 
 ```ts
 // config/workers.ts
 import type { Initializer } from '@tsugo/core'
-import type { Workers } from '@tsugo/workers'
+import type { Workers } from '@tsugo/plugins/workers'
 
 export default ({ queue }: Initializer): Workers => ({
   async mailers(run) {
@@ -64,7 +64,7 @@ The first value of `run` is the name: `email.welcome` runs `app/workers/email/we
 
 ```ts
 // app/workers/email/welcome.ts
-import type { Worker } from '@tsugo/workers'
+import type { Worker } from '@tsugo/plugins/workers'
 
 type Welcome = { userId: string }
 

@@ -5,9 +5,9 @@ order: 6
 icon: puzzle
 ---
 
-[`@tsugo/workers`](/docs/server/workers#start) is enough for most servers of messages. Write your own plugin if you need other rules: another folder, options in each file, or another way to choose the function.
+[`@tsugo/plugins/workers`](/docs/server/workers#start) is enough for most servers of messages. Write your own plugin if you need other rules: another folder, options in each file, or another way to choose the function.
 
-It uses the same field of a [plugin](/docs/guides/plugins) as `@tsugo/workers`: `tasks`. tsugo finds the files, puts them in the executable, and runs them with `tsugo dev`, `./server workers` and `./server all`. The rest is yours.
+It uses the same field of a [plugin](/docs/guides/plugins) as `@tsugo/plugins/workers`: `tasks`. tsugo finds the files, puts them in the executable, and runs them with `tsugo dev`, `./server workers` and `./server all`. The rest is yours.
 
 This example runs functions at an interval, in a folder with the name `app/timers`. Each file says its time:
 
@@ -129,4 +129,4 @@ Each container runs its own timers. For work that must run only one time in all 
 
 An error in `start` stops the program too. In `tsugo dev`, the browser shows it.
 
-The [code of `@tsugo/workers`](https://github.com/tsugohq/tsugo/tree/main/plugins/workers/src) is a longer example, with a config and many workers.
+The [code of `@tsugo/plugins/workers`](https://github.com/tsugohq/tsugo/tree/main/plugins/workers/src) is a longer example, with a config and many workers.

@@ -5,12 +5,18 @@ order: 10
 icon: plug
 ---
 
-The core of tsugo is small. An app installs only the plugins that it uses, and puts them in `tsugo.config.ts`:
+The core of tsugo is small. The plugins are in one package:
+
+```sh
+pnpm add @tsugo/plugins
+```
+
+An app has only the ones that it imports in `tsugo.config.ts`:
 
 ```ts
 import { defineConfig } from '@tsugo/core'
-import { docs } from '@tsugo/docs'
-import { tailwind } from '@tsugo/tailwind'
+import { docs } from '@tsugo/plugins/docs'
+import { tailwind } from '@tsugo/plugins/tailwind'
 
 export default defineConfig({
   name: 'Acme',
@@ -19,21 +25,21 @@ export default defineConfig({
 })
 ```
 
-| Package | Use |
+| Plugin | Use |
 |---|---|
-| [`@tsugo/docs`](/docs/documentation) | Documentation: templates, themes, search and components |
-| [`@tsugo/openapi`](/docs/documentation/openapi) | The reference of an API in the documentation, from an `openapi.yml` |
-| [`@tsugo/tailwind`](/docs/guides/styles) | Tailwind CSS 4 |
-| [`@tsugo/postcss`](/docs/guides/styles) | Your own PostCSS plugins |
-| [`@tsugo/turbo`](/docs/turbo) | Links and forms without a reload, and live updates |
-| [`@tsugo/anway`](/docs/server/workers/anway) | Jobs in the background, topics and cron |
-| [`@tsugo/workers`](/docs/server/workers#start) | Workers for RabbitMQ, Kafka, Redis, BullMQ or your own server of messages |
-| [`@tsugo/push-notifications`](/docs/guides/push-notifications) | Push notifications for an installed app, from TypeScript and Go |
-| [`@tsugo/i18n`](/docs/guides/translations) | One page in many languages, with i18next |
+| [`@tsugo/plugins/docs`](/docs/documentation) | Documentation: templates, themes, search and components |
+| [`@tsugo/plugins/openapi`](/docs/documentation/openapi) | The reference of an API in the documentation, from an `openapi.yml` |
+| [`@tsugo/plugins/tailwind`](/docs/guides/styles) | Tailwind CSS 4 |
+| [`@tsugo/plugins/postcss`](/docs/guides/styles) | Your own PostCSS plugins |
+| [`@tsugo/plugins/turbo`](/docs/turbo) | Links and forms without a reload, and live updates |
+| [`@tsugo/plugins/anway`](/docs/server/workers/anway) | Jobs in the background, topics and cron |
+| [`@tsugo/plugins/workers`](/docs/server/workers#start) | Workers for RabbitMQ, Kafka, Redis, BullMQ or your own server of messages |
+| [`@tsugo/plugins/push-notifications`](/docs/guides/push-notifications) | Push notifications for an installed app, from TypeScript and Go |
+| [`@tsugo/plugins/i18n`](/docs/guides/translations) | One page in many languages, with i18next |
 
-[`@tsugo/testing`](/docs/guides/testing) is not a plugin of tsugo. It is for the tests of an app, and its plugin goes in `vitest.config.ts`.
+Tailwind and Anway need their own packages in the app too: [`tailwind()`](/docs/guides/styles#tailwind) says which ones, and Anway needs `@anway/client`.
 
-All the `@tsugo` packages have the same version, so update them together.
+`@tsugo/core`, `@tsugo/cli` and `@tsugo/plugins` have the same version, so update them together. Before tsugo 0.26, [each plugin was a package](/docs/reference/changes#026).
 
 ## Write a plugin
 
@@ -98,7 +104,7 @@ export function people(file: string): Plugin {
 - `make` also gets the app: `make(root, { name, url, actions })`. `await actions(['/api/*'])` gives what these actions receive and return, in JSON Schema. It needs tsugo 0.22.
 - The pages have the layouts, the hooks and the sitemap of all the others. A page of the app with the same address replaces one.
 
-This needs tsugo 0.21. `@tsugo/openapi` is made with it.
+This needs tsugo 0.21. `@tsugo/plugins/openapi` is made with it.
 
 ## Code around each request
 
@@ -135,4 +141,4 @@ export const around: PluginLayer['around'] = async ({ options }, next) => {
 - `next({ lang, head })` continues. `lang` is the language of the page, and `head` gives more tags for `<head>`.
 - With `prefixes: ['/pt']`, `/pt/shop` shows the page of `/shop`, also in a static site and in the sitemap.
 
-This needs tsugo 0.25. `@tsugo/i18n` is made with it. For the rules of one app, use a [hook](/docs/server/hooks).
+This needs tsugo 0.25. `@tsugo/plugins/i18n` is made with it. For the rules of one app, use a [hook](/docs/server/hooks).

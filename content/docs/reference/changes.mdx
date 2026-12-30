@@ -4,13 +4,29 @@ description: What is new in each version, and how to update an app.
 icon: book-open
 ---
 
-All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
+The three `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
 ## 0.26
 
 - [`tsugo.env.production`](/docs/reference/config#the-environment), `tsugo.env.staging` and `tsugo.env.development` say where the app runs, from `TSUGO_ENV`.
 - [`import tsugo from '@tsugo/core'`](/docs/reference/config#one-import) has all of the library in one name: `tsugo.dep()`, `tsugo.redirect()`, `tsugo.Action`.
 - [Mail](/docs/server/mail) is a new page: an email in React, from a form to a worker, with Resend and Mailpit.
+
+What is different:
+
+- There are three packages, and not twelve: `@tsugo/core`, `@tsugo/cli` and [`@tsugo/plugins`](/docs/guides/plugins). The old ones stay at 0.25.1.
+
+| Before | Now |
+|---|---|
+| `@tsugo/turbo` | `@tsugo/plugins/turbo` |
+| `@tsugo/docs`, `@tsugo/openapi` | `@tsugo/plugins/docs`, `@tsugo/plugins/openapi` |
+| `@tsugo/tailwind`, `@tsugo/postcss` | `@tsugo/plugins/tailwind`, `@tsugo/plugins/postcss` |
+| `@tsugo/i18n`, `@tsugo/push-notifications` | `@tsugo/plugins/i18n`, `@tsugo/plugins/push-notifications` |
+| `@tsugo/anway`, `@tsugo/workers` | `@tsugo/plugins/anway`, `@tsugo/plugins/workers` |
+| `@tsugo/testing/vitest` | `@tsugo/core/testing` |
+| `tsugo()` from `@tsugo/testing/vitest/config` | `vitest()` from `@tsugo/core/testing` |
+
+- `tailwind()` needs `@tailwindcss/node` and `@tailwindcss/oxide` in the app, next to `tailwindcss`.
 
 ## 0.25
 

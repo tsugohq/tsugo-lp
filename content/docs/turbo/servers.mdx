@@ -15,7 +15,7 @@ The client comes with Bun and reads `REDIS_URL`:
 
 ```ts
 // config/turbo.ts
-import Turbo from '@tsugo/turbo'
+import Turbo from '@tsugo/plugins/turbo'
 import { RedisClient } from 'bun'
 
 export default Turbo.redis(new RedisClient(), { name: 'shop' })
@@ -32,12 +32,12 @@ pnpm add @thadeu/ndb
 ```ts
 // config/turbo.ts
 import * as Ndb from '@thadeu/ndb'
-import Turbo from '@tsugo/turbo'
+import Turbo from '@tsugo/plugins/turbo'
 
 export default Turbo.ndb(Ndb.connect(), { name: 'shop' })
 ```
 
-If you like the function alone, it is also in `@tsugo/turbo/ndb` and `@tsugo/turbo/redis`.
+If you like the function alone, it is also in `@tsugo/plugins/turbo/ndb` and `@tsugo/plugins/turbo/redis`.
 
 ## With a client from your deps
 
@@ -56,7 +56,7 @@ Then `config/turbo.ts` exports a function, which gets the deps and the settings:
 ```ts
 // config/turbo.ts
 import type { Initializer } from '@tsugo/core'
-import Turbo from '@tsugo/turbo'
+import Turbo from '@tsugo/plugins/turbo'
 
 export default ({ ndb }: Initializer) => Turbo.ndb(ndb, { name: 'shop' })
 ```
@@ -77,7 +77,7 @@ A messenger is two functions. This one uses Postgres, with `DATABASE_URL`:
 
 ```ts
 // config/turbo.ts
-import type { Messenger } from '@tsugo/turbo'
+import type { Messenger } from '@tsugo/plugins/turbo'
 import { sql } from 'bun'
 
 export default {

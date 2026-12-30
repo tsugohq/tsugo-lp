@@ -5,7 +5,7 @@ order: 1
 icon: layers
 ---
 
-An action must answer quickly. Work that needs more time, such as an email or a report, goes to a worker. The plugin `@tsugo/anway` runs it with [Anway](https://anway.clowk.in/docs/nodejs/), a job server. If you use Redis and BullMQ, see [Workers with BullMQ](/docs/server/workers/bullmq).
+An action must answer quickly. Work that needs more time, such as an email or a report, goes to a worker. The plugin `@tsugo/plugins/anway` runs it with [Anway](https://anway.clowk.in/docs/nodejs/), a job server. If you use Redis and BullMQ, see [Workers with BullMQ](/docs/server/workers/bullmq).
 
 | File | Use |
 |---|---|
@@ -17,14 +17,14 @@ An action must answer quickly. Work that needs more time, such as an email or a 
 ## Start
 
 ```sh
-pnpm add @tsugo/anway @anway/client
+pnpm add @tsugo/plugins @anway/client
 ```
 
 You need an Anway server 0.6 or later. Put its address in `ANWAY_URL`. Without this variable, the client uses `tcp://127.0.0.1:7419`.
 
 ```ts
 // tsugo.config.ts
-import { anway } from '@tsugo/anway'
+import { anway } from '@tsugo/plugins/anway'
 import { defineConfig } from '@tsugo/core'
 
 export default defineConfig({
@@ -96,7 +96,7 @@ The path of the file is the event: `app/workers/email/welcome.ts` gets `email.we
 
 ```ts
 // app/workers/email/welcome.ts
-import type { Worker } from '@tsugo/anway'
+import type { Worker } from '@tsugo/plugins/anway'
 
 import type { welcome } from '@/jobs/welcome'
 
@@ -118,7 +118,7 @@ An action publishes one event, and does not know who needs it. Each file with th
 
 ```ts
 // app/workers/stock/reserve.ts
-import type { Options, Worker } from '@tsugo/anway'
+import type { Options, Worker } from '@tsugo/plugins/anway'
 
 export const options: Options = { queue: 'stock', topics: ['user.created'], retry: 10 }
 
@@ -133,7 +133,7 @@ A topic that you remove from the code stays on the server. Remove it one time in
 
 ```ts
 // app/workers/billing/sweep.ts
-import type { Options, Worker } from '@tsugo/anway'
+import type { Options, Worker } from '@tsugo/plugins/anway'
 
 export const options: Options = { queue: 'billing', cron: '15 3 * * *' }
 
@@ -218,7 +218,7 @@ services:
 
 ```ts
 // test/welcome.test.ts
-import type { Worker } from '@tsugo/anway'
+import type { Worker } from '@tsugo/plugins/anway'
 import { expect, test, vi } from 'vitest'
 
 import { welcome } from '@/jobs/welcome'

@@ -115,7 +115,7 @@ The event `email.welcome` runs this file:
 
 ```ts
 // app/workers/email/welcome.ts
-import type { Worker } from '@tsugo/anway'
+import type { Worker } from '@tsugo/plugins/anway'
 
 import type { welcome } from '@/jobs/welcome'
 import { welcomeMail } from '@/mailers/welcome'
@@ -270,7 +270,7 @@ Resend also makes the version without HTML, and keeps the key for 24 hours. With
 
 ```ts
 // tsugo.config.ts
-import { anway } from '@tsugo/anway'
+import { anway } from '@tsugo/plugins/anway'
 import { defineConfig, env } from '@tsugo/core'
 
 export default defineConfig({
@@ -355,7 +355,7 @@ await mailer.send(welcomeMail(user, settings.appUrl))
 
 ## In the language of the person
 
-A worker has no request, so it does not know the language of the browser. Keep the language with the user, and ask [`@tsugo/i18n`](/docs/guides/translations#outside-a-request) for it:
+A worker has no request, so it does not know the language of the browser. Keep the language with the user, and ask [`@tsugo/plugins/i18n`](/docs/guides/translations#outside-a-request) for it:
 
 ```tsx
 const t = i18n.getFixedT(user.language)

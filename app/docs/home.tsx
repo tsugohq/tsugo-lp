@@ -1,5 +1,5 @@
-import { Icon } from '@tsugo/docs/icon'
-import { PlaceContext } from '@tsugo/docs/pages'
+import { Icon } from '@tsugo/plugins/docs/icon'
+import { PlaceContext } from '@tsugo/plugins/docs/pages'
 import { Children, type ComponentProps, isValidElement, type ReactElement, type ReactNode, use } from 'react'
 
 import { HeadPicture } from '@/components/dog'

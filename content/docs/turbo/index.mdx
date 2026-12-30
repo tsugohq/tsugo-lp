@@ -6,20 +6,20 @@ icon: zap
 section: Build
 ---
 
-The plugin `@tsugo/turbo` brings [Turbo 8](https://turbo.hotwired.dev), the library that Rails uses. The server continues to make the HTML, and the browser changes only a part of the page. Its [handbook](https://turbo.hotwired.dev/handbook/introduction) is correct for tsugo too.
+The plugin `@tsugo/plugins/turbo` brings [Turbo 8](https://turbo.hotwired.dev), the library that Rails uses. The server continues to make the HTML, and the browser changes only a part of the page. Its [handbook](https://turbo.hotwired.dev/handbook/introduction) is correct for tsugo too.
 
 ## Start
 
 A new app already has it, with a live page at `/messages`. In an app that exists:
 
 ```sh
-pnpm add @tsugo/turbo
+pnpm add @tsugo/plugins
 ```
 
 ```ts
 // tsugo.config.ts
 import { defineConfig } from '@tsugo/core'
-import { turbo } from '@tsugo/turbo'
+import { turbo } from '@tsugo/plugins/turbo'
 
 export default defineConfig({
   name: 'Shop',

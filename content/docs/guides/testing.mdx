@@ -24,7 +24,7 @@ It adds the packages, the scripts, `vitest.config.ts` and a first test. It does 
 
 ```ts
 // test/orders.test.ts
-import { tsugo } from '@tsugo/testing/vitest'
+import { tsugo } from '@tsugo/core/testing'
 import { expect, test } from 'vitest'
 
 const app = await tsugo()
@@ -99,11 +99,11 @@ test('adds one', () => {
 
 ```ts
 // vitest.config.ts
-import { tsugo } from '@tsugo/testing/vitest/config'
+import { vitest } from '@tsugo/core/testing'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
-  plugins: [tsugo()],
+  plugins: [vitest()],
 })
 ```
 

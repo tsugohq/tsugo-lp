@@ -12,12 +12,12 @@ docs({ layout: 'app/docs/layout.tsx' })
 The templates have only public pieces, so you can start from a copy of one, or write your own:
 
 ```tsx
-import '@tsugo/docs/docs.css'
+import '@tsugo/plugins/docs/docs.css'
 
-import { Crumbs, Frame, type load, Menu, NextLinks, Overview, PageActions, Search, SmallContents, Title } from '@tsugo/docs/parts'
+import { Crumbs, Frame, type load, Menu, NextLinks, Overview, PageActions, Search, SmallContents, Title } from '@tsugo/plugins/docs/parts'
 import type { Layout } from '@tsugo/core'
 
-export { load } from '@tsugo/docs/parts'
+export { load } from '@tsugo/plugins/docs/parts'
 
 export default function MyLayout({ children, ...docs }: Layout<typeof load>) {
   return (

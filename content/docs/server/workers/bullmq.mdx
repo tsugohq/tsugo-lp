@@ -5,7 +5,7 @@ order: 2
 icon: layers
 ---
 
-If you use [BullMQ](https://docs.bullmq.io), you can keep it. This page uses [`@tsugo/workers`](/docs/server/workers#start), and the [commands of the program](/docs/server/workers/anway#run) are the same as with [Anway](/docs/server/workers/anway).
+If you use [BullMQ](https://docs.bullmq.io), you can keep it. This page uses [`@tsugo/plugins/workers`](/docs/server/workers#start), and the [commands of the program](/docs/server/workers/anway#run) are the same as with [Anway](/docs/server/workers/anway).
 
 | | With Anway | With BullMQ |
 |---|---|---|
@@ -19,7 +19,7 @@ If you use [BullMQ](https://docs.bullmq.io), you can keep it. This page uses [`@
 ## Start
 
 ```sh
-pnpm add @tsugo/workers bullmq ioredis
+pnpm add @tsugo/plugins bullmq ioredis
 ```
 
 BullMQ needs `ioredis` for its connection, and does not install it. Without it, the workers repeat an error without a pause.
@@ -27,7 +27,7 @@ BullMQ needs `ioredis` for its connection, and does not install it. Without it, 
 ```ts
 // tsugo.config.ts
 import { defineConfig, env } from '@tsugo/core'
-import { workers } from '@tsugo/workers'
+import { workers } from '@tsugo/plugins/workers'
 
 export default defineConfig({
   name: 'Shop',
@@ -43,7 +43,7 @@ export default defineConfig({
 ```ts
 // config/workers.ts
 import type { Initializer } from '@tsugo/core'
-import type { Receive, Workers } from '@tsugo/workers'
+import type { Receive, Workers } from '@tsugo/plugins/workers'
 import { Worker } from 'bullmq'
 
 export default ({ settings }: Initializer): Workers => {
@@ -137,7 +137,7 @@ export default async function signup({ input, mailers }: Action<typeof schema>) 
 
 ```ts
 // app/workers/email/welcome.ts
-import type { Worker } from '@tsugo/workers'
+import type { Worker } from '@tsugo/plugins/workers'
 import type { Job } from 'bullmq'
 
 import type { Welcome } from '@/jobs/welcome'

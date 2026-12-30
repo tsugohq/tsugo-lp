@@ -5,10 +5,10 @@ order: 3
 icon: mail
 ---
 
-This page uses [`@tsugo/workers`](/docs/server/workers#start). You need only the address of your server.
+This page uses [`@tsugo/plugins/workers`](/docs/server/workers#start). You need only the address of your server.
 
 ```sh
-pnpm add @tsugo/workers rabbitmq-client
+pnpm add @tsugo/plugins rabbitmq-client
 ```
 
 ```sh
@@ -88,7 +88,7 @@ The routing key is the name of the file: `email.welcome` goes to `app/workers/em
 
 ```ts
 // app/workers/email/welcome.ts
-import type { Worker } from '@tsugo/workers'
+import type { Worker } from '@tsugo/plugins/workers'
 
 import type { Welcome } from '@/jobs/welcome'
 
@@ -100,7 +100,7 @@ export default async function perform({ data, mailer }: Worker<{ data: Welcome }
 ```ts
 // config/workers.ts
 import type { Initializer } from '@tsugo/core'
-import type { Workers } from '@tsugo/workers'
+import type { Workers } from '@tsugo/plugins/workers'
 
 const RETRIES = 5
 

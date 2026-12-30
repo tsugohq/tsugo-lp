@@ -1,4 +1,4 @@
-import Turbo from '@tsugo/turbo'
+import Turbo from '@tsugo/plugins/turbo'
 
 import { OrderState } from '@/components/shop'
 import { counterOf } from '@/lib/counter'

@@ -1,10 +1,10 @@
 import type { Layout } from '@tsugo/core'
-import type { load } from '@tsugo/docs/parts'
-import SidebarLayout from '@tsugo/docs/templates/sidebar'
+import type { load } from '@tsugo/plugins/docs/parts'
+import SidebarLayout from '@tsugo/plugins/docs/templates/sidebar'
 
 import '@/styles/docs_home.css'
 
-export { load } from '@tsugo/docs/parts'
+export { load } from '@tsugo/plugins/docs/parts'
 
 /** The page writes its own title, so the template must not. */
 const TITLE = { id: '', title: '', depth: 1, text: '' }

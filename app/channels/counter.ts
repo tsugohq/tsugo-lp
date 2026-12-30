@@ -1,5 +1,5 @@
 import { notFound } from '@tsugo/core'
-import type { Channel } from '@tsugo/turbo'
+import type { Channel } from '@tsugo/plugins/turbo'
 
 import { counterOf } from '@/lib/counter'
 
