@@ -127,13 +127,15 @@ my-app/
     deps/             connections, such as a database
     views/
       _layout.tsx     the HTML around each page
-      index.tsx       the page /
+      index.tsx       the page /, with a shiba. Make your own
       _404.tsx        the page for an address that does not exist
     site.css
+    starter.css       the styles of the first page. Delete it with the page
   config/
     initializers/     code that runs when the server starts
   public/
     icon.svg          files that keep their name
+    shiba.svg         the dog of the first page
   tsugo.config.ts     the name, the address and the plugins
   package.json
   tsconfig.json
@@ -145,7 +147,7 @@ With a server, there are also:
 |---|---|
 | `app/views/_layout.tsx` | A shell with a menu, for all the pages |
 | `app/views/messages.tsx` | A [live page](/docs/turbo/live). Open it in two windows, and send a message |
-| `app/views/_500.tsx` | The page for [an error](/docs/guides/pages#the-page-for-an-error) |
+| `app/views/_500.tsx`, `_406.tsx`, `_502.tsx`, `_504.tsx` | The pages for [an error](/docs/guides/pages#the-page-for-an-error) |
 | `app/actions/` | The first [actions](/docs/server/actions), and [`up.ts`](/docs/server/operations/log#is-the-server-ready) for the proxy and the deploy |
 | `app/models/` | The messages. The example keeps them in the memory |
 | `app/hooks/` | Code that runs [before or after](/docs/server/hooks) the actions and the pages |

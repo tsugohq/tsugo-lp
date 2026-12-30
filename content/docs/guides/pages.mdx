@@ -117,6 +117,61 @@ export default function Failed() {
 
 A static site has no page for an error, because the build stops when something breaks.
 
+## The page for a refused person
+
+`app/views/_406.tsx` is the page when a [hook](/docs/server/hooks) or an action answers with the status 406, for example to a browser that is too old:
+
+```ts
+// app/hooks/index.ts
+import type { Context } from '@tsugo/core'
+
+const OLD = /MSIE|Trident/
+
+export const before = [
+  {
+    action: ({ request }: Context) => {
+      if (OLD.test(request.headers.get('user-agent') ?? '')) return new Response(null, { status: 406 })
+    },
+  },
+]
+```
+
+It uses the first `_layout.tsx`, as `_500.tsx` does. A program that does not ask for HTML gets the answer of the hook. It needs tsugo 0.24.
+
+## When the server does not answer
+
+When the server does not run, or is too slow, the proxy in front of it answers with 502 or 504. Your app cannot make a page at that moment, so `tsugo build` makes it before:
+
+| File | The build writes | The proxy shows it when |
+|---|---|---|
+| `app/views/_502.tsx` | `out/errors/502.html` | The server does not run |
+| `app/views/_504.tsx` | `out/errors/504.html` | The server is too slow |
+
+```tsx
+import '@/site.css'
+
+export default function BadGateway() {
+  return (
+    <html lang="en">
+      <head>
+        <title>We come back soon</title>
+      </head>
+
+      <body>
+        <h1>We come back soon</h1>
+      </body>
+    </html>
+  )
+}
+```
+
+- The page renders `<html>` itself. It has no layout, no `load` and no island, because no server is there.
+- The CSS of the app is in the file. An image or a font with an address does not arrive.
+- `tsugo dev` shows them at `/_tsugo/502` and `/_tsugo/504`.
+- The proxy needs the two files and some lines. See [Caddy](/docs/server/deploy/docker#a-page-when-the-app-is-down).
+
+They need tsugo 0.24.
+
 ## When to import React
 
 JSX needs no import. Import only the names that you use:

@@ -107,6 +107,45 @@ docker compose up -d
 
 For a new version, change the number of the image and write the same command. Compose stops the old container first, so the site does not answer for a moment.
 
+## A page when the app is down
+
+At that moment Caddy sends an empty page. To show [your own](/docs/guides/pages#when-the-server-does-not-answer), put the files of the image in the one of Caddy:
+
+```yaml
+# compose.yml
+  caddy:
+    build:
+      dockerfile_inline: |
+        FROM caddy:2-alpine
+        COPY --from=ghcr.io/acme/shop:1 /app/errors /srv/errors
+    ports: ['80:80', '443:443']
+```
+
+```text
+# Caddyfile
+shop.example.com {
+	reverse_proxy web:3000
+
+	handle_errors 502 503 {
+		root * /srv/errors
+		rewrite * /502.html
+		file_server {
+			status 503
+		}
+	}
+
+	handle_errors 504 {
+		root * /srv/errors
+		rewrite * /504.html
+		file_server {
+			status 503
+		}
+	}
+}
+```
+
+The status is 503 because of Cloudflare. If it is in front of your server, it replaces the page of a 502 and of a 504 with its own one.
+
 ## Send the image to a registry
 
 ```sh

@@ -9,7 +9,8 @@ All the `@tsugo` packages have the same version, so update them together. The [c
 ## 0.24
 
 - [`tsugo new my-app`](/docs/install#choose-the-parts) makes an app with a server, in TypeScript and Go.
-- A new app has the pages `_404.tsx` and `_500.tsx`, the route [`/up`](/docs/server/operations/log#is-the-server-ready), `.env.example` and `compose.yml`.
+- [`_406.tsx`](/docs/guides/pages#the-page-for-a-refused-person), and [`_502.tsx` and `_504.tsx`](/docs/guides/pages#when-the-server-does-not-answer) for the proxy, when the server does not answer.
+- A new app has a first page with the shiba, the pages for all these errors, the route [`/up`](/docs/server/operations/log#is-the-server-ready), `.env.example` and `compose.yml`.
 - `/up` answers also when a proxy asks with a name that is not valid in an address, such as `web.5185`.
 
 What is different:
