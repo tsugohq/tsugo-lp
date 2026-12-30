@@ -75,6 +75,7 @@ The function receives one object, and takes from it the names that it needs:
 | `ip` | [The IP address](/docs/server/operations/proxy#the-address-of-the-person) of the person |
 | `requestId` | The name of the request in [the log](/docs/server/operations/log) |
 | `route` | The address as the app declares it: `/orders/:id`. It needs tsugo 0.21 |
+| `rate_limit` | Changes [the limit of requests](/docs/server/routes#a-limit-of-requests), in a `before` hook. It needs tsugo 0.25 |
 
 It has also `settings`, [`http`](/docs/server/protocols/http), [`url` and `fullUrl`](/docs/server/protocols/http#the-addresses-of-a-request), the [deps](/docs/server/deps), and what the [hooks](/docs/server/hooks) give.
 

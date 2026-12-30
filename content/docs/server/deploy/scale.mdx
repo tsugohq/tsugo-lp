@@ -15,7 +15,7 @@ The rule is short: **what is in the memory or on the disk of one container, the 
 | [Live updates](/docs/turbo/servers) of Turbo | Add `config/turbo.ts`, one file |
 | [WebSockets](/docs/server/protocols/websockets) of your own | Send the messages through Redis, as [below](#a-room-in-many-containers) |
 | A `Map` or a variable in a module | Each container has its own. Put the data in the database or in Redis |
-| [A limit](/docs/server/examples#a-limit-for-sign-in-attempts) that counts in memory | Each container counts alone, so with 3 of them the limit is 3 times larger. Count in Redis |
+| [A limit](/docs/server/examples#a-limit-for-sign-in-attempts) that counts in memory | Each container counts alone, so with 3 of them the limit is 3 times larger. For an exact number, count in Redis, in a hook |
 | SQLite, and files of people | They are on one disk. Use a database with a server, and a storage such as S3 |
 | [Workers](/docs/server/workers) | Each message goes to one container. Run them in their own: `./server workers` |
 | [Initializers](/docs/server/initializers) | They run in each container, at each start |

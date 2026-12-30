@@ -102,40 +102,13 @@ The key comes from [the config](/docs/reference/config): `settings: { apiKey: en
 
 ## A limit for sign-in attempts
 
-Five attempts in one minute for each address, and then a 429. `app/hooks/sign-in.ts`:
+Five attempts in one minute for each address, and then a 429. In `config/routes.ts`:
 
 ```ts
-import type { Context } from '@tsugo/core'
-
-const LIMIT = 5
-const MINUTE = 60_000
-
-let attempts = new Map<string, number>()
-let end = 0
-
-function limited({ request, ip }: Context) {
-  if (request.method !== 'POST') return
-
-  if (Date.now() > end) {
-    attempts = new Map()
-    end = Date.now() + MINUTE
-  }
-
-  const count = (attempts.get(ip) ?? 0) + 1
-
-  attempts.set(ip, count)
-
-  if (count > LIMIT) {
-    return Response.json({ ok: false, errors: { password: ['Try again in one minute'] } }, { status: 429 })
-  }
-}
-
-export const before = [{ action: limited }]
+post('/sign-in', 'sign-in', { rate_limit: { to: 5, within: '1m' } })
 ```
 
-<Callout type="warning" title="Behind Cloudflare">
-  Write [`ipHeader: 'cf-connecting-ip'`](/docs/server/operations/proxy#the-address-of-the-person) in the config. Without it, all the people have the address of Cloudflare. The count is in one process, so with two servers use a database. `ip` needs tsugo 0.15.
-</Callout>
+[More about the limit](/docs/server/routes#a-limit-of-requests), for example a number for each user. This needs tsugo 0.25.
 
 ## A limit of WebSockets
 

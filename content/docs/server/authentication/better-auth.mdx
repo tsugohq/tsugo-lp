@@ -333,7 +333,7 @@ export async function google(ctx: Action) {
 
 ## What to know
 
-- **Add a limit to the sign-in.** Better Auth limits only the requests that arrive at `/api/auth`, and not the calls of your actions. Use [this hook](/docs/server/examples#a-limit-for-sign-in-attempts) in `app/hooks/auth.ts`.
+- **Add a limit to the sign-in.** Better Auth limits only the requests that arrive at `/api/auth`, and not the calls of your actions. Write [`rate_limit`](/docs/server/routes#a-limit-of-requests) in the line of the action, in `config/routes.ts`.
 - Nobody checks the email of a new account. To ask for it, see [`requireEmailVerification`](https://better-auth.com/docs/authentication/email-password), and send the email in a [worker](/docs/server/workers).
 - Each protected request reads the session from the database.
 

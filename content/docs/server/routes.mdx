@@ -95,6 +95,42 @@ post('/videos', 'videos/create', { maxBody: '200mb' })
 
 For all the actions, write `maxBody: '20mb'` in `tsugo.config.ts`. The units are `kb`, `mb` and `gb`. This needs tsugo 0.14.
 
+## A limit of requests
+
+`rate_limit` says how many times one person can call the action:
+
+```ts
+post('/orders', 'orders/create', { rate_limit: { to: 10, within: '3m' } })
+```
+
+That is ten requests in three minutes. The next one gets the status 429, with the header `retry-after`, and the action does not run, in TypeScript or in Go. The units are `s`, `m`, `h` and `d`.
+
+A [`before` hook](/docs/server/hooks) can change it for each request, for example with the plan of the user:
+
+```ts
+// app/hooks/orders.ts
+import type { Context } from '@tsugo/core'
+
+import type { User } from '@/models/user'
+
+/** app/hooks/index.ts gives the user. */
+function byPlan({ user, rate_limit }: Context & { user: User }) {
+  rate_limit.set({ to: user.ordersPerMinute, within: '1m', by: user.id })
+}
+
+export const before = [{ action: byPlan }]
+```
+
+- `to`, `within` and `by`: what you do not write stays as the route says. With `to: Infinity` there is no limit, and `to: 0` refuses all.
+- `by` is who the requests belong to. Without it, it is the [address of the person](/docs/server/operations/proxy#the-address-of-the-person). Behind Cloudflare, write `ipHeader` in the config, or all the people have the same address.
+- Each action has its own count. The first request starts the time, and the count starts again after it.
+- The count comes after all the `before` hooks, and before the check of the data. So a request that a hook refuses does not count.
+- A form goes back to its page, with the message in `errors.input`.
+- The requests of your own app, with `http` on the server, do not count. A page has no limit.
+- The count is in the memory of one server. With two containers, each one has its own count.
+
+This needs tsugo 0.25.
+
 ## Redirects
 
 ```ts

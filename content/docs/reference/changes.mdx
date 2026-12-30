@@ -6,6 +6,14 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.25
+
+- [`rate_limit`](/docs/server/routes#a-limit-of-requests) in a line of `config/routes.ts`: `{ to: 10, within: '3m' }`. A `before` hook changes it with `rate_limit.set()`, for example for each user.
+
+What is different:
+
+- `rate_limit` is now a name of tsugo: a dep or a hook of your app cannot use it.
+
 ## 0.24
 
 - [`tsugo new my-app`](/docs/install#choose-the-parts) makes an app with a server, in TypeScript and Go.

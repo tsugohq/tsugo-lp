@@ -93,12 +93,6 @@ import { type Context, Invalid } from '@tsugo/core'
 import { findClient } from '@/lib/api_key'
 import { NotFound } from '@/lib/errors'
 
-const LIMIT = 100
-const MINUTE = 60_000
-
-let requests = new Map<string, number>()
-let end = 0
-
 const fail = (status: number, code: string, more = {}) => Response.json({ error: { code, ...more } }, { status })
 
 function withKey({ request, settings }: Context) {
@@ -107,19 +101,8 @@ function withKey({ request, settings }: Context) {
   return client ? { client } : fail(401, 'invalid_key')
 }
 
-function limited({ request }: Context) {
-  if (Date.now() > end) {
-    requests = new Map()
-    end = Date.now() + MINUTE
-  }
-
-  const key = request.headers.get('x-api-key')!
-  const count = (requests.get(key) ?? 0) + 1
-
-  requests.set(key, count)
-
-  if (count > LIMIT) return fail(429, 'too_many_requests')
-}
+/** Each client can call each action 100 times in a minute. */
+const limited = ({ client, rate_limit }: Context & { client: string }) => rate_limit.set({ to: 100, within: '1m', by: client })
 
 export const before = [
   { action: withKey },
@@ -131,7 +114,7 @@ export const rescue = [
     action: (error: unknown) => {
       if (error instanceof NotFound) return fail(404, 'not_found')
 
-      if (error instanceof Invalid) return fail(422, 'invalid', { fields: error.errors })
+      if (error instanceof Invalid) return error.status === 429 ? fail(429, 'too_many_requests') : fail(422, 'invalid', { fields: error.errors })
     },
   },
 ]
@@ -156,14 +139,14 @@ export class NotFound extends Error {}
 
 The key comes from the config: `settings: { apiKey: env('API_KEY') }`. With more than one client, keep the hash of each key in the database.
 
-The limit counts in one process. With two servers, count in Redis or in the database.
+The [limit](/docs/server/routes#a-limit-of-requests) counts in the memory of one server. `rate_limit` needs tsugo 0.25.
 
 ## Your own errors
 
 `rescue` changes an error into an answer, as `rescue_from` in Rails:
 
 - Each `action` receives the error and the context, and returns a `Response`, or nothing for an error that it does not know.
-- `Invalid` is what tsugo makes when the data does not fit the schema, or when an action returns `invalid({ ... })`. `error.errors` has the messages by field.
+- `Invalid` is what tsugo makes when the data does not fit the schema, or when an action returns `invalid({ ... })`. `error.errors` has the messages by field. The refusal of `rate_limit` is one too, with `error.status` 429.
 - The `rescue` of an action file is before the one of `app/hooks/v1.ts`, and that one is before `app/hooks/index.ts`.
 - What nobody changes is a 500. It is in the log, and goes to [your service for errors](/docs/server/operations/errors).
 

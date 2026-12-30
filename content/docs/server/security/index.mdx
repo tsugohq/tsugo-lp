@@ -12,7 +12,7 @@ icon: shield
 | A script of another person runs in your page | React writes text as text | Turn on the [content policy](/docs/server/security/headers) |
 | Data that you do not expect | Stops the request with 422 | Write a [`schema`](/docs/server/actions) in each action |
 | Another site puts your page in an `<iframe>` | Sends `x-frame-options` | Nothing |
-| Many attempts to guess a password | Nothing | Add [a limit](/docs/server/examples#a-limit-for-sign-in-attempts) |
+| Many attempts to guess a password | Nothing | Write [`rate_limit`](/docs/server/examples#a-limit-for-sign-in-attempts) in the line of the action |
 | A person opens the data of another | Nothing | Protect the area with [a hook](/docs/server/hooks), and look for the owner in each query |
 
 ## The pages
