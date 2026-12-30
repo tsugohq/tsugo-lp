@@ -8,7 +8,9 @@ All the `@tsugo` packages have the same version, so update them together. The [c
 
 ## 0.25
 
+- [`@tsugo/i18n`](/docs/guides/translations) is a new package: one page in many languages. `i18n.t()` gives the text in the language of the person, from the address, the cookie, the session or the browser, and a wrong key stops the build.
 - [`rate_limit`](/docs/server/routes#a-limit-of-requests) in a line of `config/routes.ts`: `{ to: 10, within: '3m' }`. A `before` hook changes it with `rate_limit.set()`, for example for each user.
+- [`layer`](/docs/guides/plugins#code-around-each-request) lets a plugin run code around each request, before the routes.
 
 What is different:
 

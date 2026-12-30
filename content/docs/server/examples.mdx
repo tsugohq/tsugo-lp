@@ -61,7 +61,7 @@ export default function items({ query }: Context) {
 
 ## The language of the person
 
-A person with a browser in Portuguese goes from `/` to `/pt`. `app/hooks/index.ts`:
+For a site in many languages, [`@tsugo/i18n`](/docs/guides/translations) does this for all the pages. For only one page, a hook is enough: a person with a browser in Portuguese goes from `/` to `/pt`. `app/hooks/index.ts`:
 
 ```ts
 import { type Context, redirect } from '@tsugo/core'

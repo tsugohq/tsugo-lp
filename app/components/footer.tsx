@@ -23,6 +23,7 @@ const COLUMNS = [
       { title: 'Turbo', href: '/docs/turbo' },
       { title: 'Documentation sites', href: '/docs/documentation' },
       { title: 'Push notifications', href: '/docs/guides/push-notifications' },
+      { title: 'Translations', href: '/docs/guides/translations' },
       { title: 'Jobs and cron', href: '/docs/server/workers/anway' },
       { title: 'Tailwind CSS', href: '/docs/guides/styles#tailwind' },
       { title: 'All the plugins', href: '/docs/guides/plugins' },

@@ -1,0 +1,267 @@
+---
+title: Translations
+description: One page in many languages, with i18next and the language of each person.
+order: 9.3
+icon: globe
+---
+
+`@tsugo/i18n` puts [i18next](https://www.i18next.com) in the app. The texts are in one file for each language, and `i18n.t()` gives the one of the person who asks. You do not pass the language from function to function.
+
+This needs tsugo 0.25.
+
+## Start
+
+```sh
+pnpm add @tsugo/i18n
+```
+
+```ts
+// tsugo.config.ts
+import { defineConfig } from '@tsugo/core'
+import { i18n } from '@tsugo/i18n/plugin'
+
+export default defineConfig({
+  name: 'Shop',
+  url: 'https://shop.example.com',
+  output: 'server',
+  plugins: [i18n({ languages: ['en', 'pt'] })],
+})
+```
+
+The first language is the main one. Each language has a file in `config/locales`:
+
+```yaml
+# config/locales/en.yml
+cart:
+  title: Your cart
+  items_one: '{{count}} item'
+  items_other: '{{count}} items'
+```
+
+```yaml
+# config/locales/pt.yml
+cart:
+  title: Seu carrinho
+  items_one: '{{count}} item'
+  items_other: '{{count}} itens'
+```
+
+Then use the key:
+
+```tsx
+// app/views/cart.tsx
+import { i18n } from '@tsugo/i18n'
+
+export const seo = () => ({ title: i18n.t('cart.title') })
+
+export default function Cart() {
+  return (
+    <main>
+      <h1>{i18n.t('cart.title')}</h1>
+      <p>{i18n.t('cart.items', { count: 2 })}</p>
+    </main>
+  )
+}
+```
+
+`/cart` is in English and `/pt/cart` is in Portuguese, from the same file. The layout needs no change: tsugo writes the language in `<html lang>`.
+
+The editor completes the keys, and a key that does not exist stops the build. A text that only the main language has shows in the main language. Plurals, values and formats are those of [i18next](https://www.i18next.com/translation-function/essentials).
+
+## Where to use each one
+
+| Code | Use |
+|---|---|
+| A page, `load`, an action, a hook, a model or `app/lib` | `i18n.t('cart.title')` |
+| An [island](/docs/guides/islands) | `const { t, i18n, language } = useI18n()` |
+
+```tsx
+// app/components/cart_button.client.tsx
+import { useI18n } from '@tsugo/i18n'
+
+export default function CartButton({ count }: { count: number }) {
+  const { t } = useI18n()
+
+  return <button>{t('cart.items', { count })}</button>
+}
+```
+
+With `useI18n`, the island renders again when the language changes. The browser gets the texts of one language, and the ones of the main language only if a text is missing.
+
+Do not call `i18n.t()` at the top of a file. It runs one time, before the first person comes, so tsugo stops with a message. Put it in a function:
+
+```ts
+// app/models/account.ts
+import { i18n } from '@tsugo/i18n'
+import { z } from 'zod'
+
+export const Account = z.object({
+  name: z.string().min(1, { error: () => i18n.t('errors.name') }),
+})
+```
+
+## The language of a person
+
+tsugo looks for the language before the hooks and the routes, for each request. `detect` is the order, and the first one with an answer wins:
+
+```ts
+i18n({ languages: ['en', 'pt'], detect: ['url', 'cookie', 'session', 'browser'] })
+```
+
+| Source | Where it is |
+|---|---|
+| `url` | The start of the address: `/pt/cart` |
+| `cookie` | The cookie `language`, which keeps what the person chose |
+| `session` | The value `language` of the [session](/docs/server/security/sessions) |
+| `browser` | The languages in the settings of the browser. `pt-BR` finds `pt` |
+
+This is the default order. Without an answer, it is the main language.
+
+With `session` before `cookie`, the choice of the account wins on all the devices. Then the action that changes the language must also change the session.
+
+### With the language in the address
+
+This is best for a public site, because each language has its own address in a search engine.
+
+- A person with a browser in Portuguese who opens `/cart` goes to `/pt/cart`.
+- A page adds the links to its other languages (`hreflang`), and the sitemap has all of them.
+- An action has no prefix. It gets the language of the page that called it, and `redirect('/cart')` from a page in Portuguese goes to `/pt/cart`.
+- A page of [`content/`](/docs/guides/content) has one language. `content/help.md` is in the main one, and `content/pt/help.md` is in Portuguese.
+- A file such as `app/views/pt/cart.tsx` replaces the page only in Portuguese.
+
+`localePath` gives the address in the language of the page. With a language, it is the link that changes it:
+
+```tsx
+// app/components/languages.tsx
+import { localePath } from '@tsugo/i18n'
+
+export default function Languages() {
+  return (
+    <nav>
+      <a href={localePath('/cart')}>Cart</a>
+      <a href={localePath('/', 'en')}>English</a>
+      <a href={localePath('/', 'pt')}>Português</a>
+    </nav>
+  )
+}
+```
+
+The link to the main language is `/en`. tsugo keeps the choice in the cookie, and sends the person to `/`.
+
+### With the same address
+
+This is best for an app with accounts. Leave `url` out, and `/cart` is `/cart` in all the languages:
+
+```ts
+i18n({ languages: ['en', 'pt'], detect: ['session', 'cookie', 'browser'] })
+```
+
+An action changes the language:
+
+```ts
+// app/actions/language.ts
+import { type Action, redirect } from '@tsugo/core'
+import { z } from 'zod'
+
+export const schema = z.object({ language: z.enum(['en', 'pt']) })
+
+export default function language({ input, session }: Action<typeof schema>) {
+  session.set('language', input.language)
+
+  return redirect('/')
+}
+```
+
+Declare `language` in [`Tsugo.Session`](/docs/server/security/sessions), and the route `post('/language', 'language')` in `config/routes.ts`.
+
+### From the account
+
+A hook can choose the language for its request, for example from the database:
+
+```ts
+// app/hooks/account.ts
+import type { Context } from '@tsugo/core'
+import { i18n } from '@tsugo/i18n'
+
+import { findUser } from '@/models/user'
+
+async function chooseLanguage({ session }: Context) {
+  const user = await findUser(session.get('userId'))
+
+  if (user) await i18n.changeLanguage(user.language)
+}
+
+export const before = [{ action: chooseLanguage }]
+```
+
+It changes only this request. The other people keep their language, also at the same moment.
+
+### In an island
+
+```tsx
+// app/components/language.client.tsx
+import { useI18n } from '@tsugo/i18n'
+
+export default function Language() {
+  const { i18n, language } = useI18n()
+
+  return <button onClick={() => i18n.changeLanguage(language === 'en' ? 'pt' : 'en')}>{language}</button>
+}
+```
+
+This loads the other texts, changes all the islands without a reload, and keeps the choice in the cookie, if `detect` has it. The rest of the page came from the server, so it changes with the next page. For a page with texts from the server, use the link or the action above.
+
+## Outside a request
+
+A [worker](/docs/server/workers) or an [initializer](/docs/server/initializers) has no person, so `i18n.t()` is in the main language. Ask for another one:
+
+```ts
+// app/models/mail.ts
+import { i18n } from '@tsugo/i18n'
+
+export function subjectFor(user: { language: 'en' | 'pt' }) {
+  const t = i18n.getFixedT(user.language)
+
+  return t('mail.welcome')
+}
+```
+
+## In Go
+
+The texts are for TypeScript. An action in Go gets the language from a hook:
+
+```ts
+// app/hooks/index.ts
+import { i18n } from '@tsugo/i18n'
+
+const giveLanguage = () => ({ language: i18n.language })
+
+export const before = [{ action: giveLanguage }]
+```
+
+```go
+// app/actions/hello.go
+package actions
+
+import "go.tsugo.dev/sdk"
+
+type HelloValues struct {
+	Language string `json:"language"`
+}
+
+type HelloOutput struct {
+	Language string `json:"language"`
+}
+
+func Hello(c *tsugo.Ctx[HelloValues], in tsugo.None) (HelloOutput, error) {
+	return HelloOutput{Language: c.Values.Language}, nil
+}
+```
+
+## A static site
+
+A site without a server has a file for each language: `/cart` and `/pt/cart`. Only the address says the language, so `/cart` never sends a person to `/pt/cart`.
+
+## In a test
+
+A test with [`await tsugo()`](/docs/guides/testing) has the real texts. A test of only one component does not have the app, so `t('cart.title')` gives `cart.title`. Look for the key there.
