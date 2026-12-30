@@ -46,6 +46,34 @@ settings: {
 
 The app does not start without `SECRET_KEY`. Without `SENTRY_DSN` it starts, and `settings.sentryDsn` is `undefined`. Its type is `string | undefined`, so the build stops if you forget that. In Go, use `json:"sentryDsn,omitzero"`. This needs tsugo 0.14.
 
+## The environment
+
+`tsugo` says where the app runs:
+
+```ts
+import { tsugo } from '@tsugo/core'
+
+const deliver = tsugo.production ? resend(settings.resendKey) : mailpit()
+```
+
+`TSUGO_ENV` has the name. Without this variable, the name comes from the command:
+
+| Where | Name |
+|---|---|
+| `tsugo dev`, `tsugo console` | `development` |
+| The [tests](/docs/guides/testing) | `test` |
+| `tsugo build`, `tsugo start`, `out/server` | `production` |
+
+- `tsugo.development`, `tsugo.test`, `tsugo.staging` and `tsugo.production` are true or false. `tsugo.env` is the name.
+- Any other name works too: with `TSUGO_ENV=preview`, `tsugo.preview` is true. A name with a mistake is only false, because tsugo does not know your names.
+- `out/server` reads `TSUGO_ENV` when it starts. So one image is good for staging and for production: `TSUGO_ENV=staging ./out/server`.
+- In `tsugo.config.ts` and in a static site, it is the environment of the build.
+- In Go, `os.Getenv("TSUGO_ENV")` always has the name.
+- It works only on the server, and an island that imports it stops the build. Read it in `load`, and send the value to the island as a prop.
+- `TSUGO_ENV` does not choose the `.env` files below. The command does.
+
+For a value that changes, such as an address or a key, use a [setting](#optional-values). Use the environment for a decision in the code. This needs tsugo 0.26.
+
 ## Environment files
 
 Write the values that change between your computer and the server in `.env` files:

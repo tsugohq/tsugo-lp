@@ -1,0 +1,391 @@
+---
+title: Mail
+description: An email in React, from a form to a worker, and out with Resend or SMTP.
+order: 11.6
+icon: mail
+---
+
+tsugo has no mail library of its own. An email is a React component, a [dep](/docs/server/deps) sends it, and a [worker](/docs/server/workers/anway) does this in the background.
+
+This page follows one email from the browser to the person:
+
+1. A form calls the action `/signup`.
+2. The action saves the user, sends a job to Anway, and answers at once.
+3. The worker takes the job and finds the user.
+4. The mailer makes the HTML from React.
+5. The dep sends it: with Resend on the server, and to Mailpit on your computer.
+
+This needs tsugo 0.26, for `tsugo.production`.
+
+| File | Use |
+|---|---|
+| `app/deps/mailer.ts` | The connection. It is the only file that chooses the service |
+| `app/lib/mail/` | How to talk to a service: Resend, Mailpit or another one |
+| `app/mailers/` | The emails. One file has the subject and the text of one email |
+
+`app/mailers` and `app/lib/mail` are normal folders. tsugo does nothing special with them.
+
+## The form
+
+```tsx
+// app/components/signup_form.client.tsx
+import { type SubmitEvent, useState } from 'react'
+import { http } from '@tsugo/core/http'
+
+export default function SignupForm() {
+  const [text, setText] = useState('')
+
+  async function send(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const body = Object.fromEntries(new FormData(event.currentTarget)) as { name: string; email: string }
+    const result = await http.post('/signup', { body })
+
+    if (result.ok) return setText('Look at your email.')
+
+    setText(result.errors.email?.[0] ?? result.errors.name?.[0] ?? 'Try again later.')
+  }
+
+  return (
+    <form onSubmit={send}>
+      <input name="name" aria-label="Your name" autoComplete="name" required />
+      <input name="email" type="email" aria-label="Your email" autoComplete="email" required />
+
+      <button>Create an account</button>
+
+      <p role="status">{text}</p>
+    </form>
+  )
+}
+```
+
+## The action
+
+The action does not send the email. It sends a job, so the person does not wait for Resend:
+
+```ts
+// app/actions/signup.ts
+import { type Action, invalid } from '@tsugo/core'
+import { z } from 'zod'
+
+import { welcome } from '@/jobs/welcome'
+import { createUser } from '@/models/user'
+
+export const schema = z.object({ name: z.string().min(1).max(80), email: z.email() })
+
+export default async function signup({ anway, db, input }: Action<typeof schema>) {
+  const user = await createUser(db, input)
+
+  if (!user) return invalid({ email: ['This email has an account.'] })
+
+  await anway.push(welcome(user.id))
+
+  return { ok: true }
+}
+```
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ post }) => {
+  post('/signup', 'signup', { rate_limit: { to: 5, within: '1m' } })
+})
+```
+
+Anybody can call this action, and each call can send an email. The [limit of requests](/docs/server/routes#a-limit-of-requests) stops a program that calls it many times.
+
+## The job
+
+```ts
+// app/jobs/welcome.ts
+import Anway from '@anway/client'
+
+export const welcome = (userId: string): Anway.Job<[string]> =>
+  new Anway.Job('email.welcome', [userId], { queue: 'mailers', retry: 5 })
+```
+
+The job has only the `id`. The worker reads the user again, so it has the newest email, and no personal data stays in the queue.
+
+[Anway](/docs/server/workers/anway#start) has the other files: `app/deps/anway.ts` and `config/anway.ts`, with a worker for the queue `mailers`.
+
+## The worker
+
+The event `email.welcome` runs this file:
+
+```ts
+// app/workers/email/welcome.ts
+import type { Worker } from '@tsugo/anway'
+
+import type { welcome } from '@/jobs/welcome'
+import { welcomeMail } from '@/mailers/welcome'
+import { findUser } from '@/models/user'
+
+export default async function perform({ db, job, mailer, settings }: Worker<typeof welcome>) {
+  const user = await findUser(db, job.args[0])
+
+  // The person can delete the account before the job runs.
+  if (!user) return
+
+  await mailer.send(welcomeMail(user, settings.appUrl), job.jid)
+}
+```
+
+If Resend does not answer, `send` gives an error, and Anway tries the job again. `job.jid` is the same each time, so Resend does not send a second email.
+
+## The email
+
+A function gives the address, the subject and the component:
+
+```tsx
+// app/mailers/welcome.tsx
+import type { Mail } from '@/lib/mail/types'
+import { MailLayout } from '@/mailers/layout'
+
+type User = { name: string; email: string }
+
+export const welcomeMail = (user: User, appUrl: string): Mail => ({
+  to: user.email,
+  subject: `Welcome, ${user.name}`,
+  body: <Welcome name={user.name} appUrl={appUrl} />,
+})
+
+function Welcome({ name, appUrl }: { name: string; appUrl: string }) {
+  return (
+    <MailLayout>
+      <h1 style={{ fontSize: 24 }}>Hello, {name}</h1>
+
+      <p>Your account is ready.</p>
+
+      <a href={`${appUrl}/start`} style={{ color: '#0f766e' }}>Start here</a>
+    </MailLayout>
+  )
+}
+```
+
+The layout is one more component, for all the emails:
+
+```tsx
+// app/mailers/layout.tsx
+import type { ReactNode } from 'react'
+
+const PAGE = { margin: 0, padding: 24, background: '#f5f5f4', color: '#1c1917', fontFamily: 'Arial, sans-serif' }
+const CARD = { maxWidth: 560, margin: '0 auto', padding: 32, background: '#ffffff' }
+
+export function MailLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </head>
+
+      <body style={PAGE}>
+        <div style={CARD}>{children}</div>
+      </body>
+    </html>
+  )
+}
+```
+
+React makes the text safe: a user with the name `<b>Ana</b>` cannot add HTML to the email.
+
+An email is not a page, so a few things are different:
+
+- **Use `style`.** The email has no file of CSS, and the classes of Tailwind do nothing.
+- **Write complete addresses,** for links and images: `https://shop.example.com/logo.png`.
+- **It has no JavaScript.** `useState`, `onClick` and islands do nothing.
+
+## The connection
+
+The dep chooses the service, changes React into HTML, and sends it:
+
+```ts
+// app/deps/mailer.ts
+import { dep, tsugo } from '@tsugo/core'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import { mailpit } from '@/lib/mail/mailpit'
+import { resend } from '@/lib/mail/resend'
+import type { Mail } from '@/lib/mail/types'
+
+export default dep({
+  start({ settings }) {
+    const deliver = tsugo.production ? resend(settings.resendKey) : mailpit()
+
+    return {
+      async send({ to, subject, body }: Mail, key?: string) {
+        const html = `<!doctype html>${renderToStaticMarkup(body)}`
+
+        await deliver({ from: settings.mailFrom, to, subject, html }, key)
+      },
+    }
+  },
+})
+```
+
+[`tsugo.production`](/docs/reference/config#the-environment) is true in the program that `tsugo build` makes. `tsugo dev`, the tests and a staging server are not production, so they never send an email to a real person.
+
+```ts
+// app/lib/mail/types.ts
+import type { ReactElement } from 'react'
+
+/** What a mailer gives. */
+export type Mail = { to: string; subject: string; body: ReactElement }
+
+/** What a service receives. */
+export type Message = { from: string; to: string; subject: string; html: string }
+
+/** Two calls with the same key send only one email, if the service can do it. */
+export type Deliver = (message: Message, key?: string) => Promise<void>
+```
+
+Resend needs only one request, so there is no library to install:
+
+```ts
+// app/lib/mail/resend.ts
+import type { Deliver } from '@/lib/mail/types'
+
+export function resend(apiKey?: string): Deliver {
+  if (!apiKey) throw new Error('RESEND_API_KEY has no value')
+
+  return async (message, key) => {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'authorization': `Bearer ${apiKey}`,
+        'content-type': 'application/json',
+        ...(key && { 'idempotency-key': key }),
+      },
+      body: JSON.stringify(message),
+      signal: AbortSignal.timeout(10_000),
+    })
+
+    if (!response.ok) throw new Error(`Resend answered ${response.status}: ${await response.text()}`)
+  }
+}
+```
+
+Resend also makes the version without HTML, and keeps the key for 24 hours. Without `RESEND_API_KEY`, the server does not start, so you do not find it with the first email.
+
+```ts
+// tsugo.config.ts
+import { anway } from '@tsugo/anway'
+import { defineConfig, env } from '@tsugo/core'
+
+export default defineConfig({
+  name: 'Shop',
+  url: env('APP_URL'),
+  output: 'server',
+  settings: {
+    appUrl: env('APP_URL'),
+    mailFrom: env('MAIL_FROM'),
+    resendKey: env('RESEND_API_KEY', { optional: true }),
+  },
+  plugins: [anway()],
+})
+```
+
+```sh
+# .env
+APP_URL=http://localhost:3000
+MAIL_FROM=Shop <hello@shop.example.com>
+RESEND_API_KEY=
+```
+
+`MAIL_FROM` needs a domain that you verified in Resend. On your computer, any address works.
+
+## On your computer
+
+[Mailpit](https://mailpit.axllent.org) is a mail server for development. It receives all the emails, sends none, and shows them in a page. Put it in `compose.yml`:
+
+```yaml
+# compose.yml
+services:
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+```
+
+```sh
+docker compose up -d mailpit
+```
+
+It speaks SMTP, so its file uses [Nodemailer](https://nodemailer.com):
+
+```sh
+pnpm add nodemailer
+pnpm add -D @types/nodemailer
+```
+
+```ts
+// app/lib/mail/mailpit.ts
+import { createTransport } from 'nodemailer'
+
+import type { Deliver } from '@/lib/mail/types'
+
+export function mailpit(address = 'smtp://127.0.0.1:1025'): Deliver {
+  const transport = createTransport(address)
+
+  return async message => {
+    await transport.sendMail(message)
+  }
+}
+```
+
+Run `tsugo dev`, send the form, and open `http://localhost:8025`. `tsugo dev` also runs the worker, so the email arrives as on the server, but from an [Anway server](/docs/server/workers/anway#start) on your computer.
+
+## Another service
+
+Write one more file in `app/lib/mail`, and choose it in the dep. No email changes.
+
+For a service with SMTP, the file of Mailpit is enough. Only the address is different, with the user and the password: `smtps://user:password@smtp.example.com`. SMTP has no key, so a job that runs two times can send two emails.
+
+A staging server, with `TSUGO_ENV=staging`, also uses Mailpit. Run one next to it, and give its address: `mailpit(settings.mailpitUrl)`.
+
+## Without a job server
+
+A small app can send the email in the action. The person then waits for the service, and an error of the service is an error of the action:
+
+```ts
+await mailer.send(welcomeMail(user, settings.appUrl))
+```
+
+## In the language of the person
+
+A worker has no request, so it does not know the language of the browser. Keep the language with the user, and ask [`@tsugo/i18n`](/docs/guides/translations#outside-a-request) for it:
+
+```tsx
+const t = i18n.getFixedT(user.language)
+
+return {
+  to: user.email,
+  subject: t('welcome.subject', { name: user.name }),
+  body: <Welcome title={t('welcome.title')} text={t('welcome.text')} />,
+}
+```
+
+## Test
+
+The email is the result of a function, so a test needs no service:
+
+```tsx
+// test/mailers/welcome.test.tsx
+import { renderToStaticMarkup } from 'react-dom/server'
+import { expect, test } from 'vitest'
+
+import { welcomeMail } from '@/mailers/welcome'
+
+test('the email has the name and the link', () => {
+  const { to, subject, body } = welcomeMail({ name: 'Ana', email: 'ana@example.com' }, 'https://shop.example.com')
+  const html = renderToStaticMarkup(body)
+
+  expect([to, subject]).toEqual(['ana@example.com', 'Welcome, Ana'])
+  expect(html).toContain('Hello, Ana')
+  expect(html).toContain('href="https://shop.example.com/start"')
+})
+```
+
+To see a real email, use a key of Resend and send it to `delivered@resend.dev`. This address accepts the email, and it does not hurt the reputation of your domain.

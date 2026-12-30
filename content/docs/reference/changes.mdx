@@ -6,6 +6,11 @@ icon: book-open
 
 All the `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.26
+
+- [`tsugo.development`](/docs/reference/config#the-environment), `tsugo.staging` and `tsugo.production` say where the app runs, from `TSUGO_ENV`.
+- [Mail](/docs/server/mail) is a new page: an email in React, from a form to a worker, with Resend and Mailpit.
+
 ## 0.25
 
 - [`@tsugo/i18n`](/docs/guides/translations) is a new package: one page in many languages. `i18n.t()` gives the text in the language of the person, from the address, the cookie, the session or the browser, and a wrong key stops the build.
