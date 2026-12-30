@@ -6,6 +6,13 @@ icon: book-open
 
 The three `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.27
+
+- [`useNavigate()`](/docs/guides/address#open-a-page-from-the-code) opens a page from the code of an island, without a reload if the app has the plugin of Turbo.
+- [`useNavigation()`](/docs/guides/address#show-that-the-page-waits) says if a page or a form is on its way.
+- [`useMatch('/orders/:id')`](/docs/guides/address#the-menu-item-of-this-page) compares the address with a pattern.
+- [From React Router or Next](/docs/guides/from-react) is a new page: where each piece that you know is in tsugo.
+
 ## 0.26
 
 - [`tsugo.env.production`](/docs/reference/config#the-environment), `tsugo.env.staging` and `tsugo.env.development` say where the app runs, from `TSUGO_ENV`.

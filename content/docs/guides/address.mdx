@@ -1,11 +1,11 @@
 ---
 title: Address hooks
-description: useLocation, useParams and useSearchParams, for islands.
+description: Read the address, change it, and open a page, from an island.
 order: 5
 icon: compass
 ---
 
-These React hooks read the address of the page. They come from `@tsugo/core/location`, and work in [`.client.tsx` files](/docs/guides/islands).
+These React hooks are for the address of the page. If you know React Router, the names are the same: see [From React Router or Next](/docs/guides/from-react). They come from `@tsugo/core/location`, and work in [`.client.tsx` files](/docs/guides/islands).
 
 ```tsx
 import { useLocation, useParams, useSearchParams } from '@tsugo/core/location'
@@ -28,10 +28,17 @@ export default function Filters() {
 | `useLocation()` | `pathname`, `search` and `hash` |
 | `useParams()` | The parameters of the page: `[id].tsx` gives `id` |
 | `useSearchParams()` | The query, and a function that changes it |
+| `useMatch('/orders/:id')` | `pathname` and `params` if the address is like this one, or `null` |
+| `useNavigate()` | A function that opens a page |
+| `useNavigation()` | `state`: what the page waits for |
+
+`useMatch`, `useNavigate` and `useNavigation` need tsugo 0.27.
+
+## Change the query
 
 - `setQuery` changes only the names that you give. `null` removes a name, and a list writes a name more than one time.
 - All the islands of the page see the change, and the button "back" goes to the old value. `setQuery({ page: 2 }, { replace: true })` makes no step for "back".
-- `setQuery` does not run `load` again. Get new data with [`http`](/docs/server/protocols/http), or use a link: `<a href="?month=2026-02">`.
+- `setQuery` does not run `load` again. For new data, open the address: `navigate('?month=2026-02')`, or `<a href="?month=2026-02">`.
 - In a static site, the HTML has no query. The island gets it when it starts in the browser.
 
 ## A filter that stays in the address
@@ -72,6 +79,70 @@ export default function MenuLink({ href, title }: { href: string; title: string 
 }
 ```
 
+For a section of the site, `useMatch('/orders/*')` accepts `/orders` and all that is below it:
+
+```tsx
+const isOrders = useMatch('/orders/*')
+
+<a href="/orders" aria-current={isOrders ? 'true' : undefined}>Orders</a>
+```
+
+The pattern is as in [the routes](/docs/server/routes): `/orders/:id`, or `/files/*path` for the rest of an address. The types know the names: `useMatch('/orders/:id')?.params.id`.
+
+## Open a page from the code
+
+A link is always better if the person clicks on it. `useNavigate` is for the code that decides, for example after it saves something:
+
+```tsx
+'use client'
+
+import { http } from '@tsugo/core/http'
+import { useNavigate } from '@tsugo/core/location'
+
+export default function NewOrder() {
+  const navigate = useNavigate()
+
+  async function create() {
+    const order = await http.post('/orders', { body: { size: 1 } })
+
+    if (order.ok) navigate(`/orders/${order.data.id}`)
+  }
+
+  return <button onClick={create}>New order</button>
+}
+```
+
+- With [the plugin of Turbo](/docs/turbo), the page changes without a reload. Without it, the browser does a normal load. The code is the same.
+- `navigate('/orders', { replace: true })` makes no step for "back".
+- `navigate(-1)` is "back", and `navigate(1)` is "forward".
+- The address is as in a link: `/orders`, `?page=2`, `#top`, or another site.
+
+<Callout type="warning" title="An address from the person">
+  Do not give `navigate` an address that comes from the query, for example `?next=`. It can go to another site. Accept only the addresses that you know.
+</Callout>
+
+## Show that the page waits
+
+```tsx
+'use client'
+
+import { useNavigation } from '@tsugo/core/location'
+
+export default function Waiting() {
+  const { state } = useNavigation()
+
+  return <p role="status">{state === 'idle' ? '' : 'One moment…'}</p>
+}
+```
+
+| `state` | When |
+|---|---|
+| `'idle'` | The page waits for nothing |
+| `'loading'` | The next page is on its way, after a link, `navigate` or a form |
+| `'submitting'` | A form of the page waits for its action |
+
+It needs the plugin of Turbo. Without it, the state is always `'idle'`, because the browser itself changes the page. A `<turbo-frame>` and a live refresh do not change the state.
+
 ## On the server
 
 A page, a layout and an action do not use these hooks. They receive the values:
@@ -81,5 +152,6 @@ A page, a layout and an action do not use these hooks. They receive the values:
 | `useParams()` | `params` |
 | `useSearchParams()` | `query` |
 | `useLocation()` | `new URL(request.url)` |
+| `useNavigate()` | `return redirect('/orders')` |
 
 In a static site, the build stops if a file that is not an island uses `useSearchParams`, because the HTML is made before anybody opens it.

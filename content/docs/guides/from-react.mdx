@@ -1,0 +1,46 @@
+---
+title: From React Router or Next
+description: Where each piece that you know is in tsugo, and what does not exist.
+order: 5.1
+icon: git-branch
+---
+
+In a React app with a router, the browser makes all the screens. In tsugo, each address is a page that comes ready from the server, and React runs in the browser only in the [islands](/docs/guides/islands).
+
+With [the plugin of Turbo](/docs/turbo), a normal link changes the page without a reload, and starts to load it when the pointer is on the link. So there is no `<Link>`.
+
+## The address
+
+| React Router | Next | tsugo |
+|---|---|---|
+| `<Link to="/orders">` | `<Link href="/orders">` | `<a href="/orders">` |
+| `<NavLink>` | `usePathname()` | [`useMatch('/orders/*')`](/docs/guides/address#the-menu-item-of-this-page) |
+| `useNavigate()` | `useRouter().push()` | [`useNavigate()`](/docs/guides/address#open-a-page-from-the-code) |
+| `navigate(-1)` | `router.back()` | `navigate(-1)` |
+| `useNavigation()` | `loading.tsx` | [`useNavigation()`](/docs/guides/address#show-that-the-page-waits), or a [`<turbo-frame>`](/docs/turbo/dashboard) that loads alone |
+| `useMatch()` | | [`useMatch()`](/docs/guides/address) |
+| `useLocation()` | `usePathname()` | [`useLocation()`](/docs/guides/address) |
+| `useParams()` | `useParams()` | [`useParams()`](/docs/guides/address), and `params` in `load` |
+| `useSearchParams()` | `useSearchParams()` | [`useSearchParams()`](/docs/guides/address), and `query` in `load` |
+| `useSubmit()` | `form.requestSubmit()` | `form.requestSubmit()`, as in [a live filter](/docs/turbo/links) |
+
+## The pages and the data
+
+| React Router | Next | tsugo |
+|---|---|---|
+| `routes.ts` | `app/orders/[id]/page.tsx` | [`app/views/orders/[id].tsx`](/docs/guides/pages) |
+| `<Outlet>` | `layout.tsx` | [`_layout.tsx`](/docs/guides/layouts), with `children` |
+| `loader` | A server component | [`load`](/docs/guides/data) |
+| `action` | A server action | [`app/actions`](/docs/server/actions), with a line in [`config/routes.ts`](/docs/server/routes) |
+| `useFetcher()` | `fetch` | [`http`](/docs/server/protocols/http), with the types of your actions |
+| `redirect()` | `redirect()` | `redirect()` |
+| `middleware` | `proxy.ts` | [Hooks](/docs/server/hooks) |
+| `meta` | `metadata` | `<title>` in the page, and [`seo`](/docs/guides/seo) |
+| `ErrorBoundary` | `error.tsx` | [`_500.tsx`](/docs/guides/pages#the-page-for-an-error) |
+
+## What is different
+
+- **The state of a page ends with the page.** To keep an island from page to page, for example a player, put it in an element with an `id` and `data-turbo-permanent`.
+- **Islands do not share a context.** Values that all of them need go in the address, or in a store outside React.
+- **There is no Browser, Hash or Memory router.** The addresses are real, and the server knows each one.
+- **A new page needs the network.** An [installed app](/docs/guides/pwa) shows its offline page without it.

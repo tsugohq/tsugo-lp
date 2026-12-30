@@ -86,4 +86,4 @@ Each page of this guide has all the files of its example, and uses the config an
 - `data-turbo="false"` on a link, a form or a part of the page gives the normal behavior of the browser.
 - An island that must stay from page to page, for example a player, goes in an element with an `id` and `data-turbo-permanent`.
 - After "back", an island starts again from its props.
-- In an island, use `window.Turbo`. An import of `@hotwired/turbo` starts a second copy.
+- In an island, [`useNavigate` opens a page](/docs/guides/address#open-a-page-from-the-code), and `useNavigation` says that one is on its way. For the rest, use `window.Turbo`. An import of `@hotwired/turbo` starts a second copy.
