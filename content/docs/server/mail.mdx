@@ -15,7 +15,7 @@ This page follows one email from the browser to the person:
 4. The mailer makes the HTML from React.
 5. The dep sends it: with Resend on the server, and to Mailpit on your computer.
 
-This needs tsugo 0.26, for `tsugo.production`.
+This needs tsugo 0.26, for `tsugo.env`.
 
 | File | Use |
 |---|---|
@@ -202,16 +202,16 @@ The dep chooses the service, changes React into HTML, and sends it:
 
 ```ts
 // app/deps/mailer.ts
-import { dep, tsugo } from '@tsugo/core'
+import tsugo from '@tsugo/core'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { mailpit } from '@/lib/mail/mailpit'
 import { resend } from '@/lib/mail/resend'
 import type { Mail } from '@/lib/mail/types'
 
-export default dep({
+export default tsugo.dep({
   start({ settings }) {
-    const deliver = tsugo.production ? resend(settings.resendKey) : mailpit()
+    const deliver = tsugo.env.production ? resend(settings.resendKey) : mailpit()
 
     return {
       async send({ to, subject, body }: Mail, key?: string) {
@@ -224,7 +224,7 @@ export default dep({
 })
 ```
 
-[`tsugo.production`](/docs/reference/config#the-environment) is true in the program that `tsugo build` makes. `tsugo dev`, the tests and a staging server are not production, so they never send an email to a real person.
+[`tsugo.env.production`](/docs/reference/config#the-environment) is true in the program that `tsugo build` makes. `tsugo dev`, the tests and a staging server are not production, so they never send an email to a real person.
 
 ```ts
 // app/lib/mail/types.ts

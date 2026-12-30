@@ -8,7 +8,8 @@ All the `@tsugo` packages have the same version, so update them together. The [c
 
 ## 0.26
 
-- [`tsugo.development`](/docs/reference/config#the-environment), `tsugo.staging` and `tsugo.production` say where the app runs, from `TSUGO_ENV`.
+- [`tsugo.env.production`](/docs/reference/config#the-environment), `tsugo.env.staging` and `tsugo.env.development` say where the app runs, from `TSUGO_ENV`.
+- [`import tsugo from '@tsugo/core'`](/docs/reference/config#one-import) has all of the library in one name: `tsugo.dep()`, `tsugo.redirect()`, `tsugo.Action`.
 - [Mail](/docs/server/mail) is a new page: an email in React, from a form to a worker, with Resend and Mailpit.
 
 ## 0.25

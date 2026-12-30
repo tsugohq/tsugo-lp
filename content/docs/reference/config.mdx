@@ -48,13 +48,15 @@ The app does not start without `SECRET_KEY`. Without `SENTRY_DSN` it starts, and
 
 ## The environment
 
-`tsugo` says where the app runs:
+`tsugo.env` says where the app runs:
 
 ```ts
-import { tsugo } from '@tsugo/core'
+import tsugo from '@tsugo/core'
 
-const deliver = tsugo.production ? resend(settings.resendKey) : mailpit()
+const deliver = tsugo.env.production ? resend(settings.resendKey) : mailpit()
 ```
+
+It is the same `env` that reads a variable in the config, so `import { env } from '@tsugo/core'` works too: `env('APP_URL')` and `env.production`.
 
 `TSUGO_ENV` has the name. Without this variable, the name comes from the command:
 
@@ -64,15 +66,33 @@ const deliver = tsugo.production ? resend(settings.resendKey) : mailpit()
 | The [tests](/docs/guides/testing) | `test` |
 | `tsugo build`, `tsugo start`, `out/server` | `production` |
 
-- `tsugo.development`, `tsugo.test`, `tsugo.staging` and `tsugo.production` are true or false. `tsugo.env` is the name.
-- Any other name works too: with `TSUGO_ENV=preview`, `tsugo.preview` is true. A name with a mistake is only false, because tsugo does not know your names.
+- `env.development`, `env.test`, `env.staging` and `env.production` are true or false. `env.name` is the name.
+- Any other name works too: with `TSUGO_ENV=preview`, `env.preview` is true. A name with a mistake is only false, because tsugo does not know your names.
 - `out/server` reads `TSUGO_ENV` when it starts. So one image is good for staging and for production: `TSUGO_ENV=staging ./out/server`.
 - In `tsugo.config.ts` and in a static site, it is the environment of the build.
 - In Go, `os.Getenv("TSUGO_ENV")` always has the name.
-- It works only on the server, and an island that imports it stops the build. Read it in `load`, and send the value to the island as a prop.
+- It works only on the server, and an island that uses it stops the build. Read it in `load`, and send the value to the island as a prop.
 - `TSUGO_ENV` does not choose the `.env` files below. The command does.
 
 For a value that changes, such as an address or a key, use a [setting](#optional-values). Use the environment for a decision in the code. This needs tsugo 0.26.
+
+## One import
+
+`import tsugo from '@tsugo/core'` has all of the library, also the types. These two files are the same:
+
+```ts
+import tsugo from '@tsugo/core'
+
+export default ({ params }: tsugo.Action) => tsugo.redirect(`/orders/${params.id}`)
+```
+
+```ts
+import { type Action, redirect } from '@tsugo/core'
+
+export default ({ params }: Action) => redirect(`/orders/${params.id}`)
+```
+
+This needs tsugo 0.26.
 
 ## Environment files
 
