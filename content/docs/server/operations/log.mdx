@@ -29,4 +29,8 @@ If a program reads your logs, such as Loki or Datadog, write `logs: 'json'` in `
 
 ## Is the server ready?
 
-`GET /up` answers `ok` with the status 200. The port opens only after the deps start, so a deploy can wait for this answer. It is not in the log. If your app has a page or an action at `/up`, yours answers.
+`GET /up` answers `ok` with the status 200. The port opens only after the deps start, so a deploy can wait for this answer. It is not in the log.
+
+A new app has the route in `config/routes.ts` and the action in `app/actions/up.ts`, so you can change what it looks at. An app without them gets the answer from tsugo.
+
+A proxy often asks with the name of the container. `/up` answers with any name, also with one that is not valid in an address, such as `web.5185`.
