@@ -154,11 +154,11 @@ export default async function videos({ request, settings }: Action) {
 
 Here the body is only the file, and not a form. An island sends it with `http.post('/videos', { body: file })`.
 
-If your files are in S3, R2 or another storage, an address that is signed for one upload is better: the browser sends the file there, and your server does not see it. Bun makes one with `new S3Client({ … }).presign(name, { method: 'PUT', expiresIn: 600 })`.
+If your files are in S3, R2 or another storage, [a link for one upload](/docs/server/storage#send-a-large-file-from-the-browser) is better: the browser sends the file there, and your server does not see it.
 
 ## Be careful
 
 - **Never use the name that the browser sends** as the name of the file on the disk. It can be `../../app/server`.
 - **The type is also from the browser.** A person can send any file as `image/png`. If it is important, open the image with a library.
-- **A container loses its disk** at the next deploy. Use a volume or a storage such as S3.
+- **A container loses its disk** at the next deploy. Use a volume, or [a storage](/docs/server/storage) such as S3 or R2.
 - **Serve the files from another host.** An HTML or JavaScript file of a person on your own site can act as your site.

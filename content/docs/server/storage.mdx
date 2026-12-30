@@ -1,0 +1,400 @@
+---
+title: Storage
+description: Files in S3, R2 and other storages, with a dep and no plugin.
+order: 11.5
+icon: package
+---
+
+tsugo has no storage library of its own. A [dep](/docs/server/deps) makes the connection, and your app receives the complete client. Each bucket has a name:
+
+```ts
+await storage.avatars.write('ana.webp', photo)
+
+const link = storage.invoices.presign('42.pdf', { expiresIn: 600 })
+```
+
+`avatars` and `invoices` are normal clients of [S3 in Bun](https://bun.com/docs/runtime/s3), so everything in the documentation of Bun works here.
+
+## Why there is no plugin
+
+- **R2 uses the API of S3.** Cloudflare R2, and most of the other storages, accept the requests of S3. Only the address and the keys change. R2 does not have a few of the functions, and this page says which ones matter.
+- **The client already exists.** It comes with Bun, so there is nothing to install.
+- **A plugin would give you less.** It would have its own `put` and `get`, and each option of S3 would wait for a new version of it. With a dep, you have all the methods of the client from the first day.
+- **You can change it.** The client is in one file. [Another client](#when-you-need-more) goes in the same place.
+
+So tsugo does only its part: it makes the client when the server starts, and gives it by name to each function.
+
+## The connection
+
+The config says what the app needs. If a value is missing, the server does not start:
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+
+export default defineConfig({
+  name: 'Shop',
+  url: env('APP_URL'),
+  output: 'server',
+  settings: {
+    s3Endpoint: env('S3_ENDPOINT'),
+    s3Region: env('S3_REGION'),
+    s3KeyId: env('S3_ACCESS_KEY_ID'),
+    s3Secret: env('S3_SECRET_ACCESS_KEY'),
+  },
+})
+```
+
+The dep has one client for each bucket:
+
+```ts
+// app/deps/storage.ts
+import { S3Client } from 'bun'
+import { dep } from '@tsugo/core'
+
+export default dep({
+  start({ settings }) {
+    const s3 = {
+      endpoint: settings.s3Endpoint,
+      region: settings.s3Region,
+      accessKeyId: settings.s3KeyId,
+      secretAccessKey: settings.s3Secret,
+    }
+
+    return {
+      avatars: new S3Client({ ...s3, bucket: 'avatars' }),
+      invoices: new S3Client({ ...s3, bucket: 'invoices' }),
+    }
+  },
+})
+```
+
+The code is the same for S3 and R2. Only `.env` is different:
+
+<Tabs>
+<Tab label="Amazon S3">
+
+```sh
+S3_ENDPOINT=https://s3.us-east-1.amazonaws.com
+S3_REGION=us-east-1
+S3_ACCESS_KEY_ID=
+S3_SECRET_ACCESS_KEY=
+```
+
+The region is in the address too. Make the keys in IAM, for a user that can only use these buckets.
+
+</Tab>
+<Tab label="Cloudflare R2">
+
+```sh
+S3_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com
+S3_REGION=auto
+S3_ACCESS_KEY_ID=
+S3_SECRET_ACCESS_KEY=
+```
+
+The region of R2 is always `auto`. Make the keys in the page of R2, with an API token for these buckets.
+
+</Tab>
+</Tabs>
+
+A client does not connect until its first request. So a wrong key gives an error in that request, and not when the server starts.
+
+### S3 and R2 in the same app
+
+Add the settings of R2, for example `r2Endpoint`, and make a second object `r2` next to `s3`:
+
+```ts
+return {
+  avatars: new S3Client({ ...r2, bucket: 'avatars' }),
+  invoices: new S3Client({ ...s3, bucket: 'invoices' }),
+}
+```
+
+The actions do not change, because they know only the names.
+
+## The usual work
+
+| To do | Code |
+|---|---|
+| Write | `await storage.avatars.write(name, file, { type: 'image/webp' })` |
+| Read | `await storage.avatars.file(name).text()`, or `.json()`, `.bytes()`, `.stream()` |
+| Is it there? | `await storage.avatars.exists(name)` |
+| Its size and type | `await storage.avatars.stat(name)` |
+| List, up to 1000 | `await storage.avatars.list({ prefix: 'ana/' })` |
+| Delete | `await storage.avatars.delete(name)` |
+| A link for some time | `storage.avatars.presign(name, { expiresIn: 600 })` |
+
+Bun sends a large file in parts, and `.writer()` writes one while it arrives.
+
+## Keep a file from a form
+
+The action receives the file as in [Uploads](/docs/server/uploads), and writes it to the bucket in place of the disk:
+
+```ts
+// app/actions/photos.ts
+import type { Action } from '@tsugo/core'
+import { z } from 'zod'
+
+export const schema = z.object({
+  photo: z.file().max(5_000_000).mime(['image/png', 'image/jpeg']),
+})
+
+export default async function photos({ input, storage }: Action<typeof schema>) {
+  const { photo } = input
+  const name = `${crypto.randomUUID()}.${photo.type.split('/')[1]}`
+
+  await storage.avatars.write(name, photo, { type: photo.type })
+
+  return { name }
+}
+```
+
+Keep the name in the database. The bucket has the file, and the database knows who it belongs to.
+
+## A private file
+
+The bucket stays closed. The action checks the person, and then sends the browser to a link that works for one minute:
+
+```ts
+// app/actions/invoices/[id].ts
+import { type Action, notFound, redirect } from '@tsugo/core'
+
+import { findInvoice } from '@/models/invoice'
+import type { User } from '@/models/user'
+
+export default async function invoice({ db, params, storage, user }: Action & { user: User }) {
+  const found = await findInvoice(db, user.id, params.id!)
+
+  if (!found) return notFound()
+
+  return redirect(storage.invoices.presign(found.file, { expiresIn: 60, contentDisposition: 'attachment; filename="invoice.pdf"' }))
+}
+```
+
+- It is `GET /invoices/:id`, and needs no line in the routes. [A hook](/docs/server/hooks) gives `user`.
+- `presign` makes no request, so it needs no `await`.
+- Anybody who has the link can open the file until the time ends. Without `expiresIn`, that is one day. The longest time is 7 days.
+
+## Send a large file from the browser
+
+A video does not need to go through your server. The action gives a link for one upload, and the browser sends the file to the bucket:
+
+```ts
+// app/actions/videos.ts
+import type { Action } from '@tsugo/core'
+
+export default function videos({ storage }: Action) {
+  const name = `${crypto.randomUUID()}.mp4`
+
+  return { name, url: storage.avatars.presign(name, { method: 'PUT', expiresIn: 600 }) }
+}
+```
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ post }) => {
+  post('/photos', 'photos')
+  post('/videos', 'videos')
+})
+```
+
+```tsx
+// app/components/video_form.client.tsx
+import { type ChangeEvent, useState } from 'react'
+import { http } from '@tsugo/core/http'
+
+export default function VideoForm() {
+  const [text, setText] = useState('')
+
+  async function send(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0]
+
+    if (!file) return
+
+    setText('Sending…')
+
+    const link = await http.post('/videos')
+
+    if (!link.ok) return setText('Try again')
+
+    const sent = await fetch(link.data.url, { method: 'PUT', body: file }).catch(() => null)
+
+    setText(sent?.ok ? 'Sent' : 'Try again')
+  }
+
+  return (
+    <label>
+      Video <input type="file" accept="video/mp4" onChange={send} />
+
+      <span role="status">{text}</span>
+    </label>
+  )
+}
+```
+
+The bucket must accept your site. This is the CORS policy, for S3 and for R2:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://shop.example.com"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["Content-Type"]
+  }
+]
+```
+
+- With the [content policy](/docs/server/security/headers), add the address of the bucket to `connect`.
+- The link does not limit the size or the type of the file. After the upload, look at them with `storage.avatars.stat(name)`, and delete a file that is not correct.
+- Give a link only to a person who signed in, and add a [limit of requests](/docs/server/routes#a-limit-of-requests).
+- R2 does not accept the uploads of S3 that use a form with `POST`. `PUT` works in both.
+
+## A public file
+
+For photos that anybody can see, open the bucket to the internet, with your own domain. The address needs no signature:
+
+```tsx
+<img src={`https://files.example.com/${photo.name}`} alt="" />
+```
+
+| | How |
+|---|---|
+| Amazon S3 | CloudFront in front of the bucket, with your domain |
+| Cloudflare R2 | A custom domain in the settings of the bucket. The address `r2.dev` has a limit of requests, and is only for development |
+
+Use one bucket for public files and another for private ones. R2 has no `acl`, so one file cannot be public alone. And a signed link of R2 does not work with your domain, only with the address of the endpoint.
+
+## When you need more
+
+The client of Bun does not copy a file inside the storage, and does not make or change a bucket. For these, use the client of Amazon. It has the complete API, and it also works with R2:
+
+```sh
+pnpm add @aws-sdk/client-s3
+```
+
+```ts
+// app/deps/s3.ts
+import { S3Client } from '@aws-sdk/client-s3'
+import { dep } from '@tsugo/core'
+
+export default dep({
+  start: ({ settings }) =>
+    new S3Client({
+      endpoint: settings.s3Endpoint,
+      region: settings.s3Region,
+      credentials: { accessKeyId: settings.s3KeyId, secretAccessKey: settings.s3Secret },
+      forcePathStyle: true,
+    }),
+
+  stop: s3 => s3.destroy(),
+})
+```
+
+```ts
+// app/models/archive.ts
+import { CopyObjectCommand } from '@aws-sdk/client-s3'
+
+export async function archive(s3: Tsugo.Deps['s3'], file: string) {
+  await s3.send(new CopyObjectCommand({ Bucket: 'invoices', Key: `archive/${file}`, CopySource: `invoices/${file}` }))
+}
+```
+
+It is one more dep, next to `storage`. You can use the two, or only this one.
+
+## In Go
+
+An action in Go does not receive the deps of TypeScript. It opens its own client, with the same values of `.env`:
+
+```sh
+go get github.com/aws/aws-sdk-go-v2/service/s3 github.com/aws/aws-sdk-go-v2/credentials
+```
+
+```go
+// app/models/storage/storage.go
+// Package storage keeps files in S3 or R2.
+package storage
+
+import (
+	"context"
+	"io"
+	"os"
+	"sync"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+)
+
+// One client for the life of the program.
+var client = sync.OnceValue(func() *s3.Client {
+	return s3.New(s3.Options{
+		BaseEndpoint: aws.String(os.Getenv("S3_ENDPOINT")),
+		Region:       os.Getenv("S3_REGION"),
+		Credentials:  credentials.NewStaticCredentialsProvider(os.Getenv("S3_ACCESS_KEY_ID"), os.Getenv("S3_SECRET_ACCESS_KEY"), ""),
+		UsePathStyle: true,
+	})
+})
+
+func Write(ctx context.Context, bucket, name, contentType string, file io.ReadSeeker) error {
+	_, err := client().PutObject(ctx, &s3.PutObjectInput{
+		Bucket:      &bucket,
+		Key:         &name,
+		ContentType: &contentType,
+		Body:        file,
+	})
+
+	return err
+}
+```
+
+```go
+// app/actions/documents.go
+package actions
+
+import (
+	"crypto/rand"
+	"mime/multipart"
+
+	"example.com/my-app/app/models/storage"
+	"go.tsugo.dev/sdk"
+)
+
+type DocumentsInput struct {
+	Document *multipart.FileHeader `json:"document" validate:"required"`
+}
+
+type DocumentsOutput struct {
+	Name string `json:"name"`
+}
+
+func Documents(c *tsugo.Ctx[tsugo.None], in DocumentsInput) (out DocumentsOutput, err error) {
+	document, err := in.Document.Open()
+
+	if err != nil {
+		return out, err
+	}
+
+	defer document.Close()
+
+	out.Name = rand.Text() + ".pdf"
+
+	return out, storage.Write(c, "invoices", out.Name, "application/pdf", document)
+}
+```
+
+The route is `post('/documents', 'documents')`.
+
+## On your computer
+
+Make other buckets only for development, with their own keys, and put the keys in your `.env`. You then test with the real storage, and cannot delete a file of a customer.
+
+With a program that has the API of S3 on your computer, write its address in `S3_ENDPOINT`, for example `http://localhost:9000`.
+
+## Be careful
+
+- **Choose the name of the file yourself**, as in the examples. Two people can send `photo.png`, and the second one replaces the first.
+- **The keys stay on the server.** An island never receives them, only a link.
+- **Give the keys only what they need:** these buckets, and no others.
