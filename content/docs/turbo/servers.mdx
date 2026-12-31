@@ -9,6 +9,42 @@ With one server, you need nothing: the messages stay in its memory. With two or 
 
 Your app makes the client, and tsugo only uses it. So you choose the library and its version.
 
+## What the connection does
+
+It carries each `Turbo.broadcast` from one container to all the others. For example, Ana and Bia have `/messages` open. The proxy connected Ana to container 1, and Bia to container 2. Ana sends a message, and [the action](/docs/turbo/live#messages-for-all) runs in container 1:
+
+```tsx
+Turbo.broadcast(
+  'messages',
+
+  <turbo-stream action="append" target="messages">
+    <template><Message {...message} /></template>
+  </turbo-stream>,
+)
+```
+
+```text
+Ana ── POST /messages ──> container 1 ── <turbo-stream> ──> Ana's page
+                              │
+                              │ publish
+                              ▼
+                         Ndb or Redis
+                              │
+                              │ subscribe
+                              ▼
+                         container 2 ── <turbo-stream> ──> Bia's page
+```
+
+1. Container 1 makes the HTML and sends it to its own people, so Ana sees the message.
+2. It also sends the same tag, encrypted, to Ndb or Redis.
+3. Container 2 listens there. It receives the tag and sends it to its own people, so Bia sees the message too, without a reload.
+
+Without `config/turbo.ts`, step 1 is the only one: Bia sees the message only after a new load of the page.
+
+- **The browser never connects to Ndb or Redis.** It stays connected to your app, so there is no port to open.
+- **It carries messages, and does not look at your data.** A write to a collection of Ndb or to a key of Redis changes no page. Call `Turbo.broadcast` after the write, or send [the name of a channel](#a-change-from-another-program).
+- **It is not a history.** A person who opens the page later gets the messages from your database, in `load`.
+
 ## Redis
 
 The client comes with Bun and reads `REDIS_URL`:
