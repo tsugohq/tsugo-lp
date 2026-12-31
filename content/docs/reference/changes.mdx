@@ -6,6 +6,15 @@ icon: book-open
 
 The three `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.28
+
+- [A worker calls an action](/docs/server/workers#call-an-action) of the app with `http`, in TypeScript or in Go, also with `./server workers`, which has no port.
+- [`origin: 'app'`](/docs/server/actions#an-action-only-for-the-app) is for an action that only the app calls. For all the others, the answer is 404.
+- [`app.internal`](/docs/guides/testing) in a test is the `http` that a worker receives.
+- [`tsugo new` in a workspace](/docs/server/deploy/docker#in-a-workspace) of pnpm, npm, Yarn 1 or Bun writes a `Dockerfile` that works there.
+
+An app of 0.27 needs no change. If its tests use `@/` and Vitest finds an older Vite, a warning now says to add Vite 8.
+
 ## 0.27
 
 - [`useNavigate()`](/docs/guides/address#open-a-page-from-the-code) opens a page from the code of an island, without a reload if the app has the plugin of Turbo.

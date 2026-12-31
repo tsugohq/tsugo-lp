@@ -132,3 +132,15 @@ post('/subscribe', 'subscribe', { origin: 'any' })
 ```
 
 A server does not need it.
+
+## An action only for the app
+
+An action has an address, so `curl` and other servers can call it. For work that only your code asks for, for example a Go library that a [worker](/docs/server/workers#call-an-action) uses, write:
+
+```ts
+post('/seal', 'seal', { origin: 'app' })
+```
+
+`http` in `load`, in a hook, in another action and in a worker can call it. For a browser, `curl` and an island, the address does not exist: the answer is 404. An island that calls it stops the build, and `tsugo routes` shows "only the app".
+
+**Without the line, the action is open.** An action that `config/routes.ts` does not name is GET at the address of its folder. This needs tsugo 0.28.

@@ -108,6 +108,7 @@ export default async function perform({ job, mailer }: Worker<typeof welcome>) {
 ```
 
 - `perform` gets the job, a `signal`, the settings and all the deps by name.
+- It also gets `http`, to [call an action](/docs/server/workers#call-an-action) of the app, in TypeScript or in Go. Give it the `signal`, and look at `ok`.
 - With `Worker<typeof welcome>`, the build stops if the job and the worker do not agree on the arguments.
 - If an error leaves `perform`, it goes to the log, and Anway tries the job again.
 - **Anway can deliver a job more than one time.** The second time must not send a second email or charge a second time, so look in the database first.

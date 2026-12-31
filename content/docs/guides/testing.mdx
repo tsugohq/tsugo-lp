@@ -49,6 +49,20 @@ test('shows the orders', async () => {
 - All the test files use one app, and so the same database.
 - The app has its own process, so `vi.mock` does not change it.
 
+## Workers and internal actions
+
+`app.http` is a person, so an action with [`origin: 'app'`](/docs/server/actions#an-action-only-for-the-app) answers 404. `app.internal` is the `http` that a [worker](/docs/server/workers#call-an-action) receives, and it calls that action too:
+
+```ts
+test('the worker seals the order', async () => {
+  expect(await app.internal.post('/seal', { body: { id: '1' } })).toMatchObject({ ok: true })
+
+  await perform({ data: { id: '1' }, http: app.internal } as Worker<{ data: { id: string } }>)
+})
+```
+
+`tsugo()` does not run the workers, so the test calls `perform` itself. This needs tsugo 0.28.
+
 ## WebSockets
 
 `app.socket` opens [a WebSocket](/docs/server/protocols/websockets) as the person of the test:

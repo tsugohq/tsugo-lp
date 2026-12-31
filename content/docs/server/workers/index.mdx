@@ -81,6 +81,27 @@ The names are yours. `run(name, { data, attempt, signal })` gives three values, 
 - `./server workers mailers` runs only that worker.
 - At a stop, the program waits for the functions that run, for 40 seconds or less. Docker waits only 10 seconds, so set [`stop_grace_period`](/docs/server/workers/anway#run).
 
+## Call an action
+
+A worker also receives `http`, the same as in an action. It calls an action of the app, in TypeScript or in Go, for example to use a Go library. It needs no port, so it works with `./server workers` too. This needs tsugo 0.28.
+
+```ts
+// app/workers/seal.ts
+import type { Worker } from '@tsugo/plugins/workers'
+
+export default async function perform({ data, http }: Worker<{ data: { id: string } }>) {
+  const sealed = await http.post('/seal', { body: { id: data.id } })
+
+  if (!sealed.ok) throw new Error(`seal: ${sealed.status}`)
+}
+```
+
+- **Always look at `ok`.** `http` does not throw when the action fails. Without that line, the message ends as if the work were done, and nothing tries again.
+- The call has no person and no session, and the [hooks](/docs/server/hooks) of the address run. A hook that asks for a sign-in refuses it, so give the action an address without that hook.
+- If only the app must call the action, write [`origin: 'app'`](/docs/server/actions#an-action-only-for-the-app) in its line.
+
+## Your own rules
+
 If you need other rules, for example options in each file, write [your own plugin](/docs/server/workers/custom).
 
 ## The pages

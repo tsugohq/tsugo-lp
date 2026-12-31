@@ -52,6 +52,48 @@ docker run -p 3000:3000 -e APP_URL=http://localhost:3000 -e SESSION_SECRET="$(op
 
 The last part has no shell, no package manager and no `node_modules`, and the app is not `root`. For the migrations of the database, see [Drizzle](/docs/server/databases/drizzle#deploy) or [Prisma](/docs/server/databases/prisma#deploy).
 
+## In a workspace
+
+In a repository with many packages, the lockfile is in the root, so the image needs the whole repository. If a pattern of the workspace names the folder of the app, `tsugo new` writes this for you, with pnpm, npm, Yarn 1 or Bun. This needs tsugo 0.28.
+
+For an app that you already have in `apps/shop`, change these lines of its `Dockerfile`:
+
+```dockerfile
+WORKDIR /app
+COPY . .
+RUN pnpm install --frozen-lockfile --filter shop...
+
+RUN pnpm --filter shop... build
+```
+
+```dockerfile
+COPY --from=build /app/apps/shop/out ./
+```
+
+`shop...` is the app and the packages of the repository that it uses. Then rename `.dockerignore` to `Dockerfile.dockerignore`, because Docker reads the `.dockerignore` of the root and not the one of the app:
+
+```text
+**/node_modules
+**/.tsugo
+apps/shop/out
+**/.env*
+**/.git
+```
+
+In `compose.yml`, the build starts from the root:
+
+```yaml
+    build:
+      context: ../..
+      dockerfile: apps/shop/Dockerfile
+```
+
+Without Compose, run this in the root of the repository:
+
+```sh
+docker build -f apps/shop/Dockerfile -t shop .
+```
+
 ## A health check
 
 Docker Swarm needs one, to know when the new version is ready. [Kubernetes](/docs/server/deploy/kubernetes) and [Voodu](/docs/server/deploy/voodu) ask the server themselves. Add this before `EXPOSE`:
