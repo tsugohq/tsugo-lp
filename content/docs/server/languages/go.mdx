@@ -37,7 +37,7 @@ The method is in [`config/routes.ts`](/docs/server/routes), as for a TypeScript 
 post('/report', 'report')
 ```
 
-`in` has the data in each case: the query for `GET`, and the JSON or the form for the others.
+`in` has the data in each case: the query for `GET`, and the JSON or the form for the others. For another content type, ask for [the complete request](#the-complete-request).
 
 ## Many actions in one file
 
@@ -46,6 +46,65 @@ A file with the name of its folder can have all the actions of one thing. `app/a
 ## A file from a form
 
 A field with the type `*multipart.FileHeader` receives [a file](/docs/server/uploads), as in `net/http`. This needs tsugo 0.21.
+
+## The complete request
+
+With `*http.Request` in place of the struct, the action receives the exact bytes, with any content type. Use it for a webhook with a signature, or for a binary protocol:
+
+```go
+// app/actions/webhook.go
+package actions
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json/v2"
+	"io"
+	"net/http"
+	"os"
+
+	"go.tsugo.dev/sdk"
+)
+
+type Payment struct {
+	ID string `json:"id"`
+}
+
+func Webhook(c *tsugo.Ctx[tsugo.None], r *http.Request) (out tsugo.None, err error) {
+	body, err := io.ReadAll(r.Body)
+
+	if err != nil {
+		return out, err
+	}
+
+	sum := hmac.New(sha256.New, []byte(os.Getenv("WEBHOOK_SECRET")))
+	sum.Write(body)
+
+	signature, _ := hex.DecodeString(r.Header.Get("X-Signature"))
+
+	if !hmac.Equal(signature, sum.Sum(nil)) {
+		c.Response.Status = http.StatusUnauthorized
+
+		return out, nil
+	}
+
+	var payment Payment
+
+	if err := json.Unmarshal(body, &payment); err != nil {
+		return out, tsugo.Errors{"input": {"is not valid"}}
+	}
+
+	return out, save(c, payment)
+}
+```
+
+- `r` has the method, the public address in `r.URL`, the headers and the body. tsugo checks nothing in it, so look at the content type and the values yourself.
+- The hooks and [`rate_limit`](/docs/server/routes#a-limit-of-requests) run first, and `maxBody` stops a body that is too large with a 413. The complete body arrives before the function starts, so it is not a stream.
+- The header `Cookie` is not there, because it has the session. Read the others in `c.Cookies`.
+- To answer with bytes, return a [`*http.Response`](/docs/server/responses#in-go).
+
+This needs tsugo 0.28.1.
 
 ## Before the first file
 

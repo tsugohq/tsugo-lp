@@ -6,6 +6,18 @@ icon: book-open
 
 The three `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.28.2
+
+- [A Go answer that is complete in the memory](/docs/server/responses#in-go) has its `Content-Length`, up to 1 MB. Before, it always went in parts.
+
+An app of 0.28.1 needs no change.
+
+## 0.28.1
+
+- [A Go action receives the complete request](/docs/server/languages/go#the-complete-request) with `*http.Request`: the exact bytes, with any content type. Before, it read only a query, JSON and forms.
+
+An app of 0.28 needs no change.
+
 ## 0.28
 
 - [A worker calls an action](/docs/server/workers#call-an-action) of the app with `http`, in TypeScript or in Go, also with `./server workers`, which has no port.

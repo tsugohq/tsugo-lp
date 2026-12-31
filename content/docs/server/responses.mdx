@@ -200,3 +200,5 @@ func Image(c *tsugo.Ctx[tsugo.None], _ tsugo.None) (*http.Response, error) {
 ```
 
 The rules are the same: the status and the headers of `*http.Response` win, and the others of `c.Response` are added. [Streams](/docs/server/languages/go#streams-and-sse) use the same type.
+
+tsugo writes `Content-Length` itself when the body is complete in the memory, as in this example, and has 1 MB or less. This needs tsugo 0.28.2. A stream, a file, a larger body and what the server compresses go in parts (`Transfer-Encoding: chunked`). A `Content-Length` that you write in the header is ignored.
