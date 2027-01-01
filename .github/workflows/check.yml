@@ -1,4 +1,4 @@
-# Checks the site. The deploy is .voodu/web.voodu.
+# Checks the site. The deploy is .voodu/web.yml.
 name: Check
 
 on:

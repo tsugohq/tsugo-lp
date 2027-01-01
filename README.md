@@ -23,4 +23,5 @@ You need Bun 1.4.5, Node 24 and pnpm.
 - `app/models/paint.ts` chooses the color of a visit (green, yellow or black), and keeps it in an encrypted cookie.
 - `app/views/sdk.tsx` tells the Go tool where the module `go.tsugo.dev/sdk` is, and `app/views/go.tsx` does the same for
   its first name, `tsugo.clowk.dev/go`. Do not remove them.
-- `.voodu/web.voodu` publishes the site, and a push to `main` only checks it.
+- A push to `main` publishes the site: voodu-webui reads `.voodu/web.yml`, and applies `.voodu/web.voodu`. GitHub Actions only
+  checks it, and the deploy does not wait for the check.

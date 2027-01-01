@@ -1,0 +1,6 @@
+name: web
+on:
+  push:
+    branches: [main]
+apply:
+  file: .voodu/web.voodu
