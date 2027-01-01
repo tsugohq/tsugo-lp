@@ -23,5 +23,6 @@ You need Bun 1.4.5, Node 24 and pnpm.
 - `app/models/paint.ts` chooses the color of a visit (green, yellow or black), and keeps it in an encrypted cookie.
 - `app/views/sdk.tsx` tells the Go tool where the module `go.tsugo.dev/sdk` is, and `app/views/go.tsx` does the same for
   its first name, `tsugo.clowk.dev/go`. Do not remove them.
-- A push to `main` publishes the site: voodu-webui reads `.voodu/web.yml`, and applies `.voodu/web.voodu`. GitHub Actions only
-  checks it, and the deploy does not wait for the check.
+- A tag `v*` publishes the site: voodu-webui reads `.voodu/web.yml`, and applies `.voodu/web.voodu`. To make one, push a
+  commit to `main` with a subject like `tag(patch): what changed` (or `minor`, `major`, `0.3.0`). When the check is green,
+  `.github/workflows/tag.yml` makes the tag and the release. A push without this subject only checks the site.
