@@ -6,6 +6,13 @@ icon: book-open
 
 The three `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.30
+
+- [`embed: true`](/docs/server/deploy/server#one-file) puts `public/`, the scripts, the styles and the Go program in the executable. Then the app is one file.
+- [`embed: ['data/cities.json']`](/docs/server/deploy/server#your-own-files) also adds files of the project, and `embedded()` reads them.
+
+An app of 0.29 needs no change.
+
 ## 0.29
 
 - [`openapi({ sandbox })`](/docs/documentation/openapi#try-it) gives each operation the button "Try it", which sends a real request to your server for tests, and shows the answer.

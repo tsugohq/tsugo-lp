@@ -19,7 +19,7 @@ export default defineConfig({
 | Result | Content |
 |---|---|
 | `out/server` | The app and Bun, in one executable |
-| `out/public/` | Scripts, styles and the files of `public/` |
+| `out/public/` | Scripts, styles and the files of `public/`. With [`embed`](#one-file), they are in the executable |
 | `out/actions` | The Go program, only if the app has Go actions |
 
 The computer that runs it needs no Bun, no Node and no `node_modules`.
@@ -55,6 +55,75 @@ docker run -e APP_URL=https://example.com -e SESSION_SECRET="$SECRET" shop
 
 The server then makes `robots.txt`, `sitemap.xml` and `llms.txt` with this address. In `tsugo dev` it can be without a value. This needs tsugo 0.14, and a new app has it. A fixed address, `url: 'https://example.com'`, is in the executable.
 
+## One file
+
+The executable needs `out/public` next to it, and `out/actions` if the app has Go. Without `out/public`, the pages have no styles and no scripts. With `embed`, all of this is in the executable:
+
+```ts
+// tsugo.config.ts
+export default defineConfig({
+  name: 'Shop',
+  url: env('APP_URL'),
+  output: 'server',
+  embed: true,
+})
+```
+
+Then you copy only `out/server`. This is good for a program that other people install, with a download or with Homebrew. This needs tsugo 0.30.
+
+- `public/` is read in the build. A change of a file there needs a new build.
+- If a CDN or a proxy sends the files of `out/public`, do not use `embed`.
+- `out/errors` stays outside, because [a proxy](/docs/server/deploy/docker#a-page-when-the-app-is-down) sends these pages when the app is down. The server does not need it.
+- A Go program must run from the disk. When the server starts, it writes the program in a private folder of the temporary files, and removes it at once. If the system does not permit a program in `/tmp`, give another folder with `TMPDIR`.
+
+### Your own files
+
+A list puts all of the above in the executable, and also files of your project:
+
+```ts
+embed: ['data/cities.json'],
+```
+
+```ts
+// app/actions/cities.ts
+import { embedded } from '@tsugo/core'
+
+export default () => embedded('data/cities.json').json()
+```
+
+`embedded` gives a [file of Bun](https://bun.com/docs/runtime/file-io), with `text()`, `json()`, `bytes()` and `stream()`. In `tsugo dev` and in a test, it reads the file of the project. The name starts from the root of the project, and a name that is not in the list is an error in the executable.
+
+### Another program
+
+A file can also be a program. The system runs it only from the disk, so write it there first:
+
+```ts
+// app/deps/search.ts
+import { chmod } from 'node:fs/promises'
+import { join } from 'node:path'
+
+import { dep, embedded } from '@tsugo/core'
+
+export default dep({
+  async start({ settings }) {
+    const program = join(settings.dataFolder, 'search')
+
+    await Bun.write(program, embedded('vendor/search'))
+    await chmod(program, 0o700)
+
+    return Bun.spawn([program])
+  },
+
+  async stop(child) {
+    child.kill()
+
+    await child.exited
+  },
+})
+```
+
+The program must be for the system of `--target`: for `linux-arm64`, put the one for that system in `vendor/` before the build.
+
 ## For another computer
 
 The executable is for the system that made it. On a Mac, ask for Linux:
@@ -67,7 +136,7 @@ The other one is `linux-arm64`. The build also makes the Go program for it.
 
 ## Without Docker
 
-Copy `out/` to the server, and let systemd start it:
+Copy `out/` to the server, or only `out/server` with [`embed`](#one-file), and let systemd start it:
 
 ```sh
 pnpm exec tsugo build --target linux-x64

@@ -52,6 +52,8 @@ docker run -p 3000:3000 -e APP_URL=http://localhost:3000 -e SESSION_SECRET="$(op
 
 The last part has no shell, no package manager and no `node_modules`, and the app is not `root`. For the migrations of the database, see [Drizzle](/docs/server/databases/drizzle#deploy) or [Prisma](/docs/server/databases/prisma#deploy).
 
+With [`embed: true`](/docs/server/deploy/server#one-file) in the config, the last part needs only one file: `COPY --from=build /app/out/server ./`
+
 ## In a workspace
 
 In a repository with many packages, the lockfile is in the root, so the image needs the whole repository. If a pattern of the workspace names the folder of the app, `tsugo new` writes this for you, with pnpm, npm, Yarn 1 or Bun. This needs tsugo 0.28.

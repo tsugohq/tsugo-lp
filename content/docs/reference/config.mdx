@@ -23,6 +23,7 @@ export default defineConfig({
 | `name` | The name of the site |
 | `url` | The public address, without a path. With `env('APP_URL')`, [the server reads it when it starts](/docs/server/deploy/server#the-address) |
 | `output` | `static` for files, or `server` for an executable |
+| `embed` | With `true`, the executable has all the files of the app. A list also adds [your own files](/docs/server/deploy/server#one-file). It needs tsugo 0.30 |
 | `lang` | The language, for a site without a layout |
 | `settings` | Values for `load`, actions, hooks and deps. A static build, or a server, stops if one is missing. See [Optional values](#optional-values) |
 | `pwa` | The values of the installed app, or `false`. See [Installed app](/docs/guides/pwa) |

@@ -278,7 +278,7 @@ Some packages need C (cgo), for example the ones for SQLite, images or models. T
 
 - **The computer that builds needs a C compiler.** On a Mac, it comes with the Xcode tools. In a `Dockerfile` with Debian, add this line before the build: `RUN apt-get update && apt-get install -y gcc g++ libc6-dev`.
 - **Build on the same kind of computer.** `tsugo build --target` cannot compile C for another one, unless `CC` names a compiler that can.
-- **The libraries of a package go with the app.** When a package brings `.so` files, `tsugo build` copies them to `out/lib`. Put all of `out/` in the image.
+- **The libraries of a package go with the app.** When a package brings `.so` files, `tsugo build` copies them to `out/lib`. Put all of `out/` in the image. With [`embed`](/docs/server/deploy/server#one-file), they are in the executable.
 - **The image needs a C library.** The one of the `Dockerfile` that `tsugo new` makes has it. An Alpine image does not work.
 - `CGO_ENABLED=0` or `1` in the environment wins.
 
