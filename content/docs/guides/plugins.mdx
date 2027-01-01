@@ -106,6 +106,18 @@ export function people(file: string): Plugin {
 
 This needs tsugo 0.21. `@tsugo/plugins/openapi` is made with it.
 
+## Requests to another server
+
+If a script of the plugin sends requests to another server, write its address in `connect`. An app with [`csp`](/docs/server/security/headers) then permits it, and the app writes nothing:
+
+```ts
+export function weather(): Plugin {
+  return { name: 'weather', connect: ['https://api.weather.example.com'] }
+}
+```
+
+This needs tsugo 0.29.
+
 ## Code around each request
 
 `layer` runs before the routes and the hooks, for each request that comes from outside. `file` is a module with the function `around`:

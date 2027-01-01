@@ -32,7 +32,7 @@ It needs tsugo 0.21. The file can be in YAML or JSON.
 | `/docs/api/orders` | One for each tag, with its operations |
 | `/docs/api/orders/create-order` | One for each operation |
 
-The page of an operation has its parameters, its body and its responses. Next to them there is an example of the request in cURL, and an example of each response. The pages only show the API, so there is no button that sends a request.
+The page of an operation has its parameters, its body and its responses. Next to them there is an example of the request in cURL, and an example of each response. The pages only show the API. With [a sandbox](#try-it), they also have a button that sends a request.
 
 In `tsugo dev`, a change in the file changes the pages.
 
@@ -123,6 +123,7 @@ It reads the types with TypeScript 7, and the limits of a `schema` from a librar
 | `path` | The address of the first page, inside the address of `docs()`. The default is `/docs/api` |
 | `page` | The values at the top of the first page, [as in a file](/docs/documentation/menu): `title`, `icon`, `order`, `section` and `badge` |
 | `languages` | More [languages](#languages) for the examples, after cURL |
+| `sandbox` | The address of a server for tests, for [a button that sends a request](#try-it). The default is none |
 
 ## Languages
 
@@ -161,6 +162,23 @@ For your SDK, or for another language, write it in the operation:
 ```
 
 It comes after the others. If its name is the one of another example, such as `Ruby`, it replaces that one.
+
+## Try it
+
+This needs tsugo 0.29. With `sandbox`, each operation has the button "Try it". It opens a form with the values of the operation, sends a real request from the browser of the reader, and shows the answer:
+
+```ts
+openapi({ sandbox: 'https://api.sandbox.example.com/v1' })
+```
+
+All the requests go to this address, and never to the `servers` of the file. Without `sandbox`, no page sends a request.
+
+- **The token** that the reader writes stays in the tab until it closes, and goes only to the sandbox. The code next to the form never has it. Give the sandbox its own tokens, and refuse there those of production.
+- **CORS:** the API must accept the address of your documentation, or the browser stops the request. It needs `Access-Control-Allow-Origin` with that address, and `Access-Control-Allow-Headers` with `Authorization`, `Content-Type` and your own headers. It must also answer `OPTIONS` without a token.
+- **`csp`:** the plugin adds the address of the sandbox to `connect`, so you write nothing.
+- The form starts with each `example` and `default` of the file. An optional field without one is not in the body.
+- It sends JSON, forms, files and text, and a file in the answer has a button to save it.
+- An operation that needs a cookie or a certificate has no button, because the script of a page cannot send them.
 
 ## Many files
 

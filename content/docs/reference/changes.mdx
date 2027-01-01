@@ -6,6 +6,13 @@ icon: book-open
 
 The three `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.29
+
+- [`openapi({ sandbox })`](/docs/documentation/openapi#try-it) gives each operation the button "Try it", which sends a real request to your server for tests, and shows the answer.
+- `connect` in a [plugin](/docs/guides/plugins) adds the addresses that its script sends requests to, for an app with `csp`.
+
+An app of 0.28 needs no change.
+
 ## 0.28.2
 
 - [A Go answer that is complete in the memory](/docs/server/responses#in-go) has its `Content-Length`, up to 1 MB. Before, it always went in parts.
