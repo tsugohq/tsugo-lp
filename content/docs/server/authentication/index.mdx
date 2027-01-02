@@ -12,14 +12,14 @@ tsugo has the [session](/docs/server/security/sessions) and the [hooks](/docs/se
 | [Clowk](/docs/server/authentication/clowk) | `@clowk/core` | A publishable key |
 | [Better Auth](/docs/server/authentication/better-auth) | `better-auth` | A database, and no service |
 | [Clerk](/docs/server/authentication/clerk) | `@clerk/backend` | A publishable key and a secret key |
-| [Auth0](/docs/server/authentication/auth0) | `openid-client` | A client ID and a client secret |
+| [OpenID Connect](/docs/server/openid-connect) | `@tsugo/plugins` | A provider: Google, Microsoft, Keycloak, Auth0, Okta, Clowk and more |
 | [Supabase](/docs/server/databases/supabase) | `@supabase/ssr` | Its database has sign-in included |
 
-The page of Auth0 uses only OpenID Connect, so it is also a start for Keycloak, Okta, Google and others.
+The plugin [`openid-connect`](/docs/server/openid-connect) is the shortest way: one line in the config brings the routes, the hook and the session. Clowk and Better Auth also have their own pages with all the code.
 
-## The parts that are always the same
+## Your own sign-in
 
-Clowk and Better Auth have their own session, so their pages are complete. Clerk and Auth0 use these files. Only the dep and `app/actions/auth.ts` are different.
+For a service without a plugin, write these files. The page of [Clerk](/docs/server/authentication/clerk) uses them, and adds only the dep and `app/actions/auth.ts`.
 
 ```ts
 // config/routes.ts

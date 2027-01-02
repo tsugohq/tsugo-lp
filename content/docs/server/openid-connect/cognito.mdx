@@ -1,0 +1,69 @@
+---
+title: Amazon Cognito
+description: Sign-in with a user pool of AWS.
+order: 16
+---
+
+Make a user pool with an app client of the type **Traditional web application**, which has a secret. The pool also needs a **domain**, because the sign-in page is there.
+
+In the login pages of the app client, write:
+
+| Setting | Value |
+|---|---|
+| Allowed callback URLs | `http://localhost:3000/auth/callback`, `https://panel.example.com/auth/callback` |
+| Allowed sign-out URLs | `http://localhost:3000/`, `https://panel.example.com/` |
+| OpenID Connect scopes | `openid`, `email`, `profile` |
+
+```sh
+# .env.local
+OIDC_ISSUER=https://cognito-idp.us-east-1.amazonaws.com/us-east-1_AbCdEf123
+OIDC_CLIENT_ID=...
+OIDC_CLIENT_SECRET=...
+```
+
+The issuer has the region and the ID of the user pool. It is not the domain of the sign-in page.
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+import { oidc } from '@tsugo/plugins/openid-connect'
+
+export default defineConfig({
+  name: 'Panel',
+  url: env('APP_URL'),
+  output: 'server',
+  settings: { clientId: env('OIDC_CLIENT_ID'), cognitoDomain: env('COGNITO_DOMAIN') },
+  plugins: [oidc()],
+})
+```
+
+## The sign-out
+
+The sign-out of Cognito has its own parameters, so do not use `endSession`. Replace the route:
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ post }) => {
+  post('/auth/sign_out', 'auth/signOut')
+})
+```
+
+```ts
+// app/actions/auth.ts
+import { type Action, redirect } from '@tsugo/core'
+
+export function signOut({ session, settings, url }: Action) {
+  const page = new URL('/logout', settings.cognitoDomain)
+
+  page.searchParams.set('client_id', settings.clientId)
+  page.searchParams.set('logout_uri', `${url}/`)
+
+  session.clear()
+
+  return redirect(page.href, 303)
+}
+```
+
+`COGNITO_DOMAIN` is the complete address of the domain: `https://panel.auth.us-east-1.amazoncognito.com`.

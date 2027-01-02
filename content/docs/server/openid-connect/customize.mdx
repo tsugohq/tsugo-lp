@@ -1,0 +1,178 @@
+---
+title: Your own callback
+description: Save the account in your database, read more claims, or refuse a person.
+order: 4
+icon: settings
+---
+
+A line in `config/routes.ts` replaces a route of the plugin. The other routes stay. `finishSignIn` does the work of the protocol, and you do the rest.
+
+## Save the account
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ get }) => {
+  get('/auth/callback', 'auth/callback')
+})
+```
+
+```ts
+// app/actions/auth.ts
+import { type Action, redirect } from '@tsugo/core'
+import { finishSignIn, SignInError } from '@tsugo/plugins/openid-connect'
+
+import { findOrCreateAccount } from '@/models/account'
+
+export async function callback(ctx: Action) {
+  try {
+    const { user, returnTo } = await finishSignIn(ctx)
+    const account = await findOrCreateAccount(user)
+
+    ctx.session.set('accountId', account.id)
+
+    return redirect(returnTo)
+  } catch (error) {
+    if (!(error instanceof SignInError)) throw error
+
+    ctx.flash.error('The sign-in did not finish. Try again.')
+
+    return redirect('/')
+  }
+}
+```
+
+```ts
+// app/models/account.ts
+import type { OIDCUser } from '@tsugo/plugins/openid-connect'
+
+/** In a real app, this is a table with a unique "oidc_id". */
+const accounts = new Map<string, { id: string; email: string | null }>()
+
+export async function findOrCreateAccount({ id, email }: OIDCUser) {
+  const account = accounts.get(id) ?? { id: crypto.randomUUID(), email }
+
+  accounts.set(id, account)
+
+  return account
+}
+```
+
+```ts
+// app/session.d.ts
+declare namespace Tsugo {
+  interface Session {
+    accountId: string
+  }
+}
+```
+
+- Find the account by `user.id`, and not by the email. A person can change the email, and another person can receive the old one.
+- `user.id` is unique in one provider. With more than one, save the issuer too.
+- Set your values after `finishSignIn`, because it empties the session of the visitor before. To keep a cart, read it first, and set it again.
+- Keep only small values. The cookie of the session has space for 4 KB.
+
+`finishSignIn` gives:
+
+| Value | |
+|---|---|
+| `user` | [The person](/docs/server/openid-connect#the-person) |
+| `claims` | All that the provider said, for example `groups` |
+| `tokens` | The answer of the provider, with `access_token` and `id_token` |
+| `returnTo` | The page that the person wanted. It is always a page of your app |
+| `provider` | The name in `?provider=` |
+
+## Your own messages
+
+`SignInError` is for a person who can try again. Its `code` says why:
+
+| `code` | Meaning |
+|---|---|
+| `denied` | The person said no, or the provider does not let them in |
+| `expired` | It took too long, started in another browser, or was already used |
+| `provider` | The provider cannot do the sign-in now, or needs something from the person |
+
+```ts
+const MESSAGES = {
+  denied: 'Você não tem acesso a este painel.',
+  expired: 'O login expirou. Tente de novo.',
+  provider: 'O login não terminou. Tente de novo.',
+}
+
+ctx.flash.error(MESSAGES[error.code])
+```
+
+Another error is a mistake in the configuration, such as a wrong secret. Do not catch it: the person sees your page 500, and the log has the reason of the provider.
+
+## Refuse a person
+
+`finishSignIn` already put the person in the session, so empty it:
+
+```ts
+const { claims, returnTo } = await finishSignIn(ctx)
+const groups = Array.isArray(claims.groups) ? claims.groups : []
+
+if (!groups.includes('panel')) {
+  ctx.session.clear()
+  ctx.flash.error('You have no access to this panel.')
+
+  return redirect('/')
+}
+
+return redirect(returnTo)
+```
+
+Most providers send `groups` or `roles` only after you turn it on there. Some need one more scope: `scopes: ['openid', 'email', 'profile', 'groups']`.
+
+## Use the access token
+
+The plugin does not keep the tokens, because they are too large for the session. Use them in the callback, or save them in your database, encrypted:
+
+```ts
+const { user, tokens } = await finishSignIn(ctx)
+
+const calendar = await fetch('https://www.googleapis.com/calendar/v3/users/me/calendarList', {
+  headers: { authorization: `Bearer ${tokens.access_token}` },
+})
+```
+
+An access token works for a short time, often one hour. The plugin does not ask for a new one.
+
+## Replace another route
+
+`signIn`, `callback`, `user` and `signOut` are the functions of the plugin. Call one in your own action, to do something before or after it:
+
+```ts
+// app/actions/auth.ts
+import type { Action } from '@tsugo/core'
+import { currentUser, signOut as endSession } from '@tsugo/plugins/openid-connect'
+
+export async function signOut(ctx: Action) {
+  console.warn('sign-out', currentUser(ctx)?.id)
+
+  return endSession(ctx)
+}
+```
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ post }) => {
+  post('/auth/sign_out', 'auth/signOut')
+})
+```
+
+A hook also works. `app/hooks/auth.ts` runs before all the routes of `/auth`, as for [your own actions](/docs/server/hooks#protect-an-area).
+
+## When it does not work
+
+| What you see | What to do |
+|---|---|
+| The provider says `redirect_uri` is wrong | The list of the provider must have `<url of the app>/auth/callback`, letter for letter, with the port |
+| `gave no correct answer at /.well-known/openid-configuration` | Open this address in a browser. The `issuer` in the JSON is the value for `OIDC_ISSUER` |
+| `refused the sign-in: invalid_client` | The client ID or the secret is wrong |
+| "The sign-in expired" each time | The browser lost the cookie. Open the app at the address of `url`, and not at `127.0.0.1` when `url` has `localhost` |
+| No name, email or photo | The provider did not send it. Look at `claims`, and at the scopes of your app in the provider |
+| The button does nothing, with Turbo | Put `data-turbo="false"` in the link and in the form |

@@ -1,0 +1,246 @@
+---
+title: OpenID Connect
+description: Sign-in with Clowk, Google, Microsoft, Keycloak, Auth0, Okta or your own provider, with one plugin.
+order: 12.5
+icon: key-round
+badge: New
+---
+
+OpenID Connect is the standard for "sign in with another service". The service is the **provider**: it asks for the password, and your app receives who the person is.
+
+The plugin does all of it. It brings the routes, checks the answer of the provider, and keeps the person in the [session](/docs/server/security/sessions).
+
+<Callout title="New in 0.31">
+  This needs tsugo 0.31, and `output: 'server'`.
+</Callout>
+
+## Start
+
+<Steps>
+
+### Install the plugins
+
+```sh
+pnpm add @tsugo/plugins
+```
+
+### Put the plugin in the config
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+import { oidc } from '@tsugo/plugins/openid-connect'
+
+export default defineConfig({
+  name: 'Panel',
+  url: env('APP_URL'),
+  output: 'server',
+  plugins: [oidc()],
+})
+```
+
+### Make an app in your provider
+
+Give it this redirect URI, and copy the three values to `.env.local`:
+
+```sh
+# The redirect URI, in the provider:
+# http://localhost:3000/auth/callback
+
+OIDC_ISSUER=https://myapp.clowk.dev
+OIDC_CLIENT_ID=...
+OIDC_CLIENT_SECRET=...
+```
+
+The [pages of the providers](#the-providers) say where to click.
+
+### Protect a page
+
+```ts
+// app/hooks/account.ts
+import { signedIn } from '@tsugo/plugins/openid-connect'
+
+export const before = [{ action: signedIn }]
+```
+
+```tsx
+// app/views/account.tsx
+import type { Load, Page } from '@tsugo/core'
+
+export function load({ user }: Load<'/account'>) {
+  return { user }
+}
+
+export default function Account({ user }: Page<typeof load>) {
+  return <h1>Hello, {user.name ?? user.email}</h1>
+}
+```
+
+</Steps>
+
+Open `/account`. The app sends you to the provider, and then back to `/account`.
+
+## The routes
+
+| Route | What it does |
+|---|---|
+| `GET /auth/sign_in` | Sends the person to the provider. `?return_to=/orders` is the page for after the sign-in |
+| `GET /auth/callback` | The provider sends the person here. This is the redirect URI |
+| `GET /auth/user` | `{ user }` as JSON, or `{ user: null }`. [`useOIDC()`](/docs/server/openid-connect/react) uses it |
+| `POST /auth/sign_out` | Ends the session |
+
+`tsugo routes` shows them too. A line of `config/routes.ts` with the same address [replaces one](/docs/server/openid-connect/customize).
+
+## The person
+
+`signedIn` gives `user` to the pages and the actions of its address. A public page reads the same with `currentUser`, which gives the person or `null`:
+
+```tsx
+// app/views/index.tsx
+import type { Load, Page } from '@tsugo/core'
+import { currentUser } from '@tsugo/plugins/openid-connect'
+
+export function load(ctx: Load) {
+  return { user: currentUser(ctx) }
+}
+
+export default function Home({ user }: Page<typeof load>) {
+  if (!user) return <a href="/auth/sign_in" data-turbo="false">Sign in</a>
+
+  return (
+    <p>
+      {user.picture && <img src={user.picture} alt="" width={32} height={32} />}
+      {user.name ?? user.email}
+    </p>
+  )
+}
+```
+
+| Value | Type | |
+|---|---|---|
+| `id` | `string` | The claim `sub`. It never changes, so use it to find the account |
+| `email` | `string` or `null` | |
+| `email_verified` | `boolean` | `false` if the provider does not say it |
+| `name` | `string` or `null` | The full name, or the user name if there is no other |
+| `picture` | `string` or `null` | The address of the photo |
+
+Give `currentUser` the complete context, so write `ctx` and not `{ session }`. It reads only the session, so it costs nothing.
+
+<Callout title="A photo and csp">
+  The photo is on another site. An app with [`csp`](/docs/server/security/headers) must permit it: `csp: { images: 'https:' }`, or only the address of your provider.
+</Callout>
+
+## Sign in and sign out
+
+Without JavaScript, they are a link and a form:
+
+```tsx
+<a href="/auth/sign_in?return_to=/orders" data-turbo="false">Sign in</a>
+
+<form method="post" action="/auth/sign_out" data-turbo="false">
+  <button>Sign out</button>
+</form>
+```
+
+In an island, use [`useOIDC()`](/docs/server/openid-connect/react).
+
+`signedIn` refuses a request in two ways. A browser goes to the sign-in, and a program that does not ask for HTML gets the status 401.
+
+If the sign-in does not finish, the person goes to `/` with a message in [`flash.error`](/docs/server/security/sessions#a-message-for-the-next-page). Show it in the layout.
+
+## The options
+
+`oidc()` has a long name too, `openIDConnect()`. It is the same function.
+
+Without options, the plugin reads `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`. The server does not start if one has no value.
+
+```ts
+oidc({
+  issuer: 'https://accounts.google.com',
+  clientId: env('GOOGLE_CLIENT_ID'),
+  clientSecret: env('GOOGLE_CLIENT_SECRET'),
+  afterSignIn: '/account',
+})
+```
+
+| Option | Default | Use |
+|---|---|---|
+| `issuer` | `env('OIDC_ISSUER')` | The address of the provider, without `/.well-known/...` |
+| `clientId` | `env('OIDC_CLIENT_ID')` | |
+| `clientSecret` | `env('OIDC_CLIENT_SECRET')` | It must be an `env()`. `false` is for a public client, which has no secret |
+| `scopes` | `['openid', 'email', 'profile']` | What the app asks for |
+| `params` | `{}` | More parameters for the page of the provider: `{ prompt: 'select_account' }` |
+| `path` | `'/auth'` | Where the routes are. The redirect URI changes with it |
+| `afterSignIn` | `'/'` | The page after a sign-in without `return_to` |
+| `afterSignOut` | `'/'` | |
+| `afterError` | `'/'` | The page that shows `flash.error` |
+| `endSession` | `false` | The sign-out [also ends the session at the provider](#the-sign-out-at-the-provider) |
+| `runtime` | `false` | A hook gives the provider of each request. See [White label](/docs/server/openid-connect/white-label) |
+
+## The sign-out at the provider
+
+`POST /auth/sign_out` ends the session of your app. The person can still be signed in at the provider, so the next sign-in can enter without a password.
+
+With `endSession: true`, the person also goes to the sign-out page of the provider, and then to `afterSignOut`. Put this address in the list of the provider, for example `https://panel.example.com/`.
+
+- Keycloak, Auth0, Okta and Microsoft have such a page. Clowk and Google do not, and then the option does nothing.
+- It can also end the session of other apps that use the same provider.
+
+## How long it lasts
+
+- The session of the app lasts 14 days after the last visit. If you block a person in the provider, the app does not know it until the next sign-in.
+- The plugin does not keep the tokens of the provider. To use one, [write your own callback](/docs/server/openid-connect/customize#use-the-access-token).
+
+## In Go
+
+A hook follows the address, so `signedIn` protects the Go actions too, and they receive `user`:
+
+```go
+// app/actions/account/owner.go
+package account
+
+import "go.tsugo.dev/sdk"
+
+type OwnerContext struct {
+	User struct {
+		ID    string  `json:"id"`
+		Email *string `json:"email"`
+		Name  *string `json:"name"`
+	} `json:"user"`
+}
+
+type OwnerOutput struct {
+	ID string `json:"id"`
+}
+
+func Owner(c *tsugo.Ctx[OwnerContext], _ tsugo.None) (OwnerOutput, error) {
+	return OwnerOutput{ID: c.Values.User.ID}, nil
+}
+```
+
+## In a test
+
+The server needs the three variables in a test too. Write any values in `.env.test`. The provider is asked only when a person opens `/auth/sign_in`.
+
+## What the plugin checks
+
+The protocol is the work of [`openid-client`](https://github.com/panva/openid-client), a library with the certification of the OpenID Foundation.
+
+- `state`, `nonce` and PKCE are new for each sign-in. They prove that the answer is for this browser. They stay ten minutes in an encrypted cookie.
+- The `id_token` must have a correct signature, the correct issuer, your client ID, and a date that is not in the past.
+- `return_to` is always a page of your app, so a link cannot send the person to another site.
+- The issuer needs `https`. With `http`, it works only when the app also has `http`, for example with a Keycloak on your computer.
+- The secret is never in the code, in the executable or in the browser.
+
+## The providers
+
+<Cards>
+  <Card title="Clowk" href="/docs/server/openid-connect/clowk">The users of your instance.</Card>
+  <Card title="Google" href="/docs/server/openid-connect/google">A Google account, or only your company.</Card>
+  <Card title="Microsoft Entra ID" href="/docs/server/openid-connect/microsoft">The accounts of a company.</Card>
+  <Card title="Keycloak" href="/docs/server/openid-connect/keycloak">Your own server, also in Docker.</Card>
+  <Card title="Auth0" href="/docs/server/openid-connect/auth0">A tenant of Auth0.</Card>
+  <Card title="Okta" href="/docs/server/openid-connect/okta">The accounts of a company.</Card>
+  <Card title="Amazon Cognito" href="/docs/server/openid-connect/cognito">A user pool of AWS.</Card>
+  <Card title="Another provider" href="/docs/server/openid-connect/others">GitLab, LinkedIn, Slack, Authentik, ZITADEL and more.</Card>
+</Cards>

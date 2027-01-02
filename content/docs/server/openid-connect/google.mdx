@@ -1,0 +1,93 @@
+---
+title: Google
+description: Sign-in with a Google account, or only with the accounts of your company.
+order: 11
+---
+
+<Steps>
+
+### Make the client
+
+In the Google Cloud console, open [**Clients**](https://console.cloud.google.com/auth/clients), click **Create client**, and choose **Web application**. In **Authorized redirect URIs**, write:
+
+```text
+http://localhost:3000/auth/callback
+https://panel.example.com/auth/callback
+```
+
+### Copy the values
+
+```sh
+# .env.local
+GOOGLE_CLIENT_ID=...apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=...
+```
+
+</Steps>
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+import { oidc } from '@tsugo/plugins/openid-connect'
+
+export default defineConfig({
+  name: 'Panel',
+  url: env('APP_URL'),
+  output: 'server',
+
+  plugins: [
+    oidc({
+      issuer: 'https://accounts.google.com',
+      clientId: env('GOOGLE_CLIENT_ID'),
+      clientSecret: env('GOOGLE_CLIENT_SECRET'),
+
+      // The person can choose between two accounts.
+      params: { prompt: 'select_account' },
+    }),
+  ],
+})
+```
+
+## Only your company
+
+`hd` in the address shows only the accounts of a domain, but a person can remove it. So the callback must check the claim `hd`:
+
+```ts
+// config/routes.ts
+import { routes } from '@tsugo/core'
+
+export default routes(({ get }) => {
+  get('/auth/callback', 'auth/callback')
+})
+```
+
+```ts
+// app/actions/auth.ts
+import { type Action, redirect } from '@tsugo/core'
+import { finishSignIn, SignInError } from '@tsugo/plugins/openid-connect'
+
+export async function callback(ctx: Action) {
+  try {
+    const { claims, returnTo } = await finishSignIn(ctx)
+
+    if (claims.hd === 'example.com') return redirect(returnTo)
+
+    ctx.session.clear()
+    ctx.flash.error('Use your account of example.com.')
+  } catch (error) {
+    if (!(error instanceof SignInError)) throw error
+
+    ctx.flash.error(error.message)
+  }
+
+  return redirect('/')
+}
+```
+
+Do not compare the end of the email. A personal Google account can have an email of another domain, and it has no `hd`.
+
+## What to know
+
+- Google has no sign-out address, so `endSession` does nothing.
+- If the consent screen is in the state **Testing**, only the people in the list of test users can enter.
+- Google can refuse the photo when the browser says which site asks for it. Use `<img referrerPolicy="no-referrer" />`.

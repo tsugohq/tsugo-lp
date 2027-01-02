@@ -1,0 +1,50 @@
+---
+title: useOIDC
+description: The person and the two buttons, in an island.
+order: 2
+icon: code-xml
+---
+
+`useOIDC()` says who the person is, in the browser:
+
+```tsx
+// app/components/account_button.client.tsx
+import { useOIDC } from '@tsugo/plugins/openid-connect/react'
+
+export default function AccountButton() {
+  const oidc = useOIDC()
+
+  if (oidc.status === 'loading') return null
+
+  if (!oidc.user) return <button onClick={() => oidc.signIn()}>Sign in</button>
+
+  return <button onClick={oidc.signOut}>{oidc.user.name}: sign out</button>
+}
+```
+
+| It gives | |
+|---|---|
+| `user` | [The person](/docs/server/openid-connect#the-person), or `null` |
+| `status` | `loading`, `signed-in`, `signed-out`, or `error` when the app gave no answer |
+| `signIn({ returnTo, provider })` | Opens the page of the provider. Without `returnTo`, the person comes back to this page |
+| `signOut()` | Ends the session, and opens `afterSignOut` |
+
+`signIn` without `()` in `onClick` would receive the event of the click, so write `onClick={() => oidc.signIn()}`.
+
+## Without a request
+
+Without a value, the hook asks the app one time at `/auth/user`, and all the islands of the page share the answer. So there is a short moment with `loading`.
+
+If the page already knows the person, give it to the hook. Then there is no request, and the first HTML is correct:
+
+```tsx
+const { user, signOut } = useOIDC(props.user)
+```
+
+`props.user` comes from `currentUser(ctx)` in `load`. [The complete app](/docs/server/openid-connect/example) does this. In a static page, or a page that a proxy keeps, use `useOIDC()` without a value.
+
+## It does not protect
+
+The code of an island is in the browser, and a person can change it. Use the hook to choose what to show. To protect a page or an action, use [`signedIn`](/docs/server/openid-connect#start) on the server.
+
+The browser receives only the five values of the person. The tokens stay on the server.

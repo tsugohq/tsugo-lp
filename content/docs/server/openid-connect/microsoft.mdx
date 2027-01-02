@@ -1,0 +1,58 @@
+---
+title: Microsoft Entra ID
+description: Sign-in with the Microsoft accounts of a company.
+order: 12
+---
+
+Entra ID is the new name of Azure AD.
+
+<Steps>
+
+### Register the app
+
+In the [Entra admin center](https://entra.microsoft.com), go to **App registrations → New registration**. Choose the accounts of one tenant, and a redirect URI of the type **Web**:
+
+```text
+http://localhost:3000/auth/callback
+```
+
+Add the address of production in **Authentication**.
+
+### Make the secret
+
+In **Certificates & secrets**, make a client secret. Copy its **Value**, and not its ID. It has an end date, so write the date in your calendar.
+
+### Copy the values
+
+The page **Overview** has the two IDs:
+
+```sh
+# .env.local
+OIDC_ISSUER=https://login.microsoftonline.com/<Directory (tenant) ID>/v2.0
+OIDC_CLIENT_ID=<Application (client) ID>
+OIDC_CLIENT_SECRET=<Value of the secret>
+```
+
+</Steps>
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+import { oidc } from '@tsugo/plugins/openid-connect'
+
+export default defineConfig({
+  name: 'Panel',
+  url: env('APP_URL'),
+  output: 'server',
+  plugins: [oidc({ endSession: true })],
+})
+```
+
+`endSession` is optional. The address after the sign-out must also be in the redirect URIs of the app.
+
+## What to know
+
+- Write the ID of your tenant in the issuer. With `common` in its place, an account of any company can enter.
+- `email_verified` is always `false`, because Microsoft does not say it. The email can also be missing, and an administrator can change it. Do not use it to decide what a person can do.
+- `user.id` is different in each app registration. To find the same person in two apps, use `claims.oid` and `claims.tid` in [your own callback](/docs/server/openid-connect/customize).
+- Do not expect a photo: `picture` is often `null`. The photo of Microsoft needs its own request, with an access token.

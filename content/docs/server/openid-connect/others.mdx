@@ -1,0 +1,45 @@
+---
+title: Another provider
+description: What to look for in a provider that has no page here.
+order: 20
+---
+
+The plugin works with each provider that follows the standard. You need three values, and the issuer is the one that people write wrong.
+
+## Find the issuer
+
+Open this address in a browser:
+
+```text
+https://login.example.com/.well-known/openid-configuration
+```
+
+It shows JSON, and `issuer` in it is your `OIDC_ISSUER`. If the address does not exist, look in the documentation of the provider for "discovery" or "issuer".
+
+| Provider | Issuer |
+|---|---|
+| GitLab | `https://gitlab.com`, or your own server |
+| LinkedIn | `https://www.linkedin.com/oauth` |
+| Slack | `https://slack.com` |
+| Authentik | `https://auth.example.com/application/o/<app>/` |
+| ZITADEL | The address of your instance |
+
+Then make an app there, with the type "web" or "confidential", and the redirect URI `https://panel.example.com/auth/callback`.
+
+## What the provider needs
+
+| In the JSON | |
+|---|---|
+| `response_types_supported` with `code` | Necessary |
+| `id_token_signing_alg_values_supported` with `RS256` | The normal value. A provider that signs only with `HS256` does not work |
+| `token_endpoint_auth_methods_supported` | `client_secret_basic`, `client_secret_post` or nothing |
+| `userinfo_endpoint` | Optional. The plugin asks there for a name, an email or a photo that is not in the token |
+| `end_session_endpoint` | Optional. `endSession` needs it |
+
+PKCE is always on. A provider that does not know it ignores it.
+
+## What does not work
+
+- **GitHub** has OAuth, but not OpenID Connect for the sign-in of people. Use [Clowk](/docs/server/authentication/clowk) or [Better Auth](/docs/server/authentication/better-auth), which know it.
+- **Apple** has its own rules: the secret is a token that you must sign again, and the answer with the name and the email is a form and not an address.
+- **SAML** is another protocol. Keycloak, Auth0, Okta and Entra ID can receive SAML and give OpenID Connect to your app.

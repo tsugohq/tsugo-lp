@@ -6,6 +6,14 @@ icon: book-open
 
 The three `@tsugo` packages have the same version, so update them together. The [changelog](https://github.com/tsugohq/tsugo/blob/main/CHANGELOG.md) has the complete list.
 
+## 0.31
+
+- [`oidc()`](/docs/server/openid-connect) is a new plugin for the sign-in with Clowk, Google, Microsoft, Keycloak, Auth0, Okta or another provider of OpenID Connect. It brings the routes, the hook `signedIn` and [`useOIDC()`](/docs/server/openid-connect/react).
+- [`setOIDCProvider()`](/docs/server/openid-connect/white-label) gives each customer, or each type of person, their own provider.
+- `routes` in a [plugin](/docs/guides/plugins#bring-actions) brings actions, and `env` names the variables that it needs.
+
+An app of 0.30 needs no change. The page of Auth0 now uses the plugin, and [says how to change](/docs/server/openid-connect/auth0#from-the-page-before) from the code that it had before.
+
 ## 0.30
 
 - [`embed: true`](/docs/server/deploy/server#one-file) puts `public/`, the scripts, the styles and the Go program in the executable. Then the app is one file.

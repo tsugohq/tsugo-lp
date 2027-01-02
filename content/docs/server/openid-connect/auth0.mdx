@@ -1,0 +1,61 @@
+---
+title: Auth0
+description: Sign-in with a tenant of Auth0.
+order: 14
+---
+
+In the Auth0 Dashboard, make an application of the type **Regular Web Application**. Then write these settings, separated by a comma:
+
+| Setting | Value |
+|---|---|
+| Allowed Callback URLs | `http://localhost:3000/auth/callback`, `https://panel.example.com/auth/callback` |
+| Allowed Logout URLs | `http://localhost:3000/`, `https://panel.example.com/` |
+
+For production, Auth0 recommends a different application, with no `localhost`.
+
+```sh
+# .env.local
+OIDC_ISSUER=https://your-tenant.us.auth0.com
+OIDC_CLIENT_ID=...
+OIDC_CLIENT_SECRET=...
+```
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+import { oidc } from '@tsugo/plugins/openid-connect'
+
+export default defineConfig({
+  name: 'Panel',
+  url: env('APP_URL'),
+  output: 'server',
+  plugins: [oidc({ endSession: true })],
+})
+```
+
+The issuer is the **Domain** of the application, with `https://`. If you have a custom domain, use that one.
+
+## The sign-out
+
+With `endSession`, the sign-out also ends the session at Auth0.
+
+<Callout title="If the person stays signed in">
+  A tenant made before 14 November 2023 can have no sign-out address. In the Auth0 Dashboard, go to **Settings → Advanced**, and turn on **RP-Initiated Logout End Session Endpoint Discovery**.
+</Callout>
+
+## What to know
+
+- `params` sends the parameters of Auth0. This one opens Google at once: `params: { connection: 'google-oauth2' }`.
+- For an access token of your own API, use `params: { audience: 'https://api.example.com' }`, and [read the token](/docs/server/openid-connect/customize#use-the-access-token) in your callback.
+- Auth0 accepts your own claims only with an address as the name: `claims['https://example.com/roles']`.
+- The application must sign with RS256, which is the default. It is in **Settings → Advanced Settings → OAuth**.
+
+## From the page before
+
+Before tsugo 0.31, this page had its own `signIn`, `callback` and `signOut` with `openid-client`. That code continues to work. To change to the plugin:
+
+1. Remove `app/deps/auth0.ts`, `app/actions/auth.ts`, its three lines in `config/routes.ts`, and your own `signedIn`.
+2. Put `oidc()` in the config, and change the names of the variables. The redirect URI is the same.
+3. Import `signedIn` from `@tsugo/plugins/openid-connect`. In the pages, `user.avatar` is now `user.picture`.
+
+Each person signs in one more time.

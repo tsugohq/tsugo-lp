@@ -1,0 +1,72 @@
+---
+title: Keycloak
+description: Your own provider, on a server or in Docker on your computer.
+order: 13
+---
+
+## On your computer
+
+```sh
+docker run -p 127.0.0.1:8080:8080 \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+  -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  quay.io/keycloak/keycloak:26.8.4 start-dev
+```
+
+Open `http://localhost:8080/admin`, and sign in with `admin` and `admin`.
+
+<Steps>
+
+### Make a realm and a user
+
+A realm is a group of users and apps. Make one with the name `panel`, and then a user with an email and a password.
+
+### Make the client
+
+In **Clients → Create client**, choose **OpenID Connect**, and write the client ID `panel`. Turn on **Client authentication**, and keep **Standard flow**. Then write:
+
+| Setting | Value |
+|---|---|
+| Valid redirect URIs | `http://localhost:3000/auth/callback` |
+| Valid post logout redirect URIs | `http://localhost:3000/` |
+
+### Copy the secret
+
+It is in the tab **Credentials** of the client:
+
+```sh
+# .env.local
+OIDC_ISSUER=http://localhost:8080/realms/panel
+OIDC_CLIENT_ID=panel
+OIDC_CLIENT_SECRET=...
+```
+
+</Steps>
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+import { oidc } from '@tsugo/plugins/openid-connect'
+
+export default defineConfig({
+  name: 'Panel',
+  url: env('APP_URL'),
+  output: 'server',
+  plugins: [oidc({ endSession: true })],
+})
+```
+
+Without `endSession`, the person stays signed in at Keycloak, and the next sign-in does not ask for the password.
+
+## What to know
+
+- The issuer has the name of the realm, and no `/auth` before it. Only versions before 17 have `/auth/realms/...`.
+- An issuer with `http` works only while the app also has `http`. In production, both need `https`.
+- Keycloak does not send a photo. To have one, add an attribute `picture` to the users, and a mapper of the client that puts it in the claim `picture`.
+- For the groups, add the mapper **Group Membership** to the client, with the claim name `groups`. Then read `claims.groups` in [your own callback](/docs/server/openid-connect/customize#refuse-a-person).
+- A client with **Client authentication** off has no secret. Then write `oidc({ clientSecret: false })`.
+- In Docker Compose, the browser and the app must reach Keycloak at the same address, because the issuer is in the token.
+
+<Callout title="What we tested">
+  We tested the complete sign-in and the sign-out with Keycloak 26.8.4 in Docker.
+</Callout>

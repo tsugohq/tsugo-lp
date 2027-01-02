@@ -20,6 +20,7 @@ export default routes(({ post, redirect }) => {
     for (const page of pages) redirect(`/docs/server/${page}`, `/docs/server/${folder}/${page}`)
   }
 
+  redirect('/docs/server/authentication/auth0', '/docs/server/openid-connect/auth0')
   redirect('/docs/server/operations/deploy', '/docs/server/deploy')
   redirect('/docs/guides/documentation', '/docs/documentation')
 })

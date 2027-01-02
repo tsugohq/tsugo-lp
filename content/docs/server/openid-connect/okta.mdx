@@ -1,0 +1,50 @@
+---
+title: Okta
+description: Sign-in with the Okta accounts of a company.
+order: 15
+---
+
+In the Okta Admin Console, go to **Applications → Create App Integration**. Choose **OIDC - OpenID Connect**, and then **Web Application**:
+
+| Setting | Value |
+|---|---|
+| Sign-in redirect URIs | `http://localhost:3000/auth/callback`, `https://panel.example.com/auth/callback` |
+| Sign-out redirect URIs | `http://localhost:3000/`, `https://panel.example.com/` |
+| Assignments | The groups that can enter |
+
+```sh
+# .env.local
+OIDC_ISSUER=https://your-company.okta.com
+OIDC_CLIENT_ID=...
+OIDC_CLIENT_SECRET=...
+```
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+import { oidc } from '@tsugo/plugins/openid-connect'
+
+export default defineConfig({
+  name: 'Panel',
+  url: env('APP_URL'),
+  output: 'server',
+  plugins: [oidc({ endSession: true })],
+})
+```
+
+## Which issuer
+
+Okta has two types of server, and each one has its own issuer:
+
+| Issuer | Use |
+|---|---|
+| `https://your-company.okta.com` | Sign-in. All the accounts of Okta have it |
+| `https://your-company.okta.com/oauth2/default` | Also access tokens for your own API. In production, it needs the product API Access Management |
+
+For the sign-in, use the first one. A wrong issuer stops the sign-in, and the log says that the addresses are different.
+
+## What to know
+
+- A person without an assignment to the app cannot enter, and gets the message of `denied`.
+- Okta can put only the ID in the token, and the name and the email in another address. The plugin asks there too.
+- If the person starts at the page of apps of Okta, put `https://panel.example.com/auth/sign_in` in **Initiate login URI**.

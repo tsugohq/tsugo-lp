@@ -1,0 +1,161 @@
+---
+title: White label
+description: Another provider for each customer, or for each type of person, chosen when the request arrives.
+order: 3
+icon: users
+---
+
+The variables of the environment are for an app with one provider. If each customer has their own, or the staff and the clients use different ones, a [`before` hook](/docs/server/hooks) gives the provider of the request:
+
+```ts
+setOIDCProvider(ctx, { issuer, clientId, clientSecret })
+```
+
+It wins over the config, only for this request.
+
+## One provider for each customer
+
+Each customer has an address, and a line in your database with their provider.
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+import { oidc } from '@tsugo/plugins/openid-connect'
+
+export default defineConfig({
+  name: 'Panel',
+  url: env('APP_URL'),
+  output: 'server',
+  plugins: [oidc({ runtime: true })],
+})
+```
+
+With `runtime: true`, the server starts without the `OIDC_` variables.
+
+```ts
+// app/hooks/index.ts
+import { type Context, notFound } from '@tsugo/core'
+import { setOIDCProvider } from '@tsugo/plugins/openid-connect'
+
+import { findTenant } from '@/models/tenant'
+
+async function byTenant(ctx: Context) {
+  const tenant = await findTenant(ctx.request.headers.get('host') ?? '')
+
+  if (!tenant) return notFound()
+
+  setOIDCProvider(ctx, {
+    issuer: tenant.issuer,
+    clientId: tenant.clientId,
+    clientSecret: tenant.clientSecret,
+    url: tenant.url,
+  })
+
+  return { tenant: { id: tenant.id, name: tenant.name } }
+}
+
+export const before = [{ action: byTenant }]
+```
+
+```ts
+// app/models/tenant.ts
+export type Tenant = {
+  id: string
+  name: string
+  host: string
+
+  /** The public address, which the provider sends the person back to: https://portal.acme.com. */
+  url: string
+  issuer: string
+  clientId: string
+  clientSecret: string
+}
+
+const TENANTS: Tenant[] = []
+
+/** In a real app, this reads a table. Keep the answer some seconds, because the hook runs for each request. */
+export async function findTenant(host: string): Promise<Tenant | undefined> {
+  return TENANTS.find(tenant => tenant.host === host)
+}
+```
+
+- **Put it in `app/hooks/index.ts`.** The app must know the customer on each page, and not only in the sign-in.
+- **`url`** is the address of this customer, if it is not the `url` of the config. The redirect URI starts with it: `https://portal.acme.com/auth/callback`.
+- **Find the customer in your table.** Do not make the `url` from the header `host` without this check, because a program can write any text there.
+- The plugin keeps the addresses and the keys of each provider for one hour, so a sign-in is fast.
+
+<Callout type="warning" title="A customer chooses the issuer">
+  Your server sends a request to the address of the issuer. If customers write it in a form, check it there: only `https`, and no address of your private network. Encrypt the `clientSecret` in your database.
+</Callout>
+
+### One customer cannot open another
+
+The session remembers the provider that the person used. On the site of another customer, `currentUser` gives `null` and `signedIn` asks for a sign-in, also if somebody copies the cookie.
+
+For this check, the plugin needs the provider of the page. If the person signed in with `setOIDCProvider()` and a page has no hook that calls it, `currentUser` throws an error that says so. The page does not open.
+
+Two customers can use the same issuer with the same client ID, for example your own Clowk instance. Then the plugin sees one provider. Also compare the customer in your own [callback](/docs/server/openid-connect/customize).
+
+## One provider for each type of person
+
+The staff use the provider of the company, and the clients use the one of the config. The link says which one:
+
+```tsx
+<a href="/auth/sign_in" data-turbo="false">I am a client</a>
+<a href="/auth/sign_in?provider=staff" data-turbo="false">I work here</a>
+```
+
+```ts
+// app/hooks/index.ts
+import type { Context } from '@tsugo/core'
+import { oidcProviderName, setOIDCProvider } from '@tsugo/plugins/openid-connect'
+
+function byType(ctx: Context) {
+  if (oidcProviderName(ctx) !== 'staff') return
+
+  setOIDCProvider(ctx, {
+    issuer: ctx.settings.staffIssuer,
+    clientId: ctx.settings.staffClientId,
+    clientSecret: ctx.settings.staffClientSecret,
+  })
+}
+
+export const before = [{ action: byType }]
+```
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+import { oidc } from '@tsugo/plugins/openid-connect'
+
+export default defineConfig({
+  name: 'Panel',
+  url: env('APP_URL'),
+  output: 'server',
+
+  settings: {
+    staffIssuer: env('STAFF_ISSUER'),
+    staffClientId: env('STAFF_CLIENT_ID'),
+    staffClientSecret: env('STAFF_CLIENT_SECRET'),
+  },
+
+  plugins: [oidc()],
+})
+```
+
+`oidcProviderName(ctx)` is the name in `?provider=`. The plugin remembers it in the callback and in the session, so the hook gives the same provider until the sign-out. In an island, it is `signIn({ provider: 'staff' })`.
+
+<Callout type="warning" title="The name is not a permission">
+  A person can write another name in the address, and then signs in at that provider. So compare the name with the ones that you know, as above. To know if a person of `/admin` is of the staff, read `oidcProviderName(ctx)` after `signedIn`.
+</Callout>
+
+## The values of setOIDCProvider
+
+| Value | |
+|---|---|
+| `issuer`, `clientId` | Necessary |
+| `clientSecret` | Without it, the app is a public client, and only PKCE protects the sign-in |
+| `scopes`, `params` | In place of the ones in the config |
+| `url` | The public address of the app for this person |
+
+`path`, `afterSignIn` and the other options are the same for all the providers.

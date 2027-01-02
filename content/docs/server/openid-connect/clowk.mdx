@@ -1,0 +1,64 @@
+---
+title: Clowk
+description: Sign-in with the users of a Clowk instance.
+order: 10
+---
+
+An instance of [Clowk](https://clowk.in) is a provider of OpenID Connect, with its **OIDC Apps**.
+
+<Callout title="OIDC Apps, or @clowk/core?">
+  If this is the main app of the instance, use [`@clowk/core`](/docs/server/authentication/clowk). It needs only the publishable key, and a session that you end in Clowk also ends in the app. Use OpenID Connect for other tools with the same users, such as an internal panel.
+</Callout>
+
+<Steps>
+
+### Make the app
+
+In the dashboard, go to **Configure → OIDC Apps**, turn on the option, and click **New app**. Write these redirect URIs:
+
+```text
+http://localhost:3000/auth/callback
+https://panel.example.com/auth/callback
+```
+
+### Copy the variables
+
+The tab **Connect** has them with the names that the plugin reads:
+
+```sh
+# .env.local
+OIDC_ISSUER=https://myapp.clowk.dev
+OIDC_CLIENT_ID=oidc_...
+OIDC_CLIENT_SECRET=oidc_secret_...
+```
+
+Clowk shows the secret one time. The plugin does not read `OIDC_SCOPES`, because its default is the same.
+
+### Say who can enter
+
+A new app blocks everybody. In the tab **Security**, put emails or domains in the allowlist, or turn off **Block everyone by default**.
+
+</Steps>
+
+```ts
+// tsugo.config.ts
+import { defineConfig, env } from '@tsugo/core'
+import { oidc } from '@tsugo/plugins/openid-connect'
+
+export default defineConfig({
+  name: 'Panel',
+  url: env('APP_URL'),
+  output: 'server',
+  plugins: [oidc()],
+})
+```
+
+## What to know
+
+- The email is always verified. `name` and `picture` come when the user has them.
+- You can turn on **Require PKCE**. The plugin always sends it.
+- Clowk has no sign-out address for OpenID Connect, so `endSession` does nothing.
+- A ban stops new sign-ins, but it does not end a session that your app already has.
+- If a person cannot enter, the tab **Activity** has the reason.
+- If the address of the instance changes, change `OIDC_ISSUER` too. Each person then signs in again.
+- The Free plan has one app in each instance.
