@@ -27,7 +27,7 @@ export default defineConfig({
       align: 'left',
       layout: 'app/docs/layout.tsx',
       template: 'sidebar',
-      brand: { name: 'tsugo', logo: '/logo.svg', logoDark: '/logo-dark.svg', version: 'v0.30' },
+      brand: { name: 'tsugo', logo: '/logo.svg', logoDark: '/logo-dark.svg', version: 'v0.31' },
       action: { title: 'GitHub', href: 'https://github.com/tsugohq/tsugo' },
       edit: 'https://github.com/tsugohq/tsugo-lp/edit/main',
       filter: true,

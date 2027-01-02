@@ -173,11 +173,11 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@tsugo/core':
-        specifier: 0.30.0
-        version: 0.30.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+        specifier: 0.31.0
+        version: 0.31.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       '@tsugo/plugins':
-        specifier: 0.30.0
-        version: 0.30.0(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(@tsugo/core@0.30.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@typescript/typescript6@6.0.2)(react@19.3.1)(tailwindcss@4.3.5)
+        specifier: 0.31.0
+        version: 0.31.0(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(@tsugo/core@0.31.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@typescript/typescript6@6.0.2)(react@19.3.1)(tailwindcss@4.3.5)
       lenis:
         specifier: ^1.3.32
         version: 1.3.32(react@19.3.1)
@@ -201,8 +201,8 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5
       '@tsugo/cli':
-        specifier: 0.30.0
-        version: 0.30.0(@tsugo/core@0.30.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
+        specifier: 0.31.0
+        version: 0.31.0(@tsugo/core@0.31.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))
       '@types/bun':
         specifier: ^1.5.0
         version: 1.5.0
@@ -465,18 +465,18 @@ packages:
     resolution: {integrity: sha512-PynqGLZsZvwM9tqD/CUxkOIfyd6K5elZ2MooauzJryP/UqXYgi3yYbtt3N0Xe+MHV/eFKPFQCEfIKAqlAS1CBg==}
     engines: {node: '>= 20'}
 
-  '@tsugo/cli@0.30.0':
-    resolution: {integrity: sha512-PJ0ob67xgmFnBhtDoqRkTSjXUOB+HN2Rc1KuTVVJN3gizG82m4F/gzvZq4NpvrjGGL9G/d4CgJD6OTF8OGeDFA==}
+  '@tsugo/cli@0.31.0':
+    resolution: {integrity: sha512-rQ1PHxstEdhmeZUuX5gmenok5/j26QUE31hPVZF4Y1P3m+EO3Kgds0uZkR/lmhbSYAJ7zT7lTXoJzuqSXh52fg==}
     engines: {bun: '>=1.4.5'}
     hasBin: true
     peerDependencies:
-      '@tsugo/core': 0.30.0
+      '@tsugo/core': 0.31.0
     peerDependenciesMeta:
       '@tsugo/core':
         optional: true
 
-  '@tsugo/core@0.30.0':
-    resolution: {integrity: sha512-8kkA1DZIOR0T6k99zz3RJLtyK2RvJ0KafPYMZeSuAkL1+BELo/VIl/0+iWEuk3PQFmADVc2h958wXeh8SIIf4w==}
+  '@tsugo/core@0.31.0':
+    resolution: {integrity: sha512-Vixxb/4YpH/zbvvn9sBpOPR6LUT1s4O/Y1OuxsEhdbtR/shjbXIZ/9JLGoaz6u7n3IkhmQSeGnuw00HpZo7bDQ==}
     engines: {bun: '>=1.4.5'}
     peerDependencies:
       react: ^19.3.1
@@ -486,15 +486,15 @@ packages:
       vitest:
         optional: true
 
-  '@tsugo/plugins@0.30.0':
-    resolution: {integrity: sha512-BH5yIBz+x3gNDs6m+ik3H7x/Bfd8BxuHXH45qKf6QuDIWw1YjKBuxWY2gD++EzaDBl0S+9zO9kjOgv1iaEA+jQ==}
+  '@tsugo/plugins@0.31.0':
+    resolution: {integrity: sha512-nZRgwpsXJua1u6qEj008A4+406n662ofet0hF6eYFdqEJu/qI5u3s4MkONUhxpIi864BJF1lmQZhBYjxEfGpNQ==}
     engines: {bun: '>=1.4.5'}
     hasBin: true
     peerDependencies:
       '@anway/client': '>=0.9.0'
       '@tailwindcss/node': ^4.3.5
       '@tailwindcss/oxide': ^4.3.5
-      '@tsugo/core': 0.30.0
+      '@tsugo/core': 0.31.0
       react: ^19.3.1
       tailwindcss: ^4.3.5
     peerDependenciesMeta:
@@ -1355,6 +1355,9 @@ packages:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
 
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
+
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
@@ -1672,6 +1675,9 @@ packages:
     resolution: {integrity: sha512-kXs9Go0cah0qHVV2v389IXQLdLCeE1xfFtjOAF+iobu0OIoG1pje8At2vMHyaPMiPMnG/LWP50twML21eMcAag==}
     engines: {node: '>= 0.4'}
 
+  oauth4webapi@3.8.9:
+    resolution: {integrity: sha512-gyn4jpaxyYFm1epl3mwqc1sFShLjT9eq/63JW+Nvk286Lz6FC72pVv/SyhJHxo+sQiHEcjIHs4TtFKX/+Md07A==}
+
   object-assign@4.1.1:
     resolution: {integrity: sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg==}
     engines: {node: '>=0.10.0'}
@@ -1705,6 +1711,9 @@ packages:
 
   oniguruma-to-es@4.3.6:
     resolution: {integrity: sha512-csuQ9x3Yr0cEIs/Zgx/OEt9iBw9vqIunAPQkx19R/fiMq2oGVTgcMqO/V3Ybqefr1TBvosI6jU539ksaBULJyA==}
+
+  openid-client@6.9.1:
+    resolution: {integrity: sha512-wysSRjtNRRpu1S/HCVaQ7LRPSNc42lhS1szB1SihVTcA2kAarpzKyvAd+sjFX41ky7iDblGerORC8ASwpt3zqA==}
 
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
@@ -2337,11 +2346,11 @@ snapshots:
       '@tailwindcss/oxide-win32-arm64-msvc': 4.3.5
       '@tailwindcss/oxide-win32-x64-msvc': 4.3.5
 
-  '@tsugo/cli@0.30.0(@tsugo/core@0.30.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))':
+  '@tsugo/cli@0.31.0(@tsugo/core@0.31.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))':
     optionalDependencies:
-      '@tsugo/core': 0.30.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@tsugo/core': 0.31.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
 
-  '@tsugo/core@0.30.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
+  '@tsugo/core@0.31.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)':
     dependencies:
       '@mdx-js/mdx': 3.1.1(supports-color@10.2.2)
       '@shikijs/rehype': 4.7.0
@@ -2359,11 +2368,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@tsugo/plugins@0.30.0(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(@tsugo/core@0.30.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@typescript/typescript6@6.0.2)(react@19.3.1)(tailwindcss@4.3.5)':
+  '@tsugo/plugins@0.31.0(@tailwindcss/node@4.3.5)(@tailwindcss/oxide@4.3.5)(@tsugo/core@0.31.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@typescript/typescript6@6.0.2)(react@19.3.1)(tailwindcss@4.3.5)':
     dependencies:
       '@hotwired/turbo': 8.0.23
-      '@tsugo/core': 0.30.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
+      '@tsugo/core': 0.31.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
       i18next: 27.2.17(@typescript/typescript6@6.0.2)
+      openid-client: 6.9.1
       postcss: 8.5.35
       react: 19.3.1
     optionalDependencies:
@@ -3398,6 +3408,8 @@ snapshots:
 
   jiti@2.7.0: {}
 
+  jose@6.3.1: {}
+
   js-tokens@4.0.0: {}
 
   json-schema-traverse@0.4.1: {}
@@ -3970,6 +3982,8 @@ snapshots:
       object.entries: 1.1.9
       semver: 6.3.2
 
+  oauth4webapi@3.8.9: {}
+
   object-assign@4.1.1: {}
 
   object-inspect@1.14.0: {}
@@ -4013,6 +4027,11 @@ snapshots:
       oniguruma-parser: 0.12.2
       regex: 6.1.0
       regex-recursion: 6.0.2
+
+  openid-client@6.9.1:
+    dependencies:
+      jose: 6.3.1
+      oauth4webapi: 3.8.9
 
   optionator@0.9.4:
     dependencies:
